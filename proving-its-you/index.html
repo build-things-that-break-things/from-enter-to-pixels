@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Proving It's You</title>
+<meta name="description" content="How logins work: who you are, what you know, what you have. Passwords, codes, push messages and passkeys step by step and side by side, what happens when something goes wrong, and how a site remembers you afterwards.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one shared cursor (group + step) drives interchangeable views. Header, grouped view tabs, a sticky rail (group picker, steps, controls), then diagram left and notes right; stacks on narrow screens.
+   k4, k1 and k2 mark the three kinds of proof: who you are, what you know, what you have. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --surface-2:#E3E9EE; --ink:#122130; --muted:#55687B; --line:#C6D1DB; --accent:#0B6A8E; --warn:#B4231B; --good:#2E7D32;
+  --k1:#2155D0; --k2:#BA6608; --k3:#08826F; --k4:#C02467; --k5:#7445D6;
+  --s1:#B4231B; --s2:#BA6608; --s3:#8A7A00; --s4:#4A8510; --s5:#08826F; --s6:#2155D0; --s7:#7445D6;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans","Helvetica Neue",Arial,system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+code{font-family:var(--font-mono);font-size:.92em}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{padding-block:28px 10px}
+.eyebrow{margin:0 0 6px;font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.02;margin:0;letter-spacing:-.02em}
+h1 .tk{display:inline-flex;gap:.09em;margin-left:.24em;align-items:flex-end;height:.66em}
+h1 .tk i{width:.13em;border-radius:.03em;background:var(--accent)}
+h1 .tk i:nth-child(1){height:28%}h1 .tk i:nth-child(2){height:52%}h1 .tk i:nth-child(3){height:76%}
+h1 .tk i:last-child{height:100%;animation:blink 1.8s steps(2,jump-none) infinite}
+@keyframes blink{from{opacity:1}to{opacity:.2}}
+.lede{margin:12px 0 0;color:var(--muted);max-width:72ch}
+
+.views{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-block:14px 8px}
+.views > .tab{margin-top:17px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:9px 14px;cursor:pointer;text-align:left;min-width:140px;flex:1 1 140px;max-width:250px}
+.tab b{font-family:var(--font-display);font-weight:700;font-size:16px}
+.tab span{font-size:12.5px;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.tab[disabled]{cursor:not-allowed;border-style:dashed;opacity:.65}
+.tab-group{position:relative;display:flex;flex-wrap:wrap;gap:8px;flex:5 1 640px;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:15.5px 8px 8px}
+.tab-group .tab{flex:1 1 120px}
+.tg-label{position:absolute;top:-9px;left:14px;padding:0 6px;background:var(--bg);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tab-group:has(.tab[aria-selected="true"]){border-color:var(--ink)}
+.tab-group:has(.tab[aria-selected="true"]) .tg-label{color:var(--ink);font-weight:600}
+.viewdesc{color:var(--muted);font-size:14px;margin-block:2px 12px}
+
+.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+.rail-in{display:flex;gap:10px 14px;align-items:center;padding-block:10px;flex-wrap:wrap}
+.groups{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.gbtn{border:0;background:none;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:13.5px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.gbtn small{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.gbtn.on{background:var(--ink);color:var(--bg)}
+.gbtn.on small{color:var(--bg);opacity:.75}
+.steps{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
+.sbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
+.sbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted);margin-right:5px}
+.sbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.sbtn.on i{color:var(--accent)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;height:36px;min-width:36px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+#anim{min-width:150px}
+#anim[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#auto{position:relative;overflow:hidden}
+#auto.on{border-color:var(--ink);font-weight:600}
+.adv-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent)}
+#auto.on .adv-bar{animation:adv var(--adv,12s) linear forwards}
+@keyframes adv{to{width:100%}}
+.anim-paused *:not(.adv-bar){animation-play-state:paused!important}
+.counter{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding-block:18px 40px;align-items:start}
+@media (max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}}
+.viz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.viz-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.viz-head h2{font-family:var(--font-display);font-size:19px;margin:0;font-weight:700;text-wrap:balance}
+.viz-head .hint{font-size:13px;color:var(--muted)}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll-x > svg{display:block;min-width:720px;width:100%;height:auto}
+h3.sub{font-family:var(--font-display);font-size:17px;margin:22px 0 4px}
+p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
+
+/* svg shared */
+.link{stroke:var(--line);stroke-width:2;fill:none}
+.link.hot{stroke:var(--c);stroke-width:3}
+.trail{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;opacity:.22}
+.trail.act{opacity:1}
+.pkt{fill:var(--c);stroke:var(--surface);stroke-width:2}
+.pill rect{fill:var(--ink)}
+.pill text{fill:var(--bg);font-family:var(--font-mono);font-size:11px}
+.lane-h{fill:var(--ink);font-weight:600;font-size:12.5px;font-family:var(--font-body)}
+.lane-s{fill:var(--muted);font-size:10px;font-family:var(--font-mono)}
+.lifeline{stroke:var(--line);stroke-dasharray:3 4}
+.arrow{stroke:var(--c);stroke-width:1.8}
+.arrowhead{fill:var(--c)}
+.alabel{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.snote rect{fill:color-mix(in srgb,var(--c) 14%,var(--surface));stroke:var(--c)}
+.snote text{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px}
+
+/* graphs (deep internals) */
+.frame{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.frame-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.link-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.node .t{fill:var(--ink);font-weight:600;font-size:13.5px;font-family:var(--font-body)}
+.node .s{fill:var(--muted);font-size:10.5px;font-family:var(--font-mono)}
+.node.dim{opacity:.45}
+.node.on rect{stroke:var(--c);stroke-width:2.5;fill:color-mix(in srgb,var(--c) 10%,var(--surface))}
+.log{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+.log li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;font-size:13.5px}
+.log li .n{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.log li .who{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.log li.act{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.log li.note{color:var(--muted);font-style:italic}
+
+/* high level */
+.station{cursor:pointer}
+.station:focus-visible{outline:none}
+.station:focus-visible .st-bg{stroke:var(--accent);stroke-width:4}
+.st-bg{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.station.past .st-bg{fill:color-mix(in srgb,var(--c) 10%,var(--surface));stroke:var(--c)}
+.station.cur .st-bg{fill:color-mix(in srgb,var(--c) 22%,var(--surface));stroke:var(--c);stroke-width:3.5}
+.station.future{opacity:.5}
+.station.fail .st-bg{stroke:var(--warn);stroke-width:4;stroke-dasharray:6 4}
+.ico{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.ico .fillc{fill:var(--c);stroke:none}
+.st-n{fill:var(--c);font-family:var(--font-mono);font-size:12px;font-weight:600}
+.st-l{fill:var(--ink);font-family:var(--font-display);font-size:14.5px;font-weight:700}
+.st-s{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.hl-summary{font-size:17px;line-height:1.5;margin:0 0 6px;max-width:72ch}
+.trouble{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.tbtn{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;line-height:1.35}
+.tbtn:hover{border-color:var(--ink)}
+.tbtn.on{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.tres{margin-top:10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+.tres b{color:var(--warn)}
+
+/* side by side */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:10px 12px 12px;min-width:0;display:flex;flex-direction:column}
+.pc-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pc-head b{font-family:var(--font-display);font-size:17px}
+.pc-head span{font-family:var(--font-mono);font-size:11px;color:var(--c)}
+.pc-svg{overflow-x:auto}
+.pc-svg svg{display:block;width:100%;height:auto}
+.pc-text{font-size:13.5px;margin:8px 0 0}
+
+/* concepts */
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px}
+.term b{display:block;font-family:var(--font-display);font-size:16.5px}
+.term p{margin:3px 0 6px;font-size:13.5px}
+.term small{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+/* compare */
+.ctable{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:13.5px}
+.ctable th,.ctable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctable thead th{position:sticky;top:0;background:var(--surface);font-family:var(--font-display);font-size:16px;border-bottom:3px solid var(--c)}
+.ctable thead th small{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--c);font-weight:500}
+.ctable tbody th{font-weight:600;color:var(--muted);width:160px;font-size:12.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
+.verdict{margin-top:14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+
+/* notes */
+.notes{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);max-height:calc(100vh - 96px);overflow:auto}
+@media (max-width:1100px){.notes{position:static;max-height:none}}
+.notes .kicker{font-family:var(--font-mono);font-size:12px;color:var(--c);letter-spacing:.05em;text-transform:uppercase;margin:0}
+.notes h2{font-family:var(--font-display);font-size:25px;line-height:1.12;margin:4px 0 8px;text-wrap:balance}
+.notes .sum{font-size:16px;margin:0 0 12px}
+.notes p{margin:0 0 10px}
+.notes h3{font-size:12px;font-family:var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:500}
+.notes ol,.notes ul{margin:0 0 10px;padding-left:20px}
+.notes li{margin-bottom:4px}
+.say{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0;margin:14px 0}
+.say h3{margin-top:0}
+.say p{margin:0;font-size:15px}
+.facts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 14px}
+.chip{font-family:var(--font-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
+
+
+/* high level */
+.sayit{fill:var(--ink);font-size:15px;font-style:italic;paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.six{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
+.six .tbtn{width:100%;height:100%;display:flex;gap:9px}
+.six .tbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted)}
+.six .tbtn.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+
+/* step by step, side by side */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pathsel{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13.5px}
+.pathsel span,.pathsel small{color:var(--muted)}
+.pbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.pbtn:hover{border-color:var(--ink)}
+.pbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.seg3 .gbtn{padding:5px 13px}
+.lbox .t{font-size:13px}
+.lbox.off text{opacity:.6}
+.arrow.radio{stroke-dasharray:7 3}
+.air-c,.air-e{font-family:var(--font-mono);font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;fill:var(--warn);color:var(--warn)}
+.air-e{fill:var(--good);color:var(--good)}
+.airkey{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.airkey span{font-size:12px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.pov{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.pov h3{font-family:var(--font-display);font-size:16.5px;margin:0 0 8px}
+.pov p{margin:0 0 10px;font-size:14px}
+.ph-in{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}
+.mock{border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg);height:190px;display:flex;flex-direction:column}
+.mock .bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 10px 4px;font-family:var(--font-mono);height:26px}
+.sig{display:inline-flex;align-items:flex-end;gap:1.5px}
+.sig i{width:3px;background:var(--ink);border-radius:1px}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px}
+.sig.none i{opacity:.25}
+.sig b{margin-left:4px;line-height:1}
+.scr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:8px}
+.scr strong{font-family:var(--font-display);font-size:16px;line-height:1.2}
+.scr span{font-size:12.5px;color:var(--muted)}
+.oplog{list-style:none;margin:0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font-family:var(--font-mono);font-size:11.5px;line-height:1.45;display:grid;gap:3px}
+.oplog li{display:grid;grid-template-columns:16px minmax(0,1fr);opacity:.65;overflow-wrap:anywhere}
+.oplog li.now{opacity:1;font-weight:600}
+.oplog i{font-style:normal}
+.stack{display:grid;gap:12px}
+.stack .pcard,.pgrid .pcard{min-width:0}
+.pc-head em{font-style:normal;margin-left:auto;font-size:13.5px;font-weight:600}
+.minibox{margin:0 0 6px}
+.mini{display:block;width:100%;height:auto}
+.mini .node .t{font-size:33px}
+.mini .node:not(.on){opacity:.55}
+.mini .node.on rect{stroke-width:5}
+.mini .link{stroke-width:3}.mini .link.hot{stroke-width:7}
+.notes a,.viz a{color:var(--accent)}
+.notes .small{font-size:13px;color:var(--muted)}
+
+/* three kinds of proof */
+h1 .tk i:nth-child(1){height:100%;background:var(--k4)}h1 .tk i:nth-child(2){height:100%;background:var(--k1)}h1 .tk i:nth-child(3){height:100%;background:var(--k2);animation:none}
+.kc{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border:1px solid var(--c);border-radius:999px;padding:1px 9px;background:color-mix(in srgb,var(--c) 10%,var(--surface));color:var(--ink);white-space:nowrap;font-family:var(--font-body)}
+.kc::before,.dot{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.kc.none{border-color:var(--line);color:var(--muted);--c:var(--line)}
+.kcs{display:flex;flex-wrap:wrap;gap:5px}
+.pc-head .kc{color:var(--ink);font-size:12px;align-self:center}
+.klabel{font-family:var(--font-mono);font-size:10px;fill:var(--c);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.proof .arrow{stroke-width:2.6}
+.proofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pf{display:flex;flex-direction:column;gap:6px;text-align:left;border:1.5px solid var(--line);border-top:5px solid var(--c);border-radius:14px;background:var(--surface);padding:14px 16px;cursor:pointer}
+.pf:hover{border-color:var(--c)}
+.pf.on,.pf.both{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+.pf.on{box-shadow:0 0 0 1.5px var(--c)}
+.pf b{font-family:var(--font-display);font-size:clamp(20px,2vw,27px);line-height:1.1}
+.pf-l{font-size:14.5px}
+.pf-r{font-size:13.5px;border-top:1px solid var(--line);padding-top:6px}
+.pf-r:first-of-type{margin-top:auto}
+.pf-r i{display:block;font-style:normal;font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.scene .sayit{font-weight:600}
+.stopline{margin:2px 0 0;text-align:center;font-size:14.5px;color:var(--muted)}
+.ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:7px}
+.way{border:1px solid var(--line);border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;font-size:14px;color:var(--muted)}
+.way small{font-size:12.5px;line-height:1.35}
+.way span{margin-top:auto;padding-top:5px;display:flex;gap:4px;font-family:var(--font-mono);font-size:11px}
+.way.on{color:var(--ink);border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+.twos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.twoc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.twoc span{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.twoc em{font-style:normal}
+.twoc small{color:var(--good);font-weight:600}.twoc.bad small{color:var(--warn)}
+.tres.info{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+/* build a login */
+.pieces{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.slot{border:2px dashed var(--line);border-radius:14px;padding:12px 14px;min-height:150px}
+.slot.full{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+.slot:not(.full) svg{opacity:.4}
+.slot h3{font-family:var(--font-display);font-size:17px;margin:2px 0 6px}
+.slot p{margin:0 0 5px;font-size:13.5px;line-height:1.35}.slot p b{display:block;font-size:14.5px}
+.slot .empty{color:var(--muted);font-family:var(--font-mono);font-size:12px}
+.vd{margin-top:12px;border-radius:10px;padding:11px 14px;display:flex;flex-direction:column;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 6%,var(--surface))}
+.vd b{font-family:var(--font-display);font-size:18px}
+.vd.v1{border-color:var(--k2);background:color-mix(in srgb,var(--k2) 7%,var(--surface))}.vd.v2{border-color:var(--good);background:color-mix(in srgb,var(--good) 7%,var(--surface))}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.chk{display:flex;gap:10px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.35}
+.chk small{display:block;color:var(--muted);font-size:13px}
+.chk i,.res>i,.sti,.cks i{font-style:normal;font-weight:700}
+.ok>i,.sti.ok{color:var(--good)}.no>i,.sti.no{color:var(--warn)}.part>i,.sti.part,.none>i{color:var(--muted)}
+.lnk{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:currentColor}
+.ctable.cov{min-width:560px}.cov tbody th,.heat tbody th{text-transform:none;font-family:var(--font-body);font-size:13.5px;color:var(--ink);letter-spacing:0}
+.tick{color:var(--c);font-size:16px}.tick.alt{font-size:13px}
+tr.cur th,tr.cur td{background:var(--surface-2)}
+.mini .node .t{font-size:31px}
+.win{height:150px}
+.win .bar{justify-content:flex-start;gap:4px;background:var(--surface-2)}
+.win .bar i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.6}
+.win .bar span{margin-left:5px;font-size:10px}
+.ph-in{grid-template-columns:170px minmax(0,1fr)}
+/* what if */
+.res{display:flex;gap:12px;border-radius:10px;padding:11px 14px;margin-top:12px;border:1.5px solid var(--line)}
+.res>i{font-size:19px;line-height:1.2}
+.res b{font-family:var(--font-display);font-size:17px}.res p{margin:3px 0 0;font-size:14.5px}
+.res .rl{margin-left:9px;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.res.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 7%,var(--surface))}.res.no{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.heat td{padding:4px}
+.hc{width:100%;border:1px solid transparent;border-radius:7px;padding:6px 8px;cursor:pointer;font-size:13px;text-align:left;background:var(--surface-2)}
+.hc.ok{background:color-mix(in srgb,var(--good) 15%,var(--surface))}.hc.no{background:color-mix(in srgb,var(--warn) 15%,var(--surface))}
+.hc:hover,.hc.sel{border-color:var(--ink)}
+/* try it */
+.big{font-family:var(--font-mono);font-size:40px;font-weight:600;letter-spacing:.04em;margin:0!important;line-height:1.2}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.tlabel{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.meter{height:6px;border-radius:3px;background:var(--surface-2);margin:5px 0 7px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.codes{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.codes li{display:flex;justify-content:space-between;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:14px}
+.codes li.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--surface));font-weight:600}
+.cks{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14px}
+.cks li{display:grid;grid-template-columns:18px minmax(0,1fr);overflow-wrap:anywhere}
+pre.code{margin:0 0 8px;padding:9px 11px;border-radius:8px;background:var(--surface-2);font-family:var(--font-mono);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hexs,.jwt{font-family:var(--font-mono);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.jwt .j1{color:var(--k4)}.jwt .j2{color:var(--k1)}.jwt .j3{color:var(--k3)}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font-family:var(--font-mono);font-size:13px;padding:8px 11px;margin-bottom:10px;resize:vertical}
+select{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:5px 8px;max-width:100%}
+code.same{background:color-mix(in srgb,var(--warn) 22%,transparent);border-radius:3px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:12px}
+.wcell{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;font-size:13px}
+.wcell b{font-family:var(--font-mono);font-size:17px}.wcell small{color:var(--muted)}
+.wcell.new{border:2px solid var(--accent)}
+@media (max-width:760px){.proofs,.slots{grid-template-columns:minmax(0,1fr)}.slot{min-height:0}.pf-r:first-of-type{margin-top:0}}
+@media (max-width:520px){.ph-in{grid-template-columns:minmax(0,1fr)}.mock{width:150px}}
+
+/* seven tabs in the middle group */
+.tab-group{flex:12 1 760px}
+.tab-group .tab{min-width:112px;padding-inline:11px}
+@media (max-width:820px){.tab-group{flex-basis:300px}}
+
+footer{color:var(--muted);font-size:12.5px;padding-block:0 32px}
+footer a{color:inherit}
+footer p{max-width:90ch;margin:0 0 6px}
+@media (max-width:720px){.tab{max-width:none}.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top wrap">
+  <a class="home-link" href="../" hidden style="display:inline-block;margin-bottom:10px;font-family:var(--font-mono);font-size:12.5px;color:var(--accent);text-decoration:none">&larr; All topics</a>
+  <p class="eyebrow">Passwords, codes, passkeys</p>
+  <h1>Proving It's You<span class="tk" aria-hidden="true"><i></i><i></i><i></i></span></h1>
+  <p class="lede">Every login asks the same question: is it really you? There are only three ways to answer it. Start with those, build a login from them, watch what happens step by step, and see what holds when someone cheats.</p>
+</header>
+
+<nav class="views wrap" role="tablist" aria-label="Visualisation" id="tabs"></nav>
+<p class="viewdesc wrap" id="viewdesc"></p>
+
+<div class="rail">
+  <div class="wrap rail-in">
+    <div class="groups" id="groups" role="group" aria-label="Part"></div>
+    <div class="steps" id="steps"></div>
+    <div class="ctrl">
+      <button class="btn" id="prev" type="button" aria-label="Previous" title="Previous (←)">&#8592;</button>
+      <button class="btn" id="anim" type="button" aria-pressed="false" title="Pause the animations (space)">Pause animation</button>
+      <button class="btn" id="next" type="button" aria-label="Next" title="Next (→)">&#8594;</button>
+      <span class="counter" id="counter"></span>
+      <button class="btn" id="auto" type="button" aria-pressed="false" title="Move on automatically, looping">Auto-advance<span class="adv-bar"></span></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap work">
+  <section class="viz" id="viz" aria-live="polite"></section>
+  <aside class="notes" id="notes"></aside>
+</main>
+
+<footer class="wrap">
+  <p>Checked in December 2026 against <a href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST SP 800-63B-4</a> (logins), <a href="https://www.w3.org/TR/webauthn-3/">WebAuthn Level 3</a> (passkeys), <a href="https://www.rfc-editor.org/rfc/rfc6238">RFC 6238</a> (app codes), <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a> and <a href="https://www.rfc-editor.org/rfc/rfc8725">RFC 8725</a> (JWT), <a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a> (refresh tokens), <a href="https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/">RFC 6265bis</a> (cookies), the <a href="https://w3c.github.io/webappsec-dbsc/">W3C draft on device-bound sessions</a> and the OWASP cheat sheets on <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">password storage</a> and <a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html">sessions</a>.</p>
+  <p>Simplified: each step shows only the main messages, and real products differ. All names, numbers and addresses are made up. Nothing you do on this page is sent anywhere.</p>
+</footer>
+
+
+
+<script>
+/* ============================================================
+   DATA MODEL
+   KIND: the three kinds of proof. Each keeps its colour everywhere on the page.
+   ACTS: two activities, logging in and staying logged in. Each has its own phases.
+   ROUTES: the ways to do it. c = column → [box, caption]; a missing column means this way has no such box. kinds = proofs it uses.
+   CELLS: CELLS[route][phase] = {k: summary, m: messages, u: your side, s: the site's side, l: line in the site's log, w: what the browser window shows}.
+     A message is [from, to, label, kind] or [column, "=", note]. kind (are, know, have) marks the messages that carry a proof.
+   ============================================================ */
+const KIND={
+ are:{n:"Who you are",c:"var(--k4)",ic:"face"},
+ know:{n:"What you know",c:"var(--k1)",ic:"mind"},
+ have:{n:"What you have",c:"var(--k2)",ic:"key"}
+};
+const KID=Object.keys(KIND);
+/* High level: the three kinds, and two of them together */
+const PROOFS=[
+ {id:"are",title:"Who you are…",line:"Something about your body that is hard to pass on.",day:"A friend recognises your face at the door.",online:"Fingerprint, face",steal:"Copying it is hard. But if someone manages, you can't get a new finger.",lose:"A cut finger or a dark room: you fall back to your PIN.",
+  scene:[["your finger","fingerprint"],["only a signature","signature"]],stop:"The fingerprint stays on your device.",
+  text:["This kind of proof is convenient, because you always have it with you. But it isn't a secret: you leave fingerprints on every glass, and your face is in photos.","That's why it's normally used only together with a device. Your phone compares your finger with a stored pattern. If it fits, the phone does the rest. The website never sees your finger."],
+  remember:"Your body unlocks your device. Your device proves it to the site.",
+  tr:[["Face unlock fails and it asks for the PIN","A match is always a matter of probability. After a few misses the phone wants something exact, so it falls back to something you know."],["Does the website now have my fingerprint?","No, not with passkeys or phone unlock. The comparison happens on your device, and the site only learns that it succeeded."]]},
+ {id:"know",title:"What you know…",line:"A secret in your head, or in your password manager.",day:"A secret knock on the door.",online:"Password, PIN",steal:"Guessing it, tricking you into telling it, or finding it in a leak. You may not notice.",lose:"You forget it. Then you reset it, usually by email.",
+  scene:[["the password","password"],["the password itself","password"]],stop:"The secret itself travels to the site, every time.",
+  text:["This is the oldest and simplest kind. It needs no equipment, and you can change it whenever you like.","Its weakness is that to prove you know it, you have to say it. Whoever is listening then knows it too: a fake website, a careless shop, or someone who reads over your shoulder."],
+  remember:"A secret that you have to tell is a secret that can be collected.",
+  tr:[["\"What was your first pet's name?\"","That's a second password, only a worse one: friends know it, and the answer may be on social media. The US guidelines no longer allow such questions."],["\"Your password must contain a symbol\"","Outdated. It mostly leads to Password1!. Current guidelines ask for length and a check against leaked passwords instead."]]},
+ {id:"have",title:"What you have…",line:"A thing that only you hold.",day:"The key to your front door.",online:"Phone, authenticator app, security key, passkey",steal:"Taking the thing itself, or, with texts, taking over your phone number.",lose:"You need a second one, or backup codes you saved earlier.",
+  scene:[["a code from your phone","912 047"],["the code","912 047"]],stop:"The secret inside the phone stays there. Only a short-lived result travels.",
+  text:["Here you don't tell a secret, you show that you hold something. The thing contains a secret of its own and uses it to calculate an answer that is good only once.","A thief on the other side of the world can guess passwords all day, but can't pick your pocket. That's why this kind of proof stops most mass attacks."],
+  remember:"Not everything you have is equally solid: a text code only proves that you control a phone number.",
+  tr:[["A code by text, although I know my password","The password is one kind of proof, and the phone number is the second. Someone who found your password is now missing the phone."],["A login code by email","It shows that you can open your mailbox, and often that needs only a password. The US guidelines therefore don't accept email for this."]]},
+ {id:"two",title:"Two together",line:"Two different kinds protect each other's weak spots.",day:"A cash machine wants your card and your PIN.",online:"Password + app, or a passkey",
+  scene:[["finger or PIN","fingerprint"],["signature by your device","signature"]],stop:"A passkey: you do one thing, and two kinds of proof are used.",
+  text:["Two proofs help only if they fail for different reasons. A password and a security question are both things you know, so one good lie can get both. A card and a PIN are different: a thief would have to steal one and learn the other.","This is called multi-factor authentication. The kinds of proof are the factors."],
+  remember:"Count the kinds, not the steps.",
+  tr:[["Isn't a passkey just one step?","One step, two kinds. You unlock it with your finger or PIN (are or know), and the key itself is on your device (have)."],["Two passwords, twice as safe?","Hardly. Whoever can trick you into one can trick you into the other on the same page."]]}
+];
+/* Ways to prove something: [name, kinds, remark]. "or" kinds: any of them. No kinds = not a proof. */
+const WAYS=[
+ ["Fingerprint or face",["are"],"unlocks your device"],["Password",["know"],"the classic"],["PIN or pattern",["know"],"unlocks your device"],["Security question",["know"],"weak, better avoided"],
+ ["Voice",["are"],"easy to imitate; NIST rules it out"],
+ ["Code by text",["have"],"really: your phone number"],["Authenticator app",["have"],"a new code every 30 seconds"],["Push message",["have"],"confirm on your phone"],["Security key",["have"],"small USB or NFC device"],["Backup codes",["have"],"a list you keep safe"],["Passkey",["have","are","know"],"device + finger, face or PIN"],
+ ["Username or email",[],"says who you claim to be"],["Familiar place or device",[],"a hint, not a proof"]
+];
+const TWOS=[["Cash machine","bank card","have","PIN","know"],["Border control","passport","have","your face","are"],["Password + app","password","know","code from the app","have"],["Passkey","your device","have","finger, face or PIN","are"],["Password + security question","password","know","pet's name","know"]];
+
+/* Build a login: pieces. b = attacks that get past this piece: reuse (leaked or guessed), phish (fake page), sim (number taken over), db (the site's user table leaks).
+   w = attacks it withstands only under a condition. The result must match the cells of ATT. */
+const PIECES={
+ name:{n:"Username",k:[],t:"Says who you claim to be. It proves nothing."},
+ pw:{n:"Password",k:["know"],b:["reuse","phish"],w:{db:"weak passwords can be guessed"},t:"Easy to use, easy to steal."},
+ q:{n:"Security question",k:["know"],b:["reuse","phish"],w:{db:"easy answers can be guessed"},t:"Often guessable. NIST doesn't accept it."},
+ mail:{n:"Code by email",k:[],b:["phish"],t:"Shows that you can open the mailbox, not that you hold a thing. It counts for no column here."},
+ sms:{n:"Code by text",k:["have"],b:["phish","sim"],t:"Proves control of a phone number. NIST lists it as \"restricted\"."},
+ totp:{n:"App code",k:["have"],b:["phish"],w:{db:"holds unless the app secrets leak too"},t:"Works offline. Can be typed into a fake page."},
+ push:{n:"Push with number",k:["have"],b:["phish"],w:{reuse:"holds unless you confirm by mistake"},t:"You type a number shown at login into your phone."},
+ key:{n:"Security key",k:["have"],b:[],t:"Signs only for the real site."},
+ pk:{n:"Passkey",k:["have","are"],b:[],t:"Signs only for the real site, after finger, face or PIN."},
+ bio:{n:"Fingerprint alone",k:["are"],b:[],solo:true,t:"Only useful together with a device that checks it."}
+};
+const BUILDS=[["Password only",["name","pw"]],["Password twice",["name","pw","q"]],["Password + text",["name","pw","sms"]],["Password + app",["name","pw","totp"]],["Password + push",["name","pw","push"]],["Passkey",["pk"]],["Only a fingerprint",["name","bio"]]];
+const CHECKS=[["reuse","A leaked or guessed password"],["phish","A fake login page"],["sim","Someone takes over your phone number"],["db","The site's user table leaks"]];
+
+const COLS={u:"You",b:"Browser",a:"Your device",x:"Go-between",s:"The site",p:"Other server",d:"Records"};
+const MINE=["u","b","a"],THEIRS=["s","p","d"];
+const ACTS={
+ login:{id:"login",name:"Log in",short:"five ways",c:"var(--accent)",cols:["u","b","a","x","s","d"],phases:[
+  {short:"Set up",name:"Set up",q:"How does the site get to know my proof?",t:"Before you can prove anything, the site needs something to compare with. What it stores here decides how bad a leak will be later.",d:"With a password, a texted code or an app code, the site stores something worth stealing. With a passkey it stores only a public key."},
+  {short:"Claim",name:"Say who you are",q:"Which account?",t:"First comes the claim: \"I'm alex\". Experts call this identification. The proof comes afterwards, and that is authentication.",d:"With passwords you type your name. With a passkey you usually just pick it from a list, because the passkey remembers the account."},
+  {short:"First proof",name:"First proof",q:"What do I show first?",t:"The first kind of proof. For four of the five ways this is the password, something you know.",d:"The password travels to the site. The fingerprint or PIN for a passkey stays on your device."},
+  {short:"Second proof",name:"Second proof",q:"What do I show as well?",t:"A second proof of a different kind. An attacker now has to steal two very different things.",d:"Codes can be typed anywhere, including into a fake page. A passkey signs only for the site it was made for."},
+  {short:"Let in",name:"Let in",q:"And now?",t:"The site is convinced and hands your browser a session, so you don't have to prove yourself again on every page.",d:"No difference at all. Whichever way you came, what you get is a session. That's why stealing sessions is so attractive."},
+  {short:"Locked out",name:"Locked out",q:"What if I lose my proof?",t:"Every login has a back door for the day you forget or lose something. Attackers like to use it too, so a login is only as strong as its recovery.",d:"Passwords can be reset by email. Everything you have needs a spare: backup codes, a second device or a synced copy."}]},
+ stay:{id:"stay",name:"Stay logged in",short:"three ways",c:"var(--accent)",cols:["u","b","a","s","p","d"],phases:[
+  {short:"Start",name:"Start the session",q:"How will the site recognise me on the next page?",t:"The web forgets: every request arrives as if it were the first. So after login your browser gets something to show each time, like a wristband at a festival.",d:"A server session is a meaningless number with a list behind it. A signed token carries the facts itself. A device-bound session adds a key that can't be copied."},
+  {short:"Use",name:"Use it",q:"What happens on each click?",t:"The browser attaches the wristband to every request. Whoever holds it is treated as you.",d:"Cookies are attached automatically. A token in a header has to be added by the app's own code."},
+  {short:"Check",name:"Check it",q:"Is it genuine and still valid?",t:"The server decides within milliseconds whether to trust the request.",d:"Look it up, or check the signature? The list knows the latest state. The signature needs no list, but doesn't know about changes since it was made."},
+  {short:"Renew",name:"Renew",q:"How long does it last?",t:"A session that never ends would be a gift to thieves. So it runs out, and is renewed as long as you're really there.",d:"The list is simply updated. Tokens are swapped for new ones. The device-bound cookie is replaced only if the device signs for it."},
+  {short:"Log out",name:"Log out",q:"Is it really over?",t:"Logging out should make every copy worthless, not just the one in your browser.",d:"Deleting an entry works at once. A signed token stays valid until its time is up, unless the servers keep a list after all."}]}
+};
+const AID=Object.keys(ACTS);
+const R=(id,act,name,full,kinds,c)=>({id,act,name,full,kinds,c,color:"var(--accent)"});
+const U=["You","alex"],B=["Browser","on your laptop"],SH=["shop.example","checks logins"];
+const ROUTES=Object.fromEntries([
+ R("pw","login","Password","nothing else",["know"],{u:U,b:B,x:["Mailbox","only for a reset"],s:SH,d:["User table","password hash"]}),
+ R("sms","login","+ Text code","password and SMS",["know","have"],{u:U,b:B,a:["Phone","SIM, your number"],x:["Operator","delivers the text"],s:SH,d:["User table","hash, number"]}),
+ R("totp","login","+ App code","password and authenticator app",["know","have"],{u:U,b:B,a:["App on phone","holds a secret"],s:SH,d:["User table","hash, same secret"]}),
+ R("push","login","+ Push","password and push message",["know","have"],{u:U,b:B,a:["App on phone","holds a key"],x:["Push service","Apple or Google"],s:SH,d:["User table","hash, app's key"]}),
+ R("pk","login","Passkey","no password at all",["have","are","know"],{u:U,b:B,a:["Passkey store","holds private key"],s:SH,d:["User table","public key only"]}),
+ R("ses","stay","Server session","a number and a list",[],{u:U,b:["Browser","cookie jar"],s:["shop.example","web server"],d:["Session list","on the server"]}),
+ R("jwt","stay","Signed token","JWT + refresh token",[],{u:U,b:["Browser app","holds the tokens"],s:["Login server","signs tokens"],p:["Orders API","checks signatures"],d:["Refresh list","long-lived tokens"]}),
+ R("dbs","stay","Device-bound","cookie + key (DBSC)",["have"],{u:U,b:["Browser","cookie jar"],a:["Security chip","holds a key"],s:["shop.example","web server"],d:["Session list","+ public key"]})
+].map(r=>[r.id,r]));
+const ROF=a=>Object.keys(ROUTES).filter(r=>ROUTES[r].act===a);
+const CLAIM={k:"Type your name",m:[["u","b","I'm alex"],["b","s","username: alex"],["s","d","look up alex"],["d","s","salt + hash"]],u:"Your username says who you claim to be. It isn't secret, and it proves nothing.",s:"Should react the same way whether or not the account exists. Otherwise strangers can find out who is a customer.",l:"login start  user=alex",w:["Log in","Username: alex"]};
+const PWOK=(l)=>({k:"The password",m:[["u","b","password","know"],["b","s","password, over HTTPS","know"],["s","=","salt + hash it again"],["s","=","same as stored? yes"]],u:"You type your secret, or your password manager fills it in.",s:"Repeats the calculation and compares the results. For a moment it has your real password in its hands, at every login.",l:"password ok  user=alex"+l,w:["Password","••••••••••••••••"]});
+const IN=(kinds)=>({k:"A session begins",m:[["s","=","make a new session"],["s","b","session cookie"],["b","u","Hello, Alex!"]],u:"You're in. From now on the browser shows its cookie, and you don't have to prove anything for a while.",s:"The cookie now stands in for your proof. What happens to it is the second part: \"Stay logged in\".",l:"login ok  user=alex  proofs="+kinds,w:["Hello, Alex!","3 open orders"]});
+const CELLS={
+/* ---------------- LOG IN ---------------- */
+pw:[
+ {k:"Choose a password",m:[["u","b","alex + new password","know"],["b","s","both, over HTTPS","know"],["s","=","on a list of leaked ones? refuse"],["s","=","add salt, hash slowly"],["s","d","salt + hash"]],u:"You make up a secret. A password manager is better at this than any human.",s:"Doesn't store the password, only a salted hash from a deliberately slow function. Known leaked passwords are refused.",l:"signup  user=alex  hash=argon2id",w:["New account","at least 15 characters"]},
+ CLAIM,PWOK(""),
+ {k:"There isn't one",m:[["s","=","one proof is all it asks for"]],u:"Nothing more to do. That's convenient for you, and for everyone else who knows the password.",s:"Can only go by hints: a new device, an unusual country, too many attempts.",l:"no second proof  new_device=no",w:["One moment…","signing you in"]},
+ IN("know"),
+ {k:"Reset by email",m:[["u","b","forgot my password"],["b","s","reset for alex"],["s","x","link, valid for a short time"],["x","u","open the link"],["u","b","new password","know"],["b","s","new password","know"],["s","d","new salt + hash"]],u:"Whoever can read your email can become you here. That makes your mailbox one of your most important accounts.",s:"Sends a link that works once and expires soon. Afterwards it should end all other sessions.",l:"reset link sent  user=alex",w:["Check your mailbox","We've sent you a link"]}],
+sms:[
+ {k:"Link a phone number",m:[["u","b","my number: 07700 900456"],["b","s","07700 900456"],["s","x","text: 481 516"],["x","a","481 516"],["a","u","read it"],["u","b","481 516","have"],["b","s","481 516","have"],["s","d","number belongs to alex"]],u:"You already have a password. Now you show that texts to this number reach you.",s:"Stores the number. But a number belongs to the operator, not to the phone, and it can be moved to another SIM.",l:"phone added  user=alex  …456",w:["Your mobile number","07700 900456"]},
+ CLAIM,PWOK("  next=sms"),
+ {k:"A code by text",m:[["s","=","random code, valid for minutes"],["s","x","text for your number"],["x","a","730 294"],["a","u","read it"],["u","b","730 294","have"],["b","s","730 294","have"],["s","=","same? then it's used up"]],u:"You wait for the text and copy six digits. It needs mobile coverage.",s:"Sends the code through the phone network, which it doesn't control. Then it compares, limits the attempts and deletes the code.",l:"sms sent …456  code ok",w:["Enter the code","sent to …456"]},
+ IN("know,have"),
+ {k:"New SIM, same number",m:[["u","x","I've lost my phone"],["x","=","checks who is asking"],["x","a","new SIM, same number"],["a","u","texts arrive again"]],u:"The operator gives you a new SIM, and the codes keep coming.",s:"Notices nothing. That's handy, and exactly what a SIM swap abuses: there, a stranger asks for the new SIM.",l:"(nothing in the log)",w:["Enter the code","sent to …456"]}],
+totp:[
+ {k:"Share a secret",m:[["s","b","QR code with a new secret"],["b","u","shows the QR code"],["u","a","scan it"],["a","=","stores the secret"],["u","b","first code: 205 118","have"],["b","s","205 118","have"],["s","d","the same secret"]],u:"You scan a QR code. It contains a random secret, which from now on lives in your app.",s:"Keeps the same secret, because it has to calculate the same codes. Unlike a password, it can't store just a hash of it.",l:"totp added  user=alex",w:["Scan this code","with your app"]},
+ CLAIM,PWOK("  next=totp"),
+ {k:"A code from the app",m:[["a","=","secret + time → code"],["a","u","912 047"],["u","b","912 047","have"],["b","s","912 047","have"],["s","=","secret + time → same code?"]],u:"The app needs no signal. Both sides calculate the same code from the secret and the clock.",s:"Accepts each code only once. Usually it also allows the code just before or after, in case a clock is slightly off.",l:"totp ok  step=59333141",w:["Enter the code","from your app"]},
+ IN("know,have"),
+ {k:"Use a backup code",m:[["u","b","saved backup code","have"],["b","s","backup code","have"],["s","d","mark it as used"],["s","b","QR code for the new app"]],u:"You use one of the codes you saved at the start. Without them it's a slow talk with support.",s:"Stores backup codes as hashes, and each works only once.",l:"backup code used  4 left",w:["Backup code","one of your saved codes"]}],
+push:[
+ {k:"Connect the app",m:[["s","b","QR code"],["b","u","shows the QR code"],["u","a","scan it"],["a","=","makes a key pair"],["a","s","public key"],["s","d","this app belongs to alex"]],u:"You connect the app on your phone with your account.",s:"Remembers the app's public key and how to reach it. The details differ from product to product.",l:"push app added  user=alex",w:["Scan this code","with the app"]},
+ CLAIM,PWOK("  next=push"),
+ {k:"Type the number",m:[["s","b","show the number 42"],["b","u","42"],["s","x","wake up the app"],["x","a","a login is waiting"],["u","a","type 42, unlock","have"],["a","s","signed: yes, 42","have"]],u:"The number makes sure you confirm your own login and not a stranger's.",s:"Doesn't accept a simple \"Yes\". Too many people tap it just to make the messages stop.",l:"push ok  number=42",w:["42","type this number into your app"]},
+ IN("know,have"),
+ {k:"Connect a new phone",m:[["u","b","backup code","have"],["b","s","backup code","have"],["s","d","remove the old app"],["s","b","QR code for the new phone"]],u:"You need a backup code or a second device that is already connected.",s:"Removes the old phone, so whoever finds it can't confirm anything.",l:"push app removed  backup code used",w:["Connect a new phone","backup code needed"]}],
+pk:[
+ {k:"Create a key pair",m:[["s","b","random number, shop.example"],["b","a","new passkey for shop.example"],["u","a","finger, face or PIN","are"],["a","=","makes a key pair"],["a","b","public key"],["b","s","public key"],["s","d","alex's public key"]],u:"There's no secret to invent. Your device makes a key and asks for the same unlock as always.",s:"Stores only the public key. If it leaks, nobody can log in with it.",l:"passkey added  user=alex",w:["Create a passkey?","for shop.example"]},
+ {k:"Pick your passkey",m:[["s","b","random number, valid once"],["b","a","any passkeys for shop.example?"],["a","b","one, for alex"],["b","u","log in as alex?"]],u:"Often you don't even type your name. The browser offers a passkey only on the site it was made for.",s:"Sends a random number and doesn't know yet who is coming.",l:"challenge sent  user=?",w:["Log in as alex?","passkey for shop.example"]},
+ {k:"Unlock the key",m:[["b","a","sign for shop.example"],["a","u","is it you?"],["u","a","finger, face or PIN","are"],["a","=","it fits: key unlocked"]],u:"Your finger or PIN is checked on the device and never leaves it.",s:"Sees none of this. Afterwards it only learns that the device has checked you.",l:"(nothing in the log yet)",w:["Is it you?","finger, face or PIN"]},
+ {k:"Sign with the key",m:[["a","=","signs number + site name"],["a","b","signature","have"],["b","s","signature","have"],["s","d","alex's public key, please"],["d","s","public key"],["s","=","does it fit? yes"]],u:"You notice nothing. Your device signs the random number together with the name of the site.",s:"Checks the signature with the public key. A signature for another site or an old number doesn't fit.",l:"passkey ok  user=alex  verified=yes",w:["One moment…","signing you in"]},
+ IN("have,are|know"),
+ {k:"Get your keys back",m:[["u","a","sign in to the passkey account"],["a","=","synced keys are restored"],["a","b","signature, as always","have"],["b","s","signature","have"]],u:"Synced passkeys come back when you sign in to your Apple, Google or password manager account on a new device. A key on a single device is lost with it, so register a second one.",s:"For synced passkeys nothing changes: the public key stays the same.",l:"passkey ok  user=alex  new_device=yes",w:["Log in as alex?","passkey for shop.example"]}],
+/* ---------------- STAY LOGGED IN ---------------- */
+ses:[
+ {k:"A random number",m:[["s","=","draw a long random number"],["s","d","7f3a… is alex, 19:42"],["s","b","cookie: id=7f3a…"]],u:"Your browser puts the number into its cookie jar. By itself it means nothing.",s:"The number is only a ticket. Everything about you stays in the list. Each login gets a fresh number.",l:"session 7f3a… created  user=alex",w:["Hello, Alex!","19:42"]},
+ {k:"Sent automatically",m:[["u","b","show my orders"],["b","s","GET /orders + id=7f3a…"]],u:"The browser attaches the cookie on its own, on every click.",s:"Sees a request and a number.",l:"GET /orders  id=7f3a…",w:["My orders","loading…"]},
+ {k:"Look it up",m:[["s","d","who is 7f3a…?"],["d","s","alex, since 19:42"],["s","b","your orders"]],u:"You see your orders.",s:"Asks its list on every request. That costs a little time, but the answer is always up to date.",l:"7f3a… → alex  200 OK",w:["My orders","3 orders"]},
+ {k:"Extend the entry",m:[["s","d","last seen: now"],["s","=","too long ago? log in again"]],u:"You notice nothing, unless you've been away too long.",s:"Two clocks are running: one since your last click, one since your login.",l:"7f3a… last seen 20:10",w:["My orders","3 orders"]},
+ {k:"Delete the entry",m:[["u","b","log out"],["b","s","POST /logout"],["s","d","delete 7f3a…"],["s","b","delete the cookie"]],u:"You're out, and any copy of the cookie is dead too.",s:"Without the entry the number means nothing. The site can also end all your sessions from its side.",l:"session 7f3a… deleted",w:["Goodbye!","You're logged out"]}],
+jwt:[
+ {k:"A signed statement",m:[["s","=","write: alex, valid 10 minutes"],["s","=","sign it with the private key"],["s","d","note the refresh token"],["s","b","access token + refresh token"]],u:"Your app gets two things: a short-lived token to show, and a long-lived one to get new ones with.",s:"The token carries the facts itself, protected by a signature. It's signed, not secret: anyone who has it can read it.",l:"token issued  sub=alex  exp=19:52",w:["Hello, Alex!","19:42"]},
+ {k:"Added by the app",m:[["u","b","show my orders"],["b","p","GET /orders + access token"]],u:"The app adds the token to the request.",s:"Any of its servers can take the request. The login server isn't needed.",l:"GET /orders  Bearer eyJ…",w:["My orders","loading…"]},
+ {k:"Check the signature",m:[["p","=","does the signature fit?"],["p","=","meant for me? not expired?"],["p","b","your orders"]],u:"You see your orders.",s:"Asks nobody. The public key is enough. But if alex was blocked a minute ago, this server doesn't know it yet.",l:"token ok  sub=alex  200 OK",w:["My orders","3 orders"]},
+ {k:"Swap for new ones",m:[["b","s","refresh token"],["s","d","still valid? then use it up"],["s","d","note the new one"],["s","b","new access + refresh token"]],u:"Happens in the background every few minutes.",s:"This is the moment to say no. Each refresh token works once. If an old one turns up again, something was stolen.",l:"refresh ok  user=alex",w:["My orders","3 orders"]},
+ {k:"Stop renewing",m:[["u","b","log out"],["b","s","log out"],["s","d","cancel the refresh token"],["b","=","throw the tokens away"],["p","=","accepts a copy until 19:52"]],u:"You're out. But a stolen copy of the access token still works for a few minutes.",s:"Can cancel the refresh token, not the access token that's already out there. That's why it's short-lived.",l:"refresh token revoked",w:["Goodbye!","You're logged out"]}],
+dbs:[
+ {k:"Cookie plus key",m:[["s","b","cookie + \"please bind it\""],["b","a","make a key for this session"],["a","b","public key + signature"],["b","s","public key + signature"],["s","d","session + public key"],["s","b","short-lived cookie"]],u:"You notice nothing. The browser makes a key that can't leave your device.",s:"Now knows a key that belongs to this session. If the device has no suitable chip, it stays an ordinary session.",l:"session 7f3a… bound to a key",w:["Hello, Alex!","19:42"]},
+ {k:"Sent automatically",m:[["u","b","show my orders"],["b","s","GET /orders + cookie"]],u:"Just like any other cookie.",s:"No extra work on normal requests.",l:"GET /orders  id=7f3a…",w:["My orders","loading…"]},
+ {k:"Look it up",m:[["s","d","who is 7f3a…?"],["d","s","alex, cookie still valid"],["s","b","your orders"]],u:"You see your orders.",s:"The same check as with a server session.",l:"7f3a… → alex  200 OK",w:["My orders","3 orders"]},
+ {k:"Sign for a new cookie",m:[["b","=","the cookie runs out"],["b","s","renew, please"],["s","b","sign this number"],["b","a","sign it"],["a","b","signature","have"],["b","s","signature","have"],["s","b","fresh short-lived cookie"]],u:"Happens in the background. A thief who copied only the cookie gets stuck here.",s:"Gives out a new cookie only if the signature fits the key from the start.",l:"renewed 7f3a…  key ok",w:["My orders","3 orders"]},
+ {k:"Delete the entry",m:[["u","b","log out"],["b","s","POST /logout"],["s","d","delete session + public key"],["s","b","delete the cookie"]],u:"You're out, and the key is of no use any more.",s:"Works at once, as with any server session.",l:"session 7f3a… deleted",w:["Goodbye!","You're logged out"]}]
+};
+const XH={login:["Strong point","Weak point","Good for"],stay:["If a copy is stolen","Strong point","Weak point"]};
+const XTRA={
+ pw:["Needs nothing, works everywhere","One leak or one fake page is enough","Accounts that don't matter, with a password manager"],
+ sms:["Almost everyone can receive texts","The number can be taken over, the code can be passed on","Better than a password alone, if nothing else is offered"],
+ totp:["Works without signal, free apps","The code can be typed into a fake page","A solid second step for most accounts"],
+ push:["Convenient, shows what you're confirming","A fake page can pass the number on","Companies that manage their staff's phones"],
+ pk:["Can't be typed into a fake page, nothing useful to leak","Depends on your device and its sync account","Your first choice wherever it's offered"],
+ ses:["Works until the entry is deleted","Can be ended at once","Every request needs the list"],
+ jwt:["The access token works until it expires","Many servers can check it without asking","Hard to cancel early"],
+ dbs:["The copied cookie soon runs out","A stolen cookie is of little use","New: in 2026 mainly Chrome on Windows"]
+};
+/* Positions in the small map */
+const MAP={u:["You",95,250],b:["Browser",310,250],a:["Device",310,90],x:["Between",545,90],s:["Site",775,250],p:["API",775,90],d:["Records",985,250]};
+const MAPN={pw:{x:"Mailbox"},sms:{a:"Phone",x:"Operator"},totp:{a:"App"},push:{a:"App",x:"Push"},pk:{a:"Passkey"},dbs:{a:"Chip"}};
+/* What if…? st: ok (holds), part (partly), no (fails). rows as in the other diagrams.
+   Six attacks compare the five logins. "cookie" compares the three sessions, because the login no longer matters there. */
+const A_T=["t","Attacker","somewhere else"],A_S=["s","shop.example","the real site"];
+const ATT=[
+ {id:"reuse",act:"login",name:"A leaked password",q:"Another site was hacked, and you used the same password there. Now it's being tried here.",hint:"Experts call this credential stuffing. It runs automatically, with millions of stolen logins.",
+  actors:[A_T,A_S,["a","Your phone","in your pocket"]],
+  r:{pw:["no","In at the first try","The password is right, so the site has no reason to doubt it.",[["t","s","alex + old password","know"],["s","=","correct"],["s","t","session cookie"]]],
+   sms:["ok","Stuck at the code","The password is right, but the code goes to your phone. If a code arrives that you didn't ask for, change your password.",[["t","s","alex + old password","know"],["s","a","text: 730 294"],["s","t","code, please"],["t","=","doesn't have it"]]],
+   totp:["ok","Stuck at the code","The code exists only in your app. Guessing is hopeless, because the site allows just a few attempts.",[["t","s","alex + old password","know"],["s","t","code, please"],["t","=","doesn't have it"]]],
+   push:["part","It depends on you","With a simple Yes/No question, attackers keep asking until someone taps Yes. Having to type a number stops that, unless they phone you and tell you which one.",[["t","s","alex + old password","know"],["s","t","show the number 42"],["s","a","a login is waiting: which number?"],["a","=","you don't know one: refuse"]]],
+   pk:["ok","Nothing to try","There's no password that could have leaked. This holds only if the site has really switched off the password login.",[["t","s","alex + old password","know"],["s","t","sign this number"],["t","=","doesn't have your key"]]]},
+  fix:"A different password for every site, kept in a password manager, takes the sting out of this attack."},
+ {id:"phish",act:"login",name:"A fake login page",q:"A message leads you to shop-login.example. It looks perfect and passes everything on to the real site at once.",hint:"The fake page sits in the middle and works in real time, so even codes that last 30 seconds are fast enough.",
+  actors:[["u","You","in good faith"],["f","shop-login.example","fake, in the middle"],A_S],
+  r:{pw:["no","Straight through","You type the password into the wrong page. That's all it takes.",[["u","f","alex + password","know"],["f","s","alex + password","know"],["s","f","session cookie"],["f","u","\"please try again later\""]]],
+   sms:["no","The code goes along","The code is real and comes from the real site. You just type it in the wrong place.",[["u","f","alex + password","know"],["f","s","alex + password","know"],["s","u","text: 730 294"],["u","f","730 294","have"],["f","s","730 294","have"],["s","f","session cookie"]]],
+   totp:["no","The code goes along","The app doesn't know where you type the code.",[["u","f","alex + password","know"],["f","s","alex + password","know"],["u","f","912 047","have"],["f","s","912 047","have"],["s","f","session cookie"]]],
+   push:["no","The number goes along","The fake page simply shows you the number that the real site shows it. You confirm the attacker's login.",[["u","f","alex + password","know"],["f","s","alex + password","know"],["s","f","show the number 42"],["f","u","\"please enter 42\""],["u","s","signed: yes, 42","have"],["s","f","session cookie"]]],
+   pk:["ok","The browser doesn't play along","Your passkey belongs to shop.example. On another address the browser doesn't even offer it. You can't make this mistake, however good the fake is.",[["s","f","random number"],["f","u","\"log in with your passkey\""],["u","=","browser: no passkey for this address"],["f","=","gets nothing to pass on"]]]},
+  fix:"If your password manager or passkey suddenly offers nothing, that's a warning: check the address."},
+ {id:"db",act:"login",name:"The user table leaks",q:"Someone copies the site's list of users. What can they do with it?",hint:"Here it matters what was stored when you signed up.",
+  actors:[A_T,["d","Stolen table","all users"],A_S],
+  r:{pw:["part","Weak passwords fall","The table holds only hashes. But attackers can guess at home, without any limit: try a password, hash it, compare. Common ones are found first; long random ones aren't found.",[["d","t","salt + hash"],["t","=","guess, hash, compare, repeat"],["t","s","alex + guessed password","know"]]],
+   sms:["ok","The code still holds","Even with a cracked password the code is missing. But your number has leaked too, which helps with fraud and SIM swaps.",[["d","t","salt + hash, phone number"],["t","s","alex + guessed password","know"],["s","t","code, please"],["t","=","doesn't have it"]]],
+   totp:["part","If the app secrets leak too","The site needs the secret to calculate your codes, so it can't just hash it. It should be encrypted, with the key kept elsewhere. If both leak, attackers calculate the codes themselves.",[["d","t","salt + hash, code secret"],["t","=","secret + time → code"],["t","s","password + code","have"]]],
+   push:["ok","The key is on your phone","The table holds only the app's public key. That can check answers, not give them.",[["d","t","salt + hash, public key"],["t","s","alex + guessed password","know"],["s","t","confirm on the phone, please"],["t","=","doesn't have it"]]],
+   pk:["ok","Nothing useful in it","A public key can check signatures but not make them. There's nothing to guess and nothing to use elsewhere.",[["d","t","public key"],["t","s","log in as alex"],["s","t","sign this number"],["t","=","the private key is missing"]]]},
+  fix:"What a site doesn't have, it can't lose. That's the biggest advantage of public keys."},
+ {id:"sim",act:"login",name:"Your number is stolen",q:"Someone talks your mobile operator into moving your number to their SIM card.",hint:"This is called a SIM swap. You notice it when your phone suddenly has no network.",
+  actors:[A_T,["o","Mobile operator","customer service"],A_S],
+  r:{pw:["ok","Not involved","The number plays no part in this login. Careful, though: if the site also resets passwords by text, this turns into \"fails\".",[["t","o","I'm Alex, new SIM please"],["o","t","your number on their SIM"],["t","s","log in as alex"],["s","t","password, please"]]],
+   sms:["part","Only the password is left","The codes now go to the attacker. The second proof is gone, and only the password still protects you. With a leaked password, they're in.",[["t","o","I'm Alex, new SIM please"],["o","t","your number on their SIM"],["t","s","alex + leaked password","know"],["s","t","text: 730 294"],["t","s","730 294","have"]]],
+   totp:["ok","The app doesn't care","The secret is in the app, not in the SIM.",[["t","o","I'm Alex, new SIM please"],["o","t","your number on their SIM"],["t","s","alex + leaked password","know"],["s","t","app code, please"],["t","=","doesn't have it"]]],
+   push:["ok","The app doesn't care","The key is in the app, not in the SIM. But if the app can be set up again with just a text, the door is open.",[["t","o","I'm Alex, new SIM please"],["o","t","your number on their SIM"],["t","s","alex + leaked password","know"],["s","t","confirm in the app, please"],["t","=","doesn't have it"]]],
+   pk:["ok","The passkey doesn't care","The key has nothing to do with your number.",[["t","o","I'm Alex, new SIM please"],["o","t","your number on their SIM"],["t","s","log in as alex"],["s","t","sign this number"],["t","=","doesn't have your key"]]]},
+  fix:"Remove your phone number as a way to reset passwords, at least for your email account. Some operators offer a PIN against number transfers."},
+ {id:"thief",act:"login",name:"Your phone is stolen",q:"Someone takes your phone from the table. It's locked, and they don't know your PIN.",hint:"If they watched you type the PIN, everything below looks worse: codes, messages and passkeys are then open to them.",
+  actors:[["t","Thief","has your phone"],["a","Your phone","locked"],A_S],
+  r:{pw:["ok","Not on the lock screen","The password is in your head or behind the lock.",[["t","a","open up"],["a","=","PIN, finger or face first"]]],
+   sms:["part","The SIM can move","The thief can put the SIM into another phone, and some phones show texts even when locked. The password is still missing. A SIM PIN helps.",[["t","a","take out the SIM"],["t","s","log in as alex"],["s","t","password, please"],["t","=","would get the text, not the password"]]],
+   totp:["ok","Behind the lock","The app can't be opened, and the password is missing too.",[["t","a","open the app"],["a","=","PIN, finger or face first"]]],
+   push:["ok","Behind the lock","Confirming needs an unlocked phone, and the password is missing too.",[["t","a","confirm the login"],["a","=","PIN, finger or face first"]]],
+   pk:["ok","The key needs you","The thief has the thing, but not your finger or PIN. That's exactly what two kinds of proof are for.",[["t","a","sign for shop.example"],["a","=","PIN, finger or face first"]]]},
+  fix:"A long PIN, hidden from curious eyes, protects everything at once. And lock the phone remotely as soon as you miss it."},
+ {id:"cookie",act:"stay",name:"Your session is copied",q:"Malware on your laptop copies the browser's cookies and tokens and sends them away.",hint:"How you logged in makes no difference now: the thief comes after the login. So here you compare the three kinds of session.",
+  actors:[["v","Your laptop","infected"],A_T,A_S],
+  r:{ses:["no","The copy is as good as the original","The site sees the right number and shows your account. It only stops when the entry is deleted: when you log out, or when the site ends the session.",[["v","t","cookie: id=7f3a…"],["t","s","GET /orders + id=7f3a…"],["s","t","Alex's orders"]]],
+   jwt:["part","Until the token expires","The access token works for a few more minutes. The refresh token is worth more. But once both of you have used it, the site notices and cancels it.",[["v","t","access + refresh token"],["t","s","refresh token"],["s","t","new tokens"],["v","s","the same refresh token"],["s","=","used twice: cancel everything"]]],
+   dbs:["part","The copy soon runs out","The cookie works for a few minutes. After that a signature is needed, and the key can't leave your laptop. But while the malware is still on your laptop, it can act from there.",[["v","t","cookie: id=7f3a…"],["t","s","GET /orders + id=7f3a…"],["s","t","Alex's orders"],["t","s","renew, please"],["s","t","sign this number"],["t","=","the key stayed on the laptop"]]]},
+  fix:"After malware, changing the password isn't enough. Clean the device, then choose \"log out everywhere\"."},
+ {id:"lost",act:"login",name:"You lose your phone",q:"No attacker this time: your phone is at the bottom of a lake. Do you get back in?",hint:"Security that locks you out yourself is no good either. The signs now mean: do you get back into your account?",lab:{ok:"you get in",part:"if prepared",no:"locked out"},
+  actors:[["u","You","with a new phone"],["o","Helper","operator or account"],A_S],
+  r:{pw:["ok","Nothing happens","You know your password. If it was only stored in the phone, you need your password manager's backup.",[["u","s","alex + password","know"],["s","u","Hello, Alex!"]]],
+   sms:["part","After a new SIM","Your operator gives you a new SIM with the old number. That can take a day, and longer abroad.",[["u","o","new SIM, please"],["o","u","same number, new SIM"],["u","s","alex + password","know"],["s","u","text: 118 903"],["u","s","118 903","have"]]],
+   totp:["part","With backup codes","Many apps can store the secrets in an account. Otherwise you need the backup codes you saved.",[["u","s","alex + password","know"],["u","s","saved backup code","have"],["s","u","QR code for the new app"]]],
+   push:["part","With backup codes","The new app has to be connected first. For that you need a code or a second device.",[["u","s","alex + password","know"],["u","s","saved backup code","have"],["s","u","QR code for the new app"]]],
+   pk:["part","If it was synced","Synced passkeys are back as soon as you're signed in to your Apple, Google or password manager account. With a single security key you need a second one.",[["u","o","sign in to the passkey account"],["o","u","your passkeys"],["u","s","signature","have"],["s","u","Hello, Alex!"]]]},
+  fix:"Always set up two ways in: a second passkey, a second device or backup codes on paper."}
+];
+const STL={ok:"holds",part:"partly",no:"fails"},STI={ok:"✓",part:"~",no:"✕"};
+
+/* Concepts: [term, meaning, kind of proof or "" ] */
+const CONCEPTS=[
+ {label:"The basics",q:"Which words does everything build on?",intro:"Claiming, proving and being allowed are three different things. Mixing them up is the most common misunderstanding.",terms:[
+  ["Identification","Saying who you are, for example with a username. A claim, not a proof.",""],["Authentication","Proving that the claim is true. This page is about that.",""],["Authorisation","What you're allowed to do once you're known. Alex may see Alex's orders, but not Sam's.",""],["Factor","A kind of proof: who you are, what you know or what you have.",""],["Multi-factor (MFA, 2FA)","At least two different kinds of proof. Two passwords don't count.",""],["Two-step login","Two steps one after the other. They may be of the same kind, so it isn't always multi-factor.",""],["Assurance level (AAL)","NIST's three levels for logins: AAL1 is simple, AAL3 needs a key that can't be copied.",""],["Passwordless","Logging in without a password, for example with a passkey. A code by email is passwordless too, but much weaker.",""]]},
+ {label:"What you know",q:"What belongs to secrets in your head?",intro:"Secrets have to be long, different everywhere and never typed into the wrong page. Humans are bad at all three, and that's what password managers are for.",terms:[
+  ["Password","A secret you share with the site. Length matters more than special characters.","know"],["Passphrase","A password made of several words. Long, and still easy to remember.","know"],["PIN","A short number that usually unlocks a device. That's safe enough because the device blocks after a few wrong tries.","know"],["Security question","A weak second password. Friends and search engines often know the answer.","know"],["Password manager","Makes up and remembers a different password for each site. It also notices when the address is wrong.","know"],["Hash","A fingerprint of data that can't be calculated back. Sites store this instead of your password.","know"],["Salt","A random extra per user. It makes the same password look different in every row of the table.","know"],["Leaked-password check","Comparing a new password with known leaked ones and refusing it if it's on the list.","know"]]},
+ {label:"What you have",q:"What counts as a thing you hold?",intro:"All of them contain a secret or a key. The big difference: can what they produce be typed into the wrong page?",terms:[
+  ["One-time code (OTP)","A number that's valid only once and only for a short time.","have"],["TOTP","One-time codes calculated from a shared secret and the time, new every 30 seconds.","have"],["Text code","A one-time code by SMS. It proves control of a phone number, not of a phone.","have"],["Push message","A request in an app on your phone. Good ones make you type a number.","have"],["Security key","A small USB or NFC device that keeps its key to itself and signs only for the right site.","have"],["Passkey","A key pair for one site, unlocked by finger, face or PIN. The private key stays with you.","have"],["Synced passkey","A passkey that's copied to your other devices through an account. Convenient, but it depends on that account.","have"],["Backup codes","A list of codes that work once each. For the day your phone is gone.","have"]]},
+ {label:"Who you are",q:"What happens with a finger or a face?",intro:"Biometrics are a comfortable way to unlock something. They're not a password that you could change.",terms:[
+  ["Biometrics","Recognising people by body or behaviour, such as finger, face or iris.","are"],["Template","The stored pattern your finger or face is compared with. On phones it stays in a protected area.","are"],["False match","A stranger is recognised as you. Rare, but never impossible, because the comparison is only ever \"similar enough\".","are"],["False non-match","You're not recognised, for example with wet fingers. Then the PIN helps.","are"],["Presentation attack","Fooling the sensor with a photo, a mask or a copied fingerprint. Good sensors check for it.","are"],["User verification","The device checks that it's really you, by finger, face or PIN. The site learns only: checked.","are"]]},
+ {label:"Staying logged in",q:"What do you get after the login?",intro:"The login takes seconds, the session lasts for hours or weeks. That's why it's the more rewarding target.",terms:[
+  ["Session","The time between logging in and out in which the site recognises you.",""],["Cookie","A small piece of text that the browser stores for a site and sends along automatically.",""],["Session ID","A long random number in the cookie. The site looks up who it belongs to.",""],["JWT","A signed note with facts such as \"alex, valid until 19:52\". Readable by anyone, but changes are noticed.",""],["Access token","A short-lived ticket for requests. Often a JWT, but it doesn't have to be.",""],["Refresh token","A long-lived ticket used only to get new access tokens.",""],["Device-bound session (DBSC)","The browser has to sign with a key on the device to renew its cookie.","have"],["Asking again","Before something important, such as changing the password, the site wants a fresh proof. Also called step-up authentication.",""]]},
+ {label:"The attacks",q:"How do accounts get stolen?",intro:"Nobody has to break encryption. Almost always a secret is collected, guessed or asked for.",terms:[
+  ["Phishing","Luring you to a fake page or tricking you into telling a secret.",""],["Adversary in the middle","A fake page that passes everything on to the real site at once and keeps the session.",""],["Credential stuffing","Trying stolen logins on many other sites, automatically.","know"],["Password spraying","A few common passwords tried on very many accounts, so that no account is locked.","know"],["SIM swap","Moving someone else's number to your own SIM card, by lying to the operator.","have"],["Push bombing","Sending one request after another until someone taps Yes. Also called MFA fatigue.","have"],["Infostealer","Malware that collects passwords and cookies from the browser and sells them.",""],["Phishing-resistant","A login where nothing useful can be passed on, even if you fall for the fake page. Passkeys and security keys are.","have"]]}
+];
+
+/* Deep internals */
+const DG={dp:{name:"Passwords and codes",short:"hashes, TOTP, levels"},dk:{name:"Passkeys",short:"WebAuthn up close"},dt:{name:"Sessions",short:"cookies, JWT, DBSC"}};
+const DEEPT={
+dp:[
+ {title:"How passwords are stored",c:"know",sum:"The function is slow on purpose. One login doesn't notice, but a billion guesses do.",kind:"table",cols:["Function","What makes guessing expensive","OWASP's minimum"],
+  rows:[["Argon2id","Time and memory. First choice today","19 MiB memory, 2 passes, 1 thread"],["scrypt","Time and memory","N = 2^17, r = 8, p = 1"],["bcrypt","Time. Only for older systems","Cost 10 or more; at most 72 bytes of password"],["PBKDF2-HMAC-SHA-256","Time only. Where FIPS 140 is required","600,000 rounds"],["SHA-256 alone","Nothing: made to be fast","Never use for passwords"]],
+  facts:["OWASP Password Storage","RFC 9106 (Argon2)","salt per user"],text:["Graphics cards can test huge numbers of guesses at the same time, but each of them needs its own memory. That's why modern functions demand memory and not just computing time.","The salt isn't secret. It makes sure that every row has to be attacked separately, and that ready-made tables are useless.","A pepper is an additional secret for the whole site that isn't kept in the database. If only the table leaks, guessing leads nowhere."],say:"Salt means every user has to be attacked separately, and slowness means each attempt costs something."},
+ {title:"How a six-digit code is made",c:"have",sum:"The example from the standard, RFC 6238: secret 12345678901234567890, 59 seconds after the start of 1970.",kind:"table",cols:["Step","Calculation","Result"],
+  rows:[["1 Count time steps","59 seconds ÷ 30, rounded down","1"],["2 Mix with the secret","HMAC-SHA-1(secret, 1)","75a48a19d4cbe100644e8ac1397eea747a2d33ab"],["3 Choose a place","Last digit of the result: b","position 11"],["4 Take 4 bytes from there","c1397eea, without the top bit","1,094,287,082"],["5 Keep six digits","Remainder after dividing by 1,000,000","287 082"]],
+  facts:["RFC 6238 (TOTP)","RFC 4226 (HOTP)","30 seconds by default"],text:["Both sides do the same calculation. Nothing has to be sent beforehand, and that's why the app works in flight mode.","HMAC-SHA-1 is still fine here. The known weaknesses of SHA-1 concern collisions, which don't matter for this use.","The standard recommends allowing at most one extra time step for delays, and accepting each code only once."],say:"TOTP is an HMAC over the clock, shortened to six digits."},
+ {title:"Three kinds of push",c:"have",sum:"Why \"Is that you? Yes / No\" is no longer good enough.",kind:"table",cols:["Kind","What you do","What NIST says","Weak spot"],
+  rows:[["Approve","Tap Yes or No","No longer acceptable","People tap Yes to get some peace"],["Compare","Check that two numbers match, then tap Yes","No longer acceptable","Most people don't really compare"],["Transfer the number","Type the number from the login page into the app","Allowed","A fake page can show the number too"]],
+  facts:["NIST SP 800-63B-4, 3.1.3","out-of-band authentication"],text:["The number has to travel from one device to the other, through you. If you didn't start a login, you don't have a number to type.","That stops push bombing. It doesn't stop a fake page in the middle, because there you did start a login and see a number."],say:"Transferring a number proves that you're looking at the login, but not that you're looking at the right page."},
+ {title:"Three levels of assurance",c:"know",sum:"How the US standard NIST SP 800-63B-4 (July 2025) grades logins.",kind:"table",cols:["","AAL1","AAL2","AAL3"],
+  rows:[["Kinds of proof","One is enough","Two different ones","Two, one of them a key that can't be copied"],["Examples","Password with at least 15 characters","Password + app code, synced passkey","Security key with PIN"],["Safe from fake pages","Not required","Must be offered","Required"],["Log in again (recommended)","After 30 days","After 24 hours, or 1 hour without activity","After 12 hours, or 15 minutes without activity"]],
+  facts:["AAL = authentication assurance level","binding for US federal agencies"],text:["The standard is binding only for US authorities, but companies all over the world use it as a guide.","Some rules surprise people: no forced special characters, no regular password changes, and no security questions. Pasting and password managers must be allowed.","Synced passkeys don't reach AAL3, because their key leaves the device in order to be copied."],say:"AAL2 means two kinds of proof; AAL3 also means a key that never leaves its hardware."}],
+dk:[
+ {title:"Creating a passkey",c:"have",sum:"Registration, with the names used in the specification.",kind:"seq",actors:[["u","You","user"],["a","Authenticator","phone, laptop, key"],["b","Browser","client"],["s","shop.example","relying party"]],
+  rows:[["s","b","challenge, rp.id, user.id, algorithms"],["b","=","does rp.id fit the address?"],["b","a","rp.id + hash of clientDataJSON"],["u","a","finger, face or PIN","are"],["a","=","new key pair for this rp.id"],["a","b","attestationObject: public key, ID"],["b","s","+ clientDataJSON: challenge, origin"],["s","=","check, store public key + ID"]],
+  facts:["navigator.credentials.create()","WebAuthn Level 3","rp.id = shop.example"],text:["The rp.id is the domain the passkey will belong to. The browser allows only the site's own domain or a parent domain of it.","The attestation can say which model of authenticator made the key. Most public sites don't ask for it; companies sometimes do.","The user.id is a random value without a name in it. It later tells the site who is logging in, without anyone typing a name."],say:"At registration the authenticator makes a key pair for exactly one domain, and the site gets only the public half."},
+ {title:"Logging in with it",c:"have",sum:"Authentication: a fresh random number, signed together with the address.",kind:"seq",actors:[["u","You","user"],["a","Authenticator","holds private key"],["b","Browser","client"],["s","shop.example","relying party"]],
+  rows:[["s","b","challenge, rp.id"],["b","=","writes the real address into clientData"],["b","a","rp.id + hash of clientDataJSON"],["u","a","finger, face or PIN","are"],["a","=","sign authenticatorData + hash"],["a","b","signature, user handle","have"],["b","s","signature + clientDataJSON","have"],["s","=","challenge? origin? flags? signature?"]],
+  facts:["navigator.credentials.get()","challenge of at least 16 bytes","mediation: \"conditional\" = autofill"],text:["Two things protect you from fake pages. The browser offers only passkeys that fit the domain. And it writes the true address into the signed data, where the site checks it.","The challenge makes each login unique. A recorded signature is worthless the next time.","With conditional mediation the browser offers passkeys right in the username field, next to saved passwords."],say:"The address is checked by the browser and is part of the signed data, not by a tired human."},
+ {title:"What exactly is signed",c:"have",sum:"authenticatorData, followed by the SHA-256 hash of clientDataJSON.",kind:"table",cols:["Part","Size","What it says"],
+  rows:[["rpIdHash","32 bytes","SHA-256 of shop.example"],["flags: UP","1 bit","Someone was there, for example touched the key"],["flags: UV","1 bit","The person was checked by finger, face or PIN"],["flags: BE, BS","2 bits","May be synced; is synced right now"],["signCount","4 bytes","Counter; often 0 for synced passkeys"],["type","in the JSON","webauthn.get"],["challenge","in the JSON","The site's random number"],["origin","in the JSON","https://shop.example, entered by the browser"]],
+  facts:["37 bytes or more","BE = backup eligible","BS = backup state"],text:["The site must check all of it: the right type, its own challenge, its own origin, its own rpIdHash and the flags it needs. Only then does the signature mean anything.","UV is the bit that turns \"has the device\" into \"has the device and was checked\". A site that wants two kinds of proof has to insist on it."],say:"The signature covers who it's for, what it answers and whether the user was verified."},
+ {title:"Synced or tied to one device",c:"have",sum:"Two kinds of passkey with different strengths.",kind:"table",cols:["","Synced passkey","Device-bound passkey"],
+  rows:[["Where the key is","On all your devices, through an account","Only in one chip"],["Examples","Apple, Google, password managers","Security key, some company laptops"],["Phone lost","Sign in to the account and carry on","Key is gone; use the second one"],["The weak spot","The sync account and its recovery","Losing it"],["NIST level","Up to AAL2","Up to AAL3"]],
+  facts:["the BE flag shows which kind","NIST SP 800-63B-4, appendix B"],text:["For most people synced passkeys are the better choice. The most common problem in everyday life isn't espionage, but a broken phone.","For administrators and other sensitive accounts, a key that can't be copied is worth the trouble."],say:"Synced passkeys move the risk to the sync account; device-bound ones move it to losing the device."},
+ {title:"Using your phone on another computer",c:"have",sum:"You're at a borrowed laptop, and your passkey is on your phone.",kind:"seq",actors:[["p","Your phone","holds the passkey"],["b","Browser","on the laptop"],["s","shop.example","relying party"]],
+  rows:[["s","b","challenge, rp.id"],["b","p","QR code with a one-time key"],["p","b","Bluetooth: I'm nearby"],["b","p","encrypted: please sign","" ],["p","=","finger, face or PIN","are"],["p","b","encrypted: signature","have"],["b","s","signature","have"]],
+  facts:["\"hybrid\" transport","QR code + Bluetooth"],text:["Bluetooth only proves that the phone is really nearby. The data itself goes over the internet, encrypted with a key from the QR code.","This is the reason a QR code sent to you by a stranger doesn't work: your phone would have to be close to the stranger's laptop.","Your passkey stays on the phone. The laptop gets one signature."],say:"The QR code starts the connection, and Bluetooth proves that you're close by."}],
+dt:[
+ {title:"A well-packed cookie",c:"",sum:"Set-Cookie: __Host-id=7f3a…; Path=/; Secure; HttpOnly; SameSite=Lax",kind:"table",cols:["Part","What it does","Helps against"],
+  rows:[["7f3a… (random)","At least 64 bits of chance","Guessing"],["__Host-","The browser insists on Secure, Path=/ and no Domain","Cookies planted by subdomains"],["Secure","Only sent over HTTPS","Eavesdropping"],["HttpOnly","JavaScript can't read it","Cookie theft through XSS"],["SameSite=Lax","Not sent with most requests started by other sites","CSRF"],["Max-Age","How long the browser keeps it; browsers cap it at about 400 days","Forgotten sessions"]],
+  facts:["RFC 6265bis (being published)","OWASP Session Management"],text:["None of these stops malware that reads the browser's files. That's what device-bound sessions are for.","The expiry in the cookie is only a request to the browser. The server has to keep its own time limit.","How XSS and CSRF work is shown on the page Web Attacks Compared."],say:"HttpOnly protects from scripts, SameSite from other sites, Secure from the network, and none of them from malware."},
+ {title:"Inside a signed token",c:"",sum:"A JWT has three parts with dots between them: header.payload.signature.",kind:"table",cols:["Part","Example","What to check"],
+  rows:[["Header: alg","ES256","Fix the allowed ones in your code. Never trust what it says here"],["Header: kid","key-7","Only look up keys you know"],["Payload: iss","https://login.shop.example","Is it from my login server?"],["Payload: aud","orders-api","Is it meant for me?"],["Payload: sub","alex","Who is it about?"],["Payload: exp","19:52","Has it expired?"],["Signature","over header.payload","Does it fit my key? Check this before anything else"]],
+  facts:["RFC 7519 (JWT)","RFC 8725 (best practices)","signed, not encrypted"],text:["Two classic mistakes begin with a trusted alg field. With alg: none some libraries accepted tokens without any signature. And when RS256 was changed to HS256, some used the public key as a shared secret, which everyone knows.","The payload is only encoded, not encrypted. Personal data has no place in it.","You can try this yourself under \"Try it\"."],say:"A JWT is a signed postcard: everyone can read it, but nobody can change it unnoticed."},
+ {title:"A stolen refresh token",c:"",sum:"How a site notices that two people use the same token.",kind:"seq",actors:[["t","Thief","has a copy"],["b","Your app","has the original"],["s","Login server","keeps the list"]],
+  rows:[["t","s","refresh token 1"],["s","t","access token + refresh token 2"],["s","=","1 is used up, 2 follows 1"],["b","s","refresh token 1"],["s","=","1 again? something's wrong"],["s","=","cancel 2 as well"],["s","b","please log in again"],["t","s","refresh token 2"],["s","t","refused"]],
+  facts:["refresh token rotation","RFC 9700, section 4.14"],text:["The server can't tell which of the two is the thief. So it throws out both, and only the real user can log in again.","Until then, the thief's last access token keeps working. That's another reason for short lifetimes.","The alternative is to bind the token to a key, so that a copy alone is useless."],say:"With rotation, a second use of the same token is the alarm."},
+ {title:"Session fixation",c:"",sum:"The attacker doesn't steal your number but gives you theirs.",kind:"seq",actors:[["t","Attacker","knows the number"],["b","Your browser","not logged in yet"],["s","shop.example","keeps the number"]],
+  rows:[["t","s","open the page"],["s","t","cookie: id=1111"],["t","b","plants id=1111"],["b","s","id=1111 + your password","know"],["s","=","1111 is now alex"],["t","s","GET /orders + id=1111"],["s","t","Alex's orders"]],
+  facts:["OWASP: renew the ID at login"],text:["The mistake: the site keeps the number from before the login. The cure is one line of code, a new number at every login and whenever rights change.","The number can be planted through an insecure subdomain, for example. The __Host- prefix makes that harder."],say:"A new session ID at login makes any number that was planted earlier worthless."},
+ {title:"A device-bound session",c:"have",sum:"DBSC with its HTTP headers, as in the W3C draft.",kind:"seq",actors:[["a","Security chip","TPM or similar"],["b","Browser","Chrome"],["s","shop.example","server"]],
+  rows:[["s","b","Secure-Session-Registration"],["b","a","make a key pair"],["b","s","Secure-Session-Response: signed JWT","have"],["s","b","session rules + short-lived cookie"],["b","=","cookie runs out: hold requests back"],["b","s","refresh request"],["s","b","403 + Secure-Session-Challenge"],["b","a","sign the challenge"],["b","s","Secure-Session-Response","have"],["s","b","fresh cookie"]],
+  facts:["W3C draft, checked December 2026","JWT type dbsc+jwt","Chrome on Windows"],text:["The key is made for one session only, so sites can't use it to follow you around the web.","It doesn't help while malware is still active on your laptop, because it can ask the chip for signatures. But thieves usually want to carry on elsewhere, and that no longer works.","Without a suitable chip it stays an ordinary session, so sites can switch it on for everyone."],say:"DBSC makes the cookie short-lived and ties its renewal to a key that can't be exported."}]
+};
+
+/* ============================================================
+   HELPERS + ANIMATION ENGINE (shared with the other mini projects)
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+function S(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ANIM={paused:false};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+class Flow{
+  constructor(layer,items,{label=true,vbw=1000,onActive=null}={}){
+    this.items=items;this.vbw=vbw;this.last=-2;this.onActive=onActive;
+    let t=0;items.forEach(it=>{let L=0,seg=[];for(let i=1;i<it.pts.length;i++){const d=Math.hypot(it.pts[i][0]-it.pts[i-1][0],it.pts[i][1]-it.pts[i-1][1]);seg.push(d);L+=d;}
+      it.seg=seg;it.len=L;it.dur=Math.max(1600,Math.min(4200,L*4.2));it.start=t;t+=it.dur+450;});
+    this.total=t+1800;
+    this.trails=items.map(it=>S("polyline",{class:"trail",style:it.c?`--c:${it.c}`:"",points:it.pts.map(p=>p.join(",")).join(" ")},layer));
+    this.dot=S("circle",{class:"pkt",r:7,cx:-50,cy:-50},layer);
+    if(label){this.pill=S("g",{class:"pill"},layer);this.pr=S("rect",{rx:5,height:20},this.pill);this.pt=S("text",{y:14,x:7},this.pill);}
+  }
+  at(it,f){let d=f*it.len;for(let i=0;i<it.seg.length;i++){if(d<=it.seg[i]||i===it.seg.length-1){const r=it.seg[i]?Math.min(1,d/it.seg[i]):1,a=it.pts[i],b=it.pts[i+1];return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r];}d-=it.seg[i];}return it.pts[0];}
+  start(){
+    if(!this.items.length)return;
+    if(reduced){this.trails.forEach(t=>t.classList.add("act"));this.dot.remove();if(this.pill)this.pill.remove();return;}
+    let last=performance.now(),el=0;
+    const loop=now=>{
+      if(!ANIM.paused)el+=now-last;last=now;
+      const tt=el%this.total;let idx=-1;
+      this.items.forEach((it,i)=>{if(tt>=it.start&&tt<it.start+it.dur)idx=i;});
+      if(idx!==this.last){this.trails.forEach((t,i)=>t.classList.toggle("act",i===idx));this.dot.setAttribute("style",idx>=0&&this.items[idx].c?`--c:${this.items[idx].c}`:"");this.onActive&&this.onActive(idx);this.last=idx;}
+      if(idx<0){this.dot.setAttribute("cx",-50);if(this.pill)this.pill.setAttribute("transform","translate(-999,-999)");}
+      else{const it=this.items[idx],f=(tt-it.start)/it.dur,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,[x,y]=this.at(it,e);
+        this.dot.setAttribute("cx",x);this.dot.setAttribute("cy",y);
+        if(this.pill){if(this.pt.textContent!==it.label)this.pt.textContent=it.label;const w=it.label.length*6.7+14;this.pr.setAttribute("width",w);
+          const px=Math.max(4,Math.min(this.vbw-w-4,x-w/2)),py=Math.max(2,y-34);this.pill.setAttribute("transform",`translate(${px},${py})`);}}
+      this.raf=requestAnimationFrame(loop);
+    };
+    this.raf=requestAnimationFrame(loop);
+  }
+  stop(){cancelAnimationFrame(this.raf);}
+}
+/* Animated sequence diagram: actors [[id,label,sub]], rows [from,to,label,kind] or [lane,"=",note]. kind = the proof a message carries. */
+function seqDiagram(A,rows,aria,lane=150,min=.85){
+  const n=A.length,W=Math.max(380,n*lane),LW=(W-20)/n,X=i=>10+LW*(i+.5),xi=id=>X(A.findIndex(a=>a[0]===id));
+  const H=58+rows.length*36+6;
+  const box=document.createElement("div");box.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":aria,style:`min-width:${Math.round(W*min)}px`},box);
+  A.forEach((a,i)=>{S("text",{class:"lane-h",x:X(i),y:18,"text-anchor":"middle"},svg,a[1]);S("text",{class:"lane-s",x:X(i),y:33,"text-anchor":"middle"},svg,a[2]);S("line",{class:"lifeline",x1:X(i),x2:X(i),y1:42,y2:H-2},svg);});
+  const items=[];
+  rows.forEach((r,ri)=>{const y=70+ri*36,k=r[3]&&KIND[r[3]],q=S("g",k?{style:`--c:${k.c}`,class:"proof"}:{},svg);
+    if(r[1]==="="){const x=xi(r[0]),w=Math.min(W-12,r[2].length*6.4+18),cx=Math.max(6+w/2,Math.min(W-6-w/2,x));const g=S("g",{class:"snote"},svg);S("rect",{x:cx-w/2,y:y-15,width:w,height:22,rx:5},g);S("text",{x:cx,y:y,"text-anchor":"middle"},g,r[2]);}
+    else{const x1=xi(r[0]),x2=xi(r[1]),dir=x2>x1?1:-1;
+      S("line",{class:"arrow",x1,y1:y,x2:x2-dir*7,y2:y},q);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},q);
+      const lw=r[2].length*6.3,cx=Math.max(6+lw/2,Math.min(W-6-lw/2,(x1+x2)/2));
+      S("text",{class:"alabel",x:cx,y:y-7,"text-anchor":"middle"},q,r[2]);items.push({pts:[[x1,y],[x2,y]],label:r[2],c:k&&k.c});}
+  });
+  const layer=S("g",{},svg);
+  return {box,flow:new Flow(layer,items,{label:false,vbw:W})};
+}
+/* Cycles a highlight through a list of elements (respects Pause); click jumps. */
+function cycler(els,show,ms=3400){let idx=0,t=null;const go=i=>{idx=i;els.forEach((e,j)=>e.classList.toggle("on",j===i));show(i);};
+  els.forEach((e,i)=>e.addEventListener("click",()=>go(i)));go(0);
+  const tick=()=>{if(!ANIM.paused)go((idx+1)%els.length);t=setTimeout(tick,ms);};if(!reduced)t=setTimeout(tick,ms);
+  return {stop(){clearTimeout(t);}};}
+const head=(host,title,hint)=>{const h=document.createElement("div");h.className="viz-head";h.innerHTML=`<h2>${title}</h2><span class="hint">${hint}</span>`;host.appendChild(h);};
+
+const P=a=>a.map(t=>`<p>${esc(t)}</p>`).join("");
+const kc=(k,t)=>`<span class="kc" style="--c:${KIND[k].c}">${esc(t||KIND[k].n)}</span>`;
+const kinds=a=>a.length>2?kc("have")+kc("are","Who you are, or what you know"):a.length?a.map(k=>kc(k)).join(""):`<span class="kc none">no proof</span>`;
+const colsOf=R=>ACTS[R.act].cols.filter(k=>R.c[k]);
+/* One phase of one route as lanes with arrows. mode you: only what happens on your side; site: only what the site can see. */
+function lanes(R,i,cols,mode){
+  let ms=CELLS[R.id][i].m,box=R.c;
+  if(mode==="you"){
+    const f=k=>MINE.includes(k)?k:"N";
+    ms=ms.filter(m=>MINE.includes(m[0])||m[1]!=="="&&MINE.includes(m[1])).map(m=>m[1]==="="?m:[f(m[0]),f(m[1]),m[2],m[3]]);
+    box={...R.c,N:["The other side","as you see it"]};cols=[...cols.filter(k=>MINE.includes(k)),"N"];
+    if(!ms.length)ms=[["b","=","nothing to see: it happens elsewhere"]];
+  }else if(mode==="site"){
+    const f=k=>MINE.includes(k)?"V":k;
+    ms=ms.filter(m=>THEIRS.includes(m[0])||m[1]!=="="&&THEIRS.includes(m[1])).map(m=>m[1]==="="?m:[f(m[0]),f(m[1]),m[2],m[3]]);
+    box={...R.c,V:["Someone","a browser out there"]};cols=["V",...cols.filter(k=>!MINE.includes(k))];
+    if(!ms.length)ms=[["s","=","sees nothing of this"]];
+  }
+  const n=cols.length,lw=n>5?136:n>4?152:n>3?176:200,W=n*lw+16,X=k=>8+lw*(cols.indexOf(k)+.5),bw=Math.min(lw-12,150),RH=42,H=66+ms.length*RH+8;
+  const used=new Set(ms.flatMap(m=>m[1]==="="?[m[0]]:[m[0],m[1]]));
+  const d=document.createElement("div");d.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`${ACTS[R.act].name}, ${R.name}: ${ms.map(m=>m[2]).join("; ")}`,style:`min-width:${Math.round(W*.76)}px;max-width:${Math.round(W*1.18)}px`},d);
+  cols.forEach(k=>{const b=box[k],on=used.has(k),g=S("g",{class:"node lbox "+(b?(on?"on":"off"):"none"),transform:`translate(${X(k)-bw/2},4)`},svg);
+    if(!b){S("text",{class:"s",x:bw/2,y:27,"text-anchor":"middle"},g,"–");return;}
+    S("line",{class:"lifeline",x1:bw/2,x2:bw/2,y1:48,y2:H-8},g);S("rect",{width:bw,height:46,rx:8},g);
+    S("text",{class:"t",x:bw/2,y:20,"text-anchor":"middle"},g,b[0]);S("text",{class:"s",x:bw/2,y:36,"text-anchor":"middle"},g,b[1]);});
+  const items=[];
+  ms.forEach((m,j)=>{const y=82+j*RH,g=S("g",m[3]?{style:`--c:${KIND[m[3]].c}`,class:"proof"}:{},svg);
+    if(m[1]==="="){const w=m[2].length*6.4+18,cx=Math.max(6+w/2,Math.min(W-6-w/2,X(m[0])));g.setAttribute("class","snote");S("rect",{x:cx-w/2,y:y-14,width:w,height:22,rx:5},g);S("text",{x:cx,y:y+1,"text-anchor":"middle"},g,m[2]);return;}
+    const x1=X(m[0]),x2=X(m[1]),dir=x2>x1?1:-1,mid=(w)=>Math.max(6+w/2,Math.min(W-6-w/2,(x1+x2)/2));
+    S("line",{class:"arrow",x1,y1:y,x2:x2-dir*7,y2:y},g);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},g);
+    S("text",{class:"alabel",x:mid(m[2].length*6.3),y:y-7,"text-anchor":"middle"},g,m[2]);
+    if(m[3]){const t=KIND[m[3]].n.toLowerCase();S("text",{class:"klabel",x:mid(t.length*5.8),y:y+13,"text-anchor":"middle"},g,t);}
+    items.push({pts:[[x1,y],[x2,y]],label:"",c:m[3]&&KIND[m[3]].c});});
+  return {box:d,flow:new Flow(S("g",{},svg),items,{label:false,vbw:W})};
+}
+const LEGEND=`<p class="airkey">Coloured arrows carry a proof: ${KID.map(k=>kc(k)).join(" ")}</p>`;
+const SIDES={you:"You",both:"Both",site:"The site"};
+const sideSwitch=()=>`<div class="groups seg3" role="group" aria-label="Point of view">${Object.entries(SIDES).map(([k,l])=>`<button type="button" class="gbtn${state.side===k?" on":""}" data-side="${k}" aria-pressed="${state.side===k}">${l}</button>`).join("")}</div>`;
+/* Re-renders after a click inside the diagram and gives the focus back to the same button. */
+function again(sel){render();const b=document.querySelector(sel);b&&b.focus({preventScroll:true});}
+function onSide(host){host.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{state.side=b.dataset.side;store.set("au-side",state.side);again(`[data-side="${state.side}"]`);});}
+
+/* ============================================================
+   VIEW · HIGH LEVEL (the three kinds of proof)
+   ============================================================ */
+const ICONS={
+ face:g=>{S("path",{d:"M-16 -8 V-16 H-8 M8 -16 H16 V-8 M16 8 V16 H8 M-8 16 H-16 V8"},g);S("circle",{class:"fillc",cx:-5,cy:-4,r:1.8},g);S("circle",{class:"fillc",cx:5,cy:-4,r:1.8},g);S("path",{d:"M-6 5 A8 8 0 0 0 6 5 M0 -3 V2"},g);},
+ mind:g=>{S("path",{d:"M-6 18 V11 H-11 V4 L-15 1 L-11 -5 A13 13 0 1 1 9 7 V18"},g);S("path",{d:"M-4 -7 H4 V0 H-4 Z M-2.5 -7 V-9.5 A2.5 2.5 0 0 1 2.5 -9.5 V-7"},g);},
+ key:g=>{S("circle",{cx:-8,cy:0,r:8},g);S("circle",{class:"fillc",cx:-8,cy:0,r:2.4},g);S("path",{d:"M0 0 H18 V7 M11 0 V6"},g);},
+ person:g=>{S("circle",{cx:0,cy:-8,r:7},g);S("path",{d:"M-14 16 A14 14 0 0 1 14 16 Z"},g);},
+ device:g=>{S("rect",{x:-10,y:-18,width:20,height:36,rx:4},g);S("line",{x1:-3,y1:13,x2:3,y2:13},g);S("path",{d:"M-4 -3 H4 V4 H-4 Z M-2.5 -3 V-5.5 A2.5 2.5 0 0 1 2.5 -5.5 V-3"},g);},
+ shop:g=>{S("path",{d:"M-16 -6 L-12 -16 H12 L16 -6 Z M-13 -6 V16 H13 V-6 M-4 16 V4 H4 V16"},g);}
+};
+const icon=(k,c,s=44)=>{const d=document.createElement("div"),v=S("svg",{viewBox:"-22 -22 44 44",width:s,height:s,"aria-hidden":"true",style:`--c:${c}`},d);ICONS[k](S("g",{class:"ico"},v));return d.innerHTML;};
+const HighView={
+  label:"High level",short:"Three ways to prove it",groups:null,
+  desc:"Who you are, what you know, what you have: every login is built from these three. Pick one to see what belongs to it and what really reaches the site.",
+  steps(){return PROOFS.map(p=>p.title.replace("…",""));},
+  render(host){
+    const p=PROOFS[state.i],two=p.id==="two",c=two?"var(--accent)":KIND[p.id].c;host.style.setProperty("--c",c);
+    head(host,"How can you prove that it's you?","There are only three kinds of proof");
+    host.insertAdjacentHTML("beforeend",`<div class="proofs">${PROOFS.slice(0,3).map((q,i)=>`<button type="button" class="pf${two?" both":i===state.i?" on":""}" data-pf="${i}" aria-pressed="${i===state.i}" style="--c:${KIND[q.id].c}">${icon(KIND[q.id].ic,KIND[q.id].c)}<b>${esc(q.title)}</b><span class="pf-l">${esc(q.line)}</span><span class="pf-r"><i>Everyday life</i>${esc(q.day)}</span><span class="pf-r"><i>Online</i>${esc(q.online)}</span></button>`).join("")}</div>`);
+    host.querySelectorAll("[data-pf]").forEach(b=>b.onclick=()=>{go(+b.dataset.pf);const x=document.querySelector(`[data-pf="${b.dataset.pf}"]`);x&&x.focus({preventScroll:true});});
+    host.insertAdjacentHTML("beforeend",`<h3 class="sub">What really reaches the site?</h3><p class="subtext">${esc(two?"Shown here for a passkey.":"Online you never stand at the door yourself. Your device speaks for you.")}</p>`);
+    const box=document.createElement("div");box.className="scroll-x scene";host.appendChild(box);
+    const svg=S("svg",{viewBox:"0 34 1000 118",role:"img","aria-label":`You to your device: ${p.scene[0][0]}. Your device to the site: ${p.scene[1][0]}. ${p.stop}`},box);
+    const c1=two?KIND.are.c:c,c2=two?KIND.have.c:c,st=[["person","You",110],["device","Your device",500],["shop","The site",890]];
+    S("line",{class:"link",x1:110,x2:890,y1:80,y2:80},svg);
+    const layer=S("g",{},svg);
+    st.forEach(([ic,l,x])=>{const g=S("g",{class:"station past",transform:`translate(${x},80)`,style:"--c:var(--ink)"},svg);S("circle",{class:"st-bg",r:34},g);ICONS[ic](S("g",{class:"ico"},g));S("text",{class:"st-l",y:58,"text-anchor":"middle"},g,l);});
+    [[305,c1,p.scene[0][0]],[695,c2,p.scene[1][0]]].forEach(([x,cc,t])=>S("text",{class:"sayit",x,y:58,"text-anchor":"middle",style:`fill:${cc}`},svg,t));
+    this.flows=[[148,462,c1,0],[538,852,c2,1]].map(([a,b,cc])=>{const g=S("g",{style:`--c:${cc}`},layer);return new Flow(g,[{pts:[[a,80],[b,80]],label:""}],{label:false,vbw:1000});});this.flows.forEach(f=>f.start());
+    host.insertAdjacentHTML("beforeend",`<p class="stopline">${esc(p.stop)}</p>`);
+    if(two){
+      host.insertAdjacentHTML("beforeend",`<h3 class="sub">Two kinds, or the same kind twice?</h3><div class="twos">${TWOS.map(t=>{const same=t[2]===t[4];return `<div class="twoc${same?" bad":""}"><b>${esc(t[0])}</b><span>${kc(t[2],t[1])}<em>+</em>${kc(t[4],t[3])}</span><small>${same?"✕ one kind, twice":"✓ two kinds"}</small></div>`;}).join("")}</div>`);
+    }else{
+      host.insertAdjacentHTML("beforeend",`<h3 class="sub">What fulfils this part?</h3><p class="subtext">Everything that belongs to "${esc(p.title.replace("…","").toLowerCase())}" is highlighted.</p><div class="ways">${WAYS.map(w=>{const on=w[1].includes(p.id);return `<div class="way${on?" on":""}"><b>${esc(w[0])}</b><small>${esc(w[2])}</small><span>${w[1].length?w[1].map(k=>`<i class="dot" style="--c:${KIND[k].c}" title="${esc(KIND[k].n)}"></i>`).join(""):"not a proof"}</span></div>`;}).join("")}</div><p class="airkey">${KID.map(k=>`<i class="dot" style="--c:${KIND[k].c}"></i> ${esc(KIND[k].n.toLowerCase())}`).join(" &nbsp; ")}</p>`);
+    }
+    host.insertAdjacentHTML("beforeend",`<h3 class="sub">You may have seen this</h3><div class="trouble">${p.tr.map((t,i)=>`<button type="button" class="tbtn${state.tr===i?" on":""}" data-tr="${i}" aria-pressed="${state.tr===i}">${esc(t[0])}</button>`).join("")}</div>`);
+    host.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const i=+b.dataset.tr;state.tr=state.tr===i?null:i;again(`[data-tr="${i}"]`);});
+    if(state.tr!=null)host.insertAdjacentHTML("beforeend",`<div class="tres info">${esc(p.tr[state.tr][1])}</div>`);
+  },
+  notes(n){const p=PROOFS[state.i];n.style.setProperty("--c",p.id==="two"?"var(--accent)":KIND[p.id].c);
+    return `<p class="kicker">High level</p><h2>${esc(p.title)}</h2><p class="sum">${esc(p.line)}</p>${P(p.text)}
+      ${p.steal?`<h3>How it gets stolen</h3><p>${esc(p.steal)}</p><h3>If you lose it</h3><p>${esc(p.lose)}</p>`:""}
+      <div class="say"><h3>Remember</h3><p>${esc(p.remember)}</p></div>
+      <h3>What about my username?</h3><p>It only says who you claim to be. The three kinds of proof are how you back that up.</p>
+      <p class="small">Next: put the pieces together in <a href="#build">Build a login</a>, or watch a real one in <a href="#follow">Step by step</a>.</p>`;},
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
+};
+
+/* ============================================================
+   VIEW · BUILD A LOGIN
+   ============================================================ */
+/* An attack gets in only if it gets past every piece. → [status, reason] */
+function check(set,id){
+  const u=set.filter(p=>PIECES[p].b&&!PIECES[p].solo);if(!u.length)return ["none","nothing to get past"];
+  const left=u.filter(p=>!PIECES[p].b.includes(id)),weak=left.filter(p=>PIECES[p].w&&PIECES[p].w[id]),firm=left.filter(p=>!weak.includes(p));
+  if(!left.length)return ["no","they're in"];
+  if(!firm.length)return ["part",PIECES[weak[weak.length-1]].w[id]];
+  if(firm.length===u.length)return ["ok",id==="reuse"&&u.some(p=>p==="pk"||p==="key")?"there's nothing to guess":id==="db"?"nothing useful in it":"makes no difference here"];
+  return firm.some(p=>PIECES[p].k.includes("have"))?["ok","one piece falls, the rest holds"]:["part","only "+firm.map(p=>PIECES[p].n.toLowerCase()).join(" and ")+" left"];
+}
+function verdict(set){
+  const has=k=>set.some(p=>PIECES[p].k.includes(k)),have=has("have"),k=KID.filter(x=>x==="are"?has("are")&&have:has(x)),n=k.length,real=set.filter(p=>PIECES[p].b);
+  if(!real.length)return [0,"Not a login yet","A name is only a claim. Add something that proves it."];
+  if(!n)return [0,set.includes("bio")?"This doesn't work on its own":"No proper proof",set.includes("bio")?"A fingerprint isn't a secret, and a website can't check it. Combine it with a device that you have.":"Being able to open a mailbox is better than nothing, but it doesn't belong to any of the three kinds here."];
+  if(n===1)return [1,"One kind of proof",real.filter(p=>p!=="mail"&&p!=="bio").length>1?"Several steps, but all of the same kind. Whoever can get one can often get the other in the same way.":"One mistake or one theft is enough."];
+  return [n,n===2?"Two kinds of proof":"All three kinds",set.includes("pk")||set.includes("key")?"Multi-factor, and safe from fake login pages.":"Multi-factor. Much better than a password alone, but a fake login page can still pass everything on."];
+}
+const BuildView={
+  label:"Build a login",short:"Which proof does it use?",groups:null,
+  desc:"Put a login together and watch which of the three parts it fills. Two steps are not always two kinds of proof.",
+  steps(){return BUILDS.map(b=>b[0]);},
+  render(host){
+    const set=state.custom||BUILDS[state.i][1],v=verdict(set);host.style.setProperty("--c","var(--accent)");
+    head(host,"What does your login ask for?","Pick pieces, or choose an example above");
+    host.insertAdjacentHTML("beforeend",`<div class="pieces" role="group" aria-label="Pieces">${Object.entries(PIECES).map(([id,p])=>`<button type="button" class="pbtn${set.includes(id)?" on":""}" data-p="${id}" aria-pressed="${set.includes(id)}">${set.includes(id)?"✓ ":""}${esc(p.n)}</button>`).join("")}</div>
+      <div class="slots">${KID.map(k=>{const ps=set.filter(p=>PIECES[p].k.includes(k));return `<section class="slot${ps.length?" full":""}" style="--c:${KIND[k].c}">${icon(KIND[k].ic,KIND[k].c,34)}<h3>${esc(KIND[k].n)}</h3>${ps.length?ps.map(p=>`<p><b>${esc(PIECES[p].n)}</b>${p==="pk"?k==="are"?"finger or face; or a PIN, which you know":"the key on your device":""}</p>`).join(""):`<p class="empty">empty</p>`}</section>`;}).join("")}</div>
+      <div class="vd v${Math.min(v[0],2)}"><b>${esc(v[1])}</b><span>${esc(v[2])}</span></div>
+      <h3 class="sub">What does it hold against?</h3><div class="checks">${CHECKS.map(([id,t])=>{const r=check(set,id);return `<div class="chk ${r[0]}"><i>${r[0]==="none"?"–":STI[r[0]]}</i><div><b>${esc(t)}</b><small>${esc(r[1])}</small></div></div>`;}).join("")}</div>
+      <p class="airkey">Simplified: an attacker has to get past every piece. More on this in <a href="#whatif">What if…?</a></p>
+      <h3 class="sub">Common logins at a glance</h3><div class="scroll-x"><table class="ctable cov"><thead><tr><th></th>${KID.map(k=>`<th scope="col" style="--c:${KIND[k].c}">${esc(KIND[k].n)}</th>`).join("")}<th scope="col">Kinds</th></tr></thead><tbody>${BUILDS.slice(0,6).map((b,j)=>{const w=verdict(b[1]);return `<tr${!state.custom&&j===state.i?' class="cur"':""}><th scope="row"><button type="button" class="lnk" data-b="${j}">${esc(b[0])}</button></th>${KID.map(k=>{const n=b[1].filter(p=>PIECES[p].k.includes(k)).length,alt=b[1].includes("pk")&&k==="know";return `<td style="--c:${KIND[k].c}">${n?`<b class="tick">${"✓".repeat(n)}</b>`:alt?`<span class="tick alt">or ✓</span>`:""}</td>`;}).join("")}<td>${w[0]}</td></tr>`;}).join("")}</tbody></table></div>`);
+    host.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const p=b.dataset.p;state.custom=set.includes(p)?set.filter(x=>x!==p):[...set,p];again(`[data-p="${p}"]`);});
+    host.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{go(+b.dataset.b);});
+  },
+  notes(n){const set=state.custom||BUILDS[state.i][1],v=verdict(set);n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Build a login${state.custom?" · your own":""}</p><h2>${esc(state.custom?"Your own mix":BUILDS[state.i][0])}</h2><p class="sum">${esc(v[1])}. ${esc(v[2])}</p>
+      <h3>The pieces</h3>${set.length?`<ul>${set.map(p=>`<li><b>${esc(PIECES[p].n)}.</b> ${esc(PIECES[p].t)}</li>`).join("")}</ul>`:"<p>Nothing chosen yet.</p>"}
+      <div class="say"><h3>Count the kinds, not the steps</h3><p>Password and security question are two steps but one kind. A passkey is one step but two kinds.</p></div>
+      <p class="small">NIST is the US standards institute. Its rules for logins (SP 800-63B-4) are used as a guide all over the world.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · STEP BY STEP (one way, seen by you, the site or both)
+   ============================================================ */
+function miniMap(R,i){
+  const nm=k=>(MAPN[R.id]&&MAPN[R.id][k])||MAP[k][0],on=new Set(),hot=new Set(),pairs=new Map();
+  CELLS[R.id].forEach((c,j)=>c.m.forEach(m=>{if(m[1]==="="){if(j===i)on.add(m[0]);return;}const id=[m[0],m[1]].sort().join("");pairs.set(id,[m[0],m[1]]);if(j===i){hot.add(id);on.add(m[0]);on.add(m[1]);}}));
+  const box=document.createElement("div"),svg=S("svg",{viewBox:"10 45 1065 250",class:"mini",role:"img","aria-label":`Taking part now: ${[...on].map(nm).join(", ")}`},box);
+  pairs.forEach(([a,b],id)=>S("line",{class:"link"+(hot.has(id)?" hot":""),x1:MAP[a][1],y1:MAP[a][2],x2:MAP[b][1],y2:MAP[b][2]},svg));
+  colsOf(R).forEach(k=>{const [,x,y]=MAP[k],g=S("g",{class:"node"+(on.has(k)?" on":""),transform:`translate(${x-80},${y-32})`},svg);S("rect",{width:160,height:64,rx:9},g);S("text",{class:"t",x:80,y:43,"text-anchor":"middle"},g,nm(k));});
+  return box.innerHTML;
+}
+const mock=(w)=>`<div class="mock win" aria-label="The browser window"><div class="bar"><i></i><i></i><i></i><span>shop.example</span></div><div class="scr"><strong>${esc(w[0])}</strong><span>${esc(w[1])}</span></div></div>`;
+const FollowView={
+  label:"Step by step",short:"Your view or the site's",groups:"act",keep:true,
+  desc:"Follow one login, or one session, from start to finish. Switch between what you notice and what the site gets to see.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,R=ROUTES[state.r[act]],c=CELLS[R.id][i],s=state.side;host.style.setProperty("--c",R.color);
+    head(host,esc(c.k),`${esc(A.name)} · ${esc(R.name.replace("+ ","Password + "))}`);
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Way"><span>Way:</span>${ROF(act).map(r=>`<button type="button" class="pbtn${r===R.id?" on":""}" data-r="${r}" aria-pressed="${r===R.id}">${esc(ROUTES[r].name)}</button>`).join("")}</div>${sideSwitch()}</div>`);
+    host.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{state.r[act]=b.dataset.r;store.set("au-r-"+act,b.dataset.r);again(`[data-r="${b.dataset.r}"]`);});onSide(host);
+    const d=lanes(R,i,colsOf(R),s);host.appendChild(d.box);d.flow.start();this.flow=d.flow;
+    host.insertAdjacentHTML("beforeend",LEGEND+`<div class="two">${s==="site"?"":`<section class="pov"><h3>You</h3><div class="ph-in">${mock(c.w)}<p>${esc(c.u)}</p></div></section>`}${s==="you"?"":`<section class="pov"><h3>The site</h3><p>${esc(c.s)}</p><ol class="oplog" aria-label="The site's log">${CELLS[R.id].slice(0,i+1).map((x,j)=>`<li${j===i?' class="now"':""}><i>${j+1}</i>${esc(x.l)}</li>`).join("")}</ol></section>`}</div>`);
+  },
+  notes(n){const act=state.g.act,A=ACTS[act],p=A.phases[state.i],R=ROUTES[state.r[act]];n.style.setProperty("--c",R.color);
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of ${A.phases.length}</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p>
+      ${act==="login"?`<h3>This login uses</h3><p class="kcs">${kinds(R.kinds)}</p>`:""}<h3>Who's involved now</h3><div class="minibox">${miniMap(R,state.i)}</div>
+      <div class="say"><h3>What's different elsewhere?</h3><p>${esc(p.d)}</p></div>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · SIDE BY SIDE (2 to 4 ways stacked, the same roles in the same column)
+   ============================================================ */
+const SideView={
+  label:"Side by side",short:"2 to 4 ways, stacked",groups:"act",keep:true,
+  desc:"The same step in two to four ways. Boxes with the same job stand under each other; a dash means there's no such box here.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,p=A.phases[i],ids=ROF(act),sel=ids.filter(r=>state.pick[act].includes(r)),s=state.side,mx=Math.min(4,ids.length);
+    host.style.setProperty("--c","var(--accent)");head(host,`${esc(A.name)}: ${esc(p.name.toLowerCase())}`,esc(p.q));
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Ways to compare"><span>Compare:</span>${ids.map(r=>`<button type="button" class="pbtn${sel.includes(r)?" on":""}" data-pick="${r}" aria-pressed="${sel.includes(r)}">${esc(ROUTES[r].name)}</button>`).join("")}<small>choose 2 to ${mx}</small></div>${sideSwitch()}</div>`);
+    host.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const r=b.dataset.pick,has=sel.includes(r);if(has&&sel.length<=2||!has&&sel.length>=mx)return;state.pick[act]=has?sel.filter(x=>x!==r):[...sel,r];store.set("au-pick-"+act,state.pick[act].join(","));again(`[data-pick="${r}"]`);});onSide(host);
+    const cols=A.cols.filter(k=>sel.some(r=>ROUTES[r].c[k])),stack=document.createElement("div");stack.className="stack";host.appendChild(stack);
+    this.flows=sel.map(r=>{const R=ROUTES[r],c=CELLS[r][i],card=document.createElement("div");card.className="pcard";card.style.setProperty("--c",R.color);
+      card.innerHTML=`<div class="pc-head"><b>${esc(R.name)}</b>${act==="login"?kinds(R.kinds):`<span>${esc(R.full)}</span>`}<em>${esc(c.k)}</em></div>`;
+      const d=lanes(R,i,cols,s);card.appendChild(d.box);d.flow.start();
+      card.insertAdjacentHTML("beforeend",`<div class="two">${s==="site"?"":`<p class="pc-text"><b>You.</b> ${esc(c.u)}</p>`}${s==="you"?"":`<p class="pc-text"><b>The site.</b> ${esc(c.s)}</p>`}</div>`);
+      stack.appendChild(card);return d.flow;});
+    host.insertAdjacentHTML("beforeend",LEGEND);
+  },
+  notes(n){const A=ACTS[state.g.act],p=A.phases[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of ${A.phases.length}</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p><div class="say"><h3>What's different?</h3><p>${esc(p.d)}</p></div>
+      ${A.id==="login"?`<h3>Try this</h3><p>Go to step 3, compare a password with a passkey and switch to "The site". The password arrives there. The fingerprint doesn't.</p>`:""}`;},
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
+};
+
+/* ============================================================
+   VIEW · WHAT IF…? (attacks and accidents)
+   ============================================================ */
+const WhatView={
+  label:"What if…?",short:"Attacks and accidents",groups:null,
+  desc:"Choose what goes wrong and see which logins hold. Click a cell in the table to see exactly why.",
+  steps(){return ATT.map(a=>a.name);},
+  render(host){
+    const a=ATT[state.i],ids=ROF(a.act),r=ids.includes(state.w[a.act])?state.w[a.act]:ids[0],[st,h,t,rows]=a.r[r],lab=a.lab||STL;host.style.setProperty("--c","var(--ink)");
+    head(host,esc(a.name),a.id==="lost"?"An accident, not an attack":"");host.insertAdjacentHTML("beforeend",`<p class="hl-summary">${esc(a.q)}</p>`);
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="${a.act==="login"?"Login":"Session"}"><span>${a.act==="login"?"Your login:":"Your session:"}</span>${ids.map(k=>`<button type="button" class="pbtn${k===r?" on":""}" data-w="${k}" aria-pressed="${k===r}"><i class="sti ${a.r[k][0]}">${STI[a.r[k][0]]}</i> ${esc(ROUTES[k].name)}</button>`).join("")}</div></div>`);
+    host.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{state.w[a.act]=b.dataset.w;again(`[data-w="${b.dataset.w}"]`);});
+    const d=seqDiagram(a.actors,rows,`${a.name}, ${ROUTES[r].name}: ${lab[st]}. ${h}`,250,.76);host.appendChild(d.box);d.flow.start();this.flow=d.flow;
+    host.insertAdjacentHTML("beforeend",`<div class="res ${st}"><i>${STI[st]}</i><div><b>${esc(h)}</b><span class="rl">${esc(lab[st])}</span><p>${esc(t)}</p></div></div>
+      <h3 class="sub">All at a glance</h3><div class="scroll-x"><table class="ctable heat"><thead><tr><th></th>${ROF("login").map(k=>`<th scope="col">${esc(ROUTES[k].name)}</th>`).join("")}</tr></thead><tbody>${ATT.map((x,j)=>`<tr${j===state.i?' class="cur"':""}><th scope="row"><button type="button" class="lnk" data-a="${j}">${esc(x.name)}</button></th>${x.act==="stay"?`<td colspan="5"><button type="button" class="hc no wide" data-a="${j}">✕ gets past every login. Here only the kind of session matters</button></td>`:ROF("login").map(k=>`<td><button type="button" class="hc ${x.r[k][0]}${j===state.i&&k===r?" sel":""}" data-a="${j}" data-k="${k}">${STI[x.r[k][0]]} ${esc((x.lab||STL)[x.r[k][0]])}</button></td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+    host.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.k)state.w.login=b.dataset.k;go(+b.dataset.a);const x=document.querySelector(`.lnk[data-a="${state.i}"]`);x&&x.focus({preventScroll:true});document.getElementById("viz").scrollIntoView({block:"nearest"});});
+  },
+  notes(n){const a=ATT[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">What if…? · ${state.i+1} of ${ATT.length}</p><h2>${esc(a.name)}</h2><p class="sum">${esc(a.hint)}</p><div class="say"><h3>What helps</h3><p>${esc(a.fix)}</p></div>
+      <h3>The pattern behind it</h3><p>What you know can be asked for. What you have can be taken away, or its code can be passed on. Only a key that checks the address itself can't be fooled.</p>
+      <p class="small">More about how such attacks work: <a href="../web-attacks/">Web Attacks Compared</a>. All names and addresses here are made up.</p>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · TRY IT (real calculations with made-up accounts, all in this browser)
+   ============================================================ */
+const enc=new TextEncoder(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""),b64=b=>btoa(typeof b==="string"?String.fromCharCode(...enc.encode(b)):String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n)),SC=()=>globalThis.crypto&&crypto.subtle;
+const sha=t=>SC().digest("SHA-256",typeof t==="string"?enc.encode(t):t),EC={name:"ECDSA",namedCurve:"P-256"},SG={name:"ECDSA",hash:"SHA-256"};
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.byteLength,0));let p=0;a.forEach(x=>{o.set(new Uint8Array(x),p);p+=x.byteLength;});return o;};
+/* RFC 6238 with HMAC-SHA-1 and six digits */
+async function totp(secret,step){
+  const k=await SC().importKey("raw",secret,{name:"HMAC",hash:"SHA-1"},false,["sign"]),m=new DataView(new ArrayBuffer(8));m.setUint32(0,Math.floor(step/2**32));m.setUint32(4,step>>>0);
+  const h=new Uint8Array(await SC().sign("HMAC",k,m.buffer)),o=h[19]&15,n=((h[o]&127)<<24|h[o+1]<<16|h[o+2]<<8|h[o+3])>>>0;return String(n%1e6).padStart(6,"0");
+}
+const b32=b=>{const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let v=0,n=0,o="";b.forEach(x=>{v=v<<8|x;n+=8;while(n>=5){o+=A[v>>>(n-5)&31];n-=5;}v&=(1<<n)-1;});return o;};
+const six=c=>c.slice(0,3)+" "+c.slice(3);
+const ck=(ok,t,d)=>`<li class="${ok?"ok":"no"}"><i>${ok?"✓":"✕"}</i><span><b>${esc(t)}</b> ${esc(d)}</span></li>`;
+const LEAKED=["sunshine","Password1!"],SAMPLE=["sunshine","Password1!","correct horse battery staple","tR7-vkQ2-xp9W-mZ4d"];
+const TRY=[
+ {id:"code",name:"App code",title:"The same code on both sides",sum:"This is a real code calculator, as in an authenticator app. Phone and site each do the calculation on their own.",
+  text:["Move the phone's clock and watch what happens. The site accepts the current code and the ones just before and after it, which allows for about half a minute.","The secret is made up on your device and forgotten when you leave the page."],say:"Neither side sends anything beforehand. Both know the secret and the time.",
+  run(h,dead){
+    let sec=rnd(20),off=0,last="";
+    h.innerHTML=`<div class="two"><section class="pov"><h3>Your phone</h3><p class="big" id="tc">······</p><div class="meter"><i id="tm"></i></div><p id="tl"></p><label class="tlabel" for="to">The phone's clock is <b id="tv">right</b></label><input id="to" type="range" min="-90" max="90" step="5" value="0"></section>
+      <section class="pov"><h3>The site</h3><p>It has the same secret and accepts one of these three codes:</p><ul class="codes" id="ts"></ul><div id="tr" aria-live="polite"></div></section></div><p class="airkey">Shared secret: <code id="tk"></code> <button type="button" class="pbtn" id="tn">New secret</button></p>`;
+    const q=s=>h.querySelector(s);q("#to").oninput=e=>{off=+e.target.value;q("#tv").textContent=off?`${Math.abs(off)} seconds ${off>0?"fast":"slow"}`:"right";last="";tick();};q("#tn").onclick=()=>{sec=rnd(20);last="";tick();};
+    const tick=async()=>{
+      if(dead())return;const now=Date.now()/1000,p=now+off,ps=Math.floor(p/30),ss=Math.floor(now/30),left=30-p%30;q("#tm").style.width=(left/30*100).toFixed(1)+"%";q("#tl").textContent=`New code in ${Math.ceil(left)} s`;
+      const key=ps+"|"+ss+"|"+b32(sec);if(key===last)return;last=key;
+      const [c,a,b,d]=await Promise.all([totp(sec,ps),totp(sec,ss-1),totp(sec,ss),totp(sec,ss+1)]);if(dead()||last!==key)return;
+      q("#tc").textContent=six(c);q("#tk").textContent=b32(sec).replace(/(.{4})(?=.)/g,"$1 ");
+      const df=ps-ss;q("#ts").innerHTML=[["just before",a,-1],["now",b,0],["just after",d,1]].map(([t,x,k])=>`<li class="${df===k?"hit":""}"><span>${t}</span><code>${six(x)}</code></li>`).join("");
+      const ok=Math.abs(df)<=1;q("#tr").innerHTML=`<div class="res ${ok?"ok":"no"}"><i>${ok?"✓":"✕"}</i><div><b>${ok?"Accepted":"Refused"}</b><p>${ok?(df?"The clock is off, but only a little.":"Both sides calculated the same code."):"The clocks are too far apart, so the codes don't match. This is the usual reason when app codes suddenly stop working."}</p></div></div>`;};
+    tick();const t=setInterval(tick,250);return ()=>clearInterval(t);
+  }},
+ {id:"pass",name:"Passkey",title:"Why a fake page gets nothing",sum:"Your browser has just made a real key pair for shop.example. Now try to use it, also in the wrong place.",
+  text:["The signatures are real (ECDSA with the P-256 curve). The rest is a model: no passkey is stored on your device, and nobody asks for your finger.","There are two safety nets. First the browser refuses to use the key on another address. And even if it didn't, the wrong address would be in the signed data."],say:"The address is part of the proof, and it's not you who has to check it.",
+  run(h,dead){
+    const Q=[["real","Log in at shop.example"],["fake","Log in at shop-login.example"],["bad","Fake page, broken browser"],["replay","Send an old signature again"]];let kp,rp,old;
+    h.innerHTML=`<div class="pathsel" role="group" aria-label="Experiment">${Q.map(([k,t])=>`<button type="button" class="pbtn" data-q="${k}">${t}</button>`).join("")}</div><div id="po" aria-live="polite"></div>`;
+    const sign=async(origin,ch)=>{const cd=JSON.stringify({type:"webauthn.get",challenge:b64(ch),origin}),ad=cat(rp,Uint8Array.of(5,0,0,0,0)),sig=await SC().sign(SG,kp.privateKey,cat(ad,await sha(cd)));return {cd,ad,sig,ch};};
+    const go=async k=>{
+      h.querySelectorAll("[data-q]").forEach(b=>{b.classList.toggle("on",b.dataset.q===k);b.setAttribute("aria-pressed",b.dataset.q===k);});const o=h.querySelector("#po"),ch=rnd(16),real="https://shop.example",fake="https://shop-login.example";
+      if(k==="fake"){o.innerHTML=`<ol class="cks">${ck(true,"The site sends a random number.",hex(ch))}${ck(false,"The browser looks for a passkey","for shop-login.example. There's none.")}</ol><div class="res ok"><i>✓</i><div><b>Nothing happens, and that's good</b><p>The browser compares the address letter by letter. The fake page doesn't get a signature that it could pass on.</p></div></div>`;return;}
+      const s=k==="replay"?old:await sign(k==="bad"?fake:real,ch);if(dead())return;const C=JSON.parse(s.cd),c1=C.challenge===b64(ch),c2=C.origin===real,c3=await SC().verify(SG,kp.publicKey,s.sig,cat(s.ad,await sha(s.cd)));if(dead())return;const ok=c1&&c2&&c3;
+      o.innerHTML=`<div class="two"><section class="pov"><h3>What was signed</h3><pre class="code">${esc(JSON.stringify(C,null,1))}</pre><p class="tlabel">Signature</p><p class="hexs">${hex(s.sig)}</p></section><section class="pov"><h3>What the site checks</h3><ol class="cks">${ck(c1,"The random number",c1?"is the one I just sent.":"is an old one. I just sent "+b64(ch).slice(0,8)+"….")}${ck(c2,"The address",c2?"is mine.":"is shop-login.example. That's not me.")}${ck(c3,"The signature","fits alex's public key.")}</ol></section></div>
+       <div class="res ${ok?"ok":"no"}"><i>${ok?"✓":"✕"}</i><div><b>${ok?"Welcome, Alex":"Refused"}</b><p>${ok?"All three fit.":k==="bad"?"The signature itself is genuine, but it was made for another address. The second safety net holds.":"The signature is genuine, but it answers an old question."}</p></div></div>`;};
+    h.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>go(b.dataset.q));
+    (async()=>{kp=await SC().generateKey(EC,false,["sign","verify"]);rp=await sha("shop.example");old=await sign("https://shop.example",rnd(16));if(!dead())go("real");})();return ()=>{};
+  }},
+ {id:"token",name:"Signed token",title:"Change a token, and it breaks",sum:"A real JWT, signed in your browser. Edit the facts and see what a careful and a careless server make of it.",
+  text:["Anyone can read a token and also change it. But then the signature no longer fits, and nobody can make a new one without the private key.","The careless server believes the token when it says \"alg: none\", which means unsigned. This was a real bug in several libraries."],say:"The signature doesn't hide anything. It shows that nothing has been changed.",
+  run(h,dead){
+    let kp,sig="",n=0;const H0='{"alg":"ES256","typ":"JWT"}',now=Math.floor(Date.now()/1000),P0=JSON.stringify({sub:"alex",role:"customer",exp:now+600},null,1);
+    h.innerHTML=`<div class="two"><section class="pov"><h3>The token's content</h3><label class="tlabel" for="jh">Header</label><textarea id="jh" rows="1" spellcheck="false"></textarea><label class="tlabel" for="jp">Payload</label><textarea id="jp" rows="5" spellcheck="false"></textarea><div class="pathsel"><button type="button" class="pbtn" data-j="admin">Make me admin</button><button type="button" class="pbtn" data-j="none">…and say "alg: none"</button><button type="button" class="pbtn" data-j="old">Expired</button><button type="button" class="pbtn" data-j="reset">Reset</button></div></section>
+     <section class="pov"><h3>What is sent</h3><p class="jwt" id="jt"></p><div id="jr" aria-live="polite"></div></section></div>`;
+    const q=s=>h.querySelector(s),jh=q("#jh"),jp=q("#jp"),body=()=>b64(jh.value)+"."+b64(jp.value);
+    const resign=async()=>{sig=b64(await SC().sign(SG,kp.privateKey,enc.encode(body())));};
+    const un=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+    const show=async()=>{const me=++n,[a,b]=body().split(".");let H={},C={},json=true;try{H=JSON.parse(jh.value);C=JSON.parse(jp.value);if(!H||!C)throw 0;}catch(e){json=false;}
+      const fits=!!sig&&await SC().verify(SG,kp.publicKey,un(sig),enc.encode(body()));if(dead()||me!==n)return;
+      const live=json&&C.exp>Date.now()/1000,careful=json&&H.alg==="ES256"&&fits&&live,careless=json&&live&&(H.alg==="none"||H.alg==="ES256"&&fits);
+      q("#jt").innerHTML=`<span class="j1">${a}</span>.<span class="j2">${b}</span>.<span class="j3">${sig}</span>`;
+      const why=!json?"This isn't valid JSON any more.":H.alg!=="ES256"?"I only accept ES256, whatever the token says.":!fits?"The signature doesn't fit the content.":!live?"The token has expired.":"Signature fits, not expired.";
+      const res=(ok,t,w)=>`<div class="res ${ok?"ok":"no"}"><i>${ok?"✓":"✕"}</i><div><b>${t}: ${ok?`come in, ${esc(C.sub)} (${esc(C.role)})`:"refused"}</b><p>${esc(w)}</p></div></div>`;
+      q("#jr").innerHTML=res(careful,"Careful server",why)+res(careless,"Careless server",json&&H.alg==="none"&&live?"The token says it's unsigned, so I don't check anything. That's the bug.":why);};
+    const set=async k=>{if(k==="reset"||k==="old"){jh.value=H0;jp.value=k==="old"?JSON.stringify({sub:"alex",role:"customer",exp:now-60},null,1):P0;await resign();}
+      else{const o={sub:"alex",role:"admin",exp:now+600};jp.value=JSON.stringify(o,null,1);jh.value=k==="none"?'{"alg":"none","typ":"JWT"}':H0;if(k==="none")sig="";else{const keep=jp.value;jp.value=P0;await resign();jp.value=keep;}}if(!dead())show();};
+    jh.oninput=jp.oninput=show;h.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>set(b.dataset.j));
+    (async()=>{kp=await SC().generateKey(EC,false,["sign","verify"]);if(!dead())set("reset");})();return ()=>{};
+  }},
+ {id:"store",name:"Stored password",title:"The same password, stored in two ways",sum:"Alex and Sam have chosen passwords. See what's in the site's table, and what a thief could do with it.",
+  text:["The simple hash gives the same result for the same password, so one look shows that both use it. With salt, every row looks different.","The slow function repeats its calculation 600,000 times, OWASP's minimum for PBKDF2. For you that's a blink. For someone who wants to try billions of passwords it's a problem.","The times are measured in your browser. Attackers have much faster machines, but the ratio is what counts."],say:"Salt makes rows unique, and slowness makes guesses expensive.",
+  run(h,dead){
+    const salt={a:rnd(16),b:rnd(16)};let n=0;const opt=i=>SAMPLE.map((s,j)=>`<option${j===i?" selected":""}>${esc(s)}</option>`).join("");
+    h.innerHTML=`<div class="toolbar"><div class="pathsel"><label>Alex: <select id="sa">${opt(0)}</select></label> <label>Sam: <select id="sb">${opt(0)}</select></label><small>examples only, please don't use them</small></div></div><div class="scroll-x"><table class="ctable" style="min-width:640px"><thead><tr><th></th><th scope="col">Simple hash (SHA-256)</th><th scope="col">Salt</th><th scope="col">Slow hash with salt (PBKDF2)</th></tr></thead><tbody id="st"></tbody></table></div><div id="sr" aria-live="polite"></div>`;
+    const q=s=>h.querySelector(s),slow=async(p,s)=>{const k=await SC().importKey("raw",enc.encode(p),"PBKDF2",false,["deriveBits"]);return SC().deriveBits({name:"PBKDF2",hash:"SHA-256",salt:s,iterations:600000},k,256);};
+    const show=async()=>{const me=++n,a=q("#sa").value,b=q("#sb").value;q("#sr").innerHTML="<p class=\"subtext\">Calculating…</p>";
+      const f=[hex(await sha(a)),hex(await sha(b))];let t=performance.now();for(let i=0;i<300;i++)await sha(a+i);const fast=(performance.now()-t)/300;t=performance.now();const s1=hex(await slow(a,salt.a)),ms=performance.now()-t,s2=hex(await slow(b,salt.b));if(dead()||me!==n)return;
+      const cut=x=>x.slice(0,24)+"…";q("#st").innerHTML=[["Alex",f[0],salt.a,s1],["Sam",f[1],salt.b,s2]].map(r=>`<tr><th scope="row">${r[0]}</th><td><code class="${a===b?"same":""}">${cut(r[1])}</code></td><td><code>${hex(r[2]).slice(0,12)}…</code></td><td><code>${cut(r[3])}</code></td></tr>`).join("");
+      const bad=[["Alex",a],["Sam",b]].filter(x=>LEAKED.includes(x[1])).map(x=>x[0]);
+      q("#sr").innerHTML=`<div class="wgrid"><div class="wcell"><small>One simple hash here</small><b>${fast<.01?"under 0.01":fast.toFixed(2)} ms</b></div><div class="wcell new"><small>One slow hash here</small><b>${Math.round(ms)} ms</b></div></div>
+        <div class="res ${a===b?"part":"ok"}"><i>${a===b?"~":"✓"}</i><div><b>${a===b?"Same password":"Different passwords"}</b><p>${a===b?"The simple hash gives it away: both rows are identical. With salt nobody can see it.":"Now both columns differ. But the simple hash can still be tested against ready-made lists."}</p></div></div>
+        ${bad.length?`<div class="res no"><i>✕</i><div><b>${bad.join(" and ")}: would be refused</b><p>Even the best hash doesn't help a password that everyone tries first. A good site compares it with a list of leaked passwords when it's chosen.</p></div></div>`:""}`;};
+    q("#sa").onchange=q("#sb").onchange=show;show();return ()=>{};
+  }}
+];
+const TryView={
+  label:"Try it",short:"Real codes and signatures",groups:null,live:true,
+  desc:"Real calculations with made-up accounts. Everything happens in your browser, and nothing is sent anywhere.",
+  steps(){return TRY.map(t=>t.name);},
+  render(host){const t=TRY[state.i];host.style.setProperty("--c","var(--accent)");head(host,esc(t.title),"Calculated live, nothing is sent");host.insertAdjacentHTML("beforeend",`<p class="hl-summary">${esc(t.sum)}</p>`);
+    const d=document.createElement("div");host.appendChild(d);const me=this.me={};
+    if(!SC()){d.innerHTML=`<div class="tres">Your browser only offers its cryptography on secure pages. Open the page over https to try this.</div>`;this.off=null;return;}
+    this.off=t.run(d,()=>this.me!==me);},
+  notes(n){const t=TRY[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Try it</p><h2>${esc(t.title)}</h2><p class="sum">${esc(t.sum)}</p>${P(t.text)}<div class="say"><h3>In one sentence</h3><p>${esc(t.say)}</p></div><p class="small">Please don't type real passwords here or on any other practice page.</p>`;},
+  stop(){this.me=null;this.off&&this.off();this.off=null;}
+};
+
+/* ============================================================
+   VIEW · CONCEPTS
+   ============================================================ */
+const ConceptView={
+  label:"Concepts",short:"The words, explained",groups:null,
+  desc:`${CONCEPTS.reduce((a,c)=>a+c.terms.length,0)} terms you'll keep meeting, one or two plain sentences each. The colour shows which kind of proof they belong to.`,
+  steps(){return CONCEPTS.map(c=>c.label);},
+  render(host){const c=CONCEPTS[state.i];head(host,esc(c.label),esc(c.q));
+    host.insertAdjacentHTML("beforeend",`<div class="terms">${c.terms.map(([t,m,k])=>`<div class="term" style="--c:${k?KIND[k].c:"var(--line)"}"><b>${esc(t)}</b><p>${esc(m)}</p>${k?`<small>${esc(KIND[k].n)}</small>`:""}</div>`).join("")}</div>`);},
+  notes(n){const c=CONCEPTS[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Concepts · ${state.i+1} of ${CONCEPTS.length}</p><h2>${esc(c.label)}</h2><p class="sum">${esc(c.q)}</p><p>${esc(c.intro)}</p>
+      <div class="say"><h3>All in one breath</h3><p>You say who you are, prove it with something you know, have or are, and get a session that stands in for the proof until you log out.</p></div>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · COMPARE
+   ============================================================ */
+const VERDICT={login:"The first four send something to the site that can be passed on. Only the passkey answers a question that's valid just once and just for this address.",stay:"The list can say no at any time, the signed token saves asking, and the device-bound session makes copies useless."};
+const CompareView={
+  label:"Compare",short:"All ways in one table",groups:"act",
+  desc:"All ways next to each other, step by step, with their strong and weak points.",
+  steps(){return null;},
+  render(host){const A=ACTS[state.g.act],ids=ROF(A.id);host.style.setProperty("--c","var(--accent)");head(host,`${esc(A.name)}: all ways at a glance`,"Columns are ways, rows are steps");
+    const row=(h,f)=>`<tr><th scope="row">${esc(h)}</th>${ids.map(r=>`<td>${f(r)}</td>`).join("")}</tr>`;
+    host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable" style="min-width:${ids.length*190}px"><thead><tr><th></th>${ids.map(r=>`<th scope="col">${esc(ROUTES[r].name)}<small>${esc(ROUTES[r].full)}</small></th>`).join("")}</tr></thead><tbody>${A.id==="login"?row("Kinds of proof",r=>`<div class="kcs">${kinds(ROUTES[r].kinds)}</div>`):""}${A.phases.map((p,i)=>row(`${i+1} ${p.short}`,r=>esc(CELLS[r][i].k))).join("")}${XH[A.id].map((h,k)=>row(h,r=>esc(XTRA[r][k]))).join("")}</tbody></table></div><div class="verdict"><b>In short.</b> ${esc(VERDICT[A.id])}</div>`);},
+  notes(n){const A=ACTS[state.g.act];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Compare · ${esc(A.name)}</p><h2>What changes, step by step?</h2><p class="sum">${esc(VERDICT[A.id])}</p><ul>${A.phases.map(p=>`<li><b>${esc(p.name)}:</b> ${esc(p.d)}</li>`).join("")}</ul>${A.id==="login"?`<div class="say"><h3>Which one should I use?</h3><p>A passkey, where it's offered. Otherwise a password manager plus an app code. Start with your email account, because it can reset all the others.</p></div>`:`<div class="say"><h3>Which one should I build?</h3><p>A server session is enough for most websites. Signed tokens pay off when many servers have to check them.</p></div>`}`;},
+  stop(){}
+};
+
+/* ============================================================
+   DEPTH 3 · DEEP INTERNALS
+   ============================================================ */
+const DeepView={
+  label:"Deep internals",short:"Hashes, WebAuthn, tokens",groups:"deep",
+  desc:"The next zoom level: password hashing, how a code is calculated, what a passkey signs, cookies, tokens and device-bound sessions, with the names used in the specifications.",
+  steps(){return DEEPT[state.g.deep].map(t=>t.title);},
+  render(host){
+    const t=DEEPT[state.g.deep][state.i];host.style.setProperty("--c","var(--accent)");this.h=null;
+    head(host,esc(t.title),esc(t.sum));
+    if(t.kind==="seq"){const d=seqDiagram(t.actors,t.rows,t.title,t.actors.length>3?225:280,.76);host.appendChild(d.box);d.flow.start();this.h=d.flow;}
+    else host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable"><thead><tr>${t.cols.map(c=>`<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th scope="row" style="text-transform:none">${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+  },
+  notes(n){const t=DEEPT[state.g.deep][state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Deep internals · ${esc(DG[state.g.deep].name)}</p><h2>${esc(t.title)}</h2><p class="sum">${esc(t.sum)}</p>
+      <div class="facts">${t.facts.map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>${P(t.text)}
+      <div class="say"><h3>In one sentence</h3><p>${esc(t.say)}</p></div>`;},
+  stop(){this.h&&this.h.stop();}
+};
+
+/* ============================================================
+   APP SHELL
+   GS: the two sets of groups. A view names the set it uses ("act" or "deep"), or null for none.
+   ============================================================ */
+const VIEWS={overview:HighView,build:BuildView,follow:FollowView,side:SideView,whatif:WhatView,try:TryView,concepts:ConceptView,compare:CompareView,deep:DeepView};
+const GS={act:AID,deep:["dp","dk","dt"]},GI={...ACTS,...DG};
+const state={view:"overview",g:{act:"login",deep:"dp"},i:0,side:"both",tr:null,custom:null,w:{login:"totp",stay:"ses"},r:{login:"pk",stay:"ses"},pick:{login:["totp","pk"],stay:["ses","jwt"]},playing:false,timer:null};
+let active=null;
+function buildTabs(){
+  const t=document.getElementById("tabs");
+  const tab=k=>`<button class="tab" role="tab" type="button" id="tab-${k}" data-view="${k}" aria-selected="false"><b>${VIEWS[k].label}</b><span>${VIEWS[k].short}</span></button>`;
+  t.innerHTML=tab("overview")+`<div class="tab-group" role="group" aria-label="Interview depth"><span class="tg-label">Interview</span>${["build","follow","side","whatif","try","concepts","compare"].map(tab).join("")}</div>`+tab("deep");
+  t.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view,true);});
+}
+function steps(){return VIEWS[state.view].steps();}
+function renderRail(){
+  const set=VIEWS[state.view].groups,gEl=document.getElementById("groups"),sEl=document.getElementById("steps"),st=steps();
+  gEl.hidden=!set;
+  gEl.innerHTML=set?GS[set].map(g=>`<button type="button" class="gbtn${g===state.g[set]?" on":""}" data-group="${g}" aria-pressed="${g===state.g[set]}">${esc(GI[g].name)}<small>${esc(GI[g].short)}</small></button>`).join(""):"";
+  sEl.innerHTML=st?st.map((s,i)=>`<button type="button" class="sbtn${i===state.i?" on":""}" data-step="${i}" aria-pressed="${i===state.i}"><i>${i+1}</i>${esc(s)}</button>`).join(""):"";
+  const gt=set?`group ${GS[set].indexOf(state.g[set])+1}/${GS[set].length}`:"";
+  document.getElementById("counter").textContent=[st?`${state.i+1} / ${st.length}`:"",gt].filter(Boolean).join(" · ");
+}
+function render(){
+  if(active)active.stop();
+  const host=document.getElementById("viz");host.innerHTML="";
+  active=VIEWS[state.view];host.setAttribute("aria-live",active.live?"off":"polite");active.render(host);
+  const n=document.getElementById("notes");n.innerHTML=active.notes(n);n.scrollTop=0;
+  renderRail();store.set("au-act",state.g.act);store.set("au-deep",state.g.deep);
+}
+function go(i){state.tr=null;state.custom=null;const st=steps();state.i=st?Math.max(0,Math.min(st.length-1,i)):0;render();if(state.playing)schedule();}
+/* Views with keep:true stay on the same step when you pick another part; the arrows start it from the beginning. */
+function setGroup(g,i){const V=VIEWS[state.view];state.g[V.groups]=g;if(i!=null||!V.keep){state.i=i??0;}const st=steps();if(st&&state.i>=st.length)state.i=st.length-1;render();if(state.playing)schedule();}
+function stepBy(d){
+  const set=VIEWS[state.view].groups,st=steps();
+  if(st&&state.i+d>=0&&state.i+d<st.length){go(state.i+d);return;}
+  if(!set){go((state.i+d+st.length)%st.length);return;}
+  const ids=GS[set],ng=ids[(ids.indexOf(state.g[set])+d+ids.length)%ids.length];state.g[set]=ng;const ns=steps();setGroup(ng,d>0||!ns?0:ns.length-1);
+}
+function setView(v,push){
+  if(!VIEWS[v])v="overview";
+  if(v!==state.view){state.i=0;state.tr=null;state.custom=null;}
+  state.view=v;
+  document.querySelectorAll(".tab[data-view]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.view===v)));
+  document.getElementById("viewdesc").textContent=VIEWS[v].desc;
+  if(push&&location.hash!=="#"+v){try{history.replaceState(null,"","#"+v);}catch(e){location.hash=v;}}
+  render();if(state.playing)schedule();
+}
+function schedule(){
+  clearTimeout(state.timer);
+  const d=state.view==="overview"?26000:state.view==="side"||state.view==="follow"?18000:12000,b=document.getElementById("auto");
+  b.style.setProperty("--adv",d+"ms");b.classList.remove("on");void b.offsetWidth;b.classList.add("on");
+  state.timer=setTimeout(()=>stepBy(1),d);
+}
+function togglePlay(on){state.playing=on??!state.playing;const b=document.getElementById("auto");b.classList.toggle("on",state.playing);b.setAttribute("aria-pressed",String(state.playing));if(state.playing)schedule();else clearTimeout(state.timer);}
+function toggleAnim(p){
+  ANIM.paused=p??!ANIM.paused;document.documentElement.classList.toggle("anim-paused",ANIM.paused);
+  const b=document.getElementById("anim");b.textContent=ANIM.paused?"Play animation":"Pause animation";b.setAttribute("aria-pressed",String(ANIM.paused));
+  b.title=ANIM.paused?"Resume the animations (space)":"Pause the animations (space)";store.set("au-paused",ANIM.paused?"1":"0");
+}
+
+buildTabs();
+document.getElementById("groups").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b)setGroup(b.dataset.group);});
+document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(b){go(+b.dataset.step);}});
+document.getElementById("prev").onclick=()=>stepBy(-1);
+document.getElementById("next").onclick=()=>stepBy(1);
+document.getElementById("anim").onclick=()=>toggleAnim();
+document.getElementById("auto").onclick=()=>togglePlay();
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea,select,summary"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();stepBy(1);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();stepBy(-1);}
+  else if(e.key===" "&&!e.target.closest("button,[role=button]")){e.preventDefault();toggleAnim();}
+});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==state.view)setView(v,false);});
+["act","deep"].forEach(k=>{const g=store.get("au-"+k);if(GS[k].includes(g))state.g[k]=g;});
+if(SIDES[store.get("au-side")])state.side=store.get("au-side");
+AID.forEach(a=>{const r=store.get("au-r-"+a),p=(store.get("au-pick-"+a)||"").split(",").filter(x=>ROF(a).includes(x));if(ROF(a).includes(r))state.r[a]=r;if(p.length>1)state.pick[a]=p;});
+setView(VIEWS[location.hash.slice(1)]?location.hash.slice(1):"overview",false);
+toggleAnim(store.get("au-paused")==="1");
+</script>
+<script>
+/* Back link to the collection: only on GitHub Pages or a local copy, not on the single published page. */
+(function(){var h=location.hostname;if(location.protocol==="file:"||/\.github\.io$/.test(h)||h==="localhost"){var a=document.querySelector(".home-link");if(a)a.hidden=false;}})();
+</script>

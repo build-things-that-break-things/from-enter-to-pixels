@@ -16,6 +16,7 @@ Each topic lives in its own subfolder, with a single-file `index.html` you can o
 | Mobile networks | [`mobile-networks/`](mobile-networks/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/mobile-networks/) | What sits between your phone and the rest of the world, and what changed from 2G to 5G? | High level, Interview and Deep internals depths. Part 1 of 3 |
 | What your phone does | [`phone-activities/`](phone-activities/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/phone-activities/) | What happens when your phone signs in, sends a text, makes a call or loads a page, on 2G to 5G? | High level, Interview and Deep internals depths. Phone or operator point of view. Part 2 of 3 |
 | Staying connected | [`staying-connected/`](staying-connected/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/staying-connected/) | What happens to your call when you move, lose the signal, or part of the network fails? | High level, Interview and Deep internals depths. Drive simulator and fault map. Part 3 of 3 |
+| Proving it's you | [`proving-its-you/`](proving-its-you/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/proving-its-you/) | What happens when you log in, and how does a site know that it's really you? | High level, Interview and Deep internals depths. Login builder, attacks and live calculators |
 
 ## Shared conventions
 

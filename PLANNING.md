@@ -16,6 +16,7 @@ _Last updated: December 2026._
 | [Mobile networks](mobile-networks/) | High level · Interview · Deep internals | Page 1 of 3. Based on 3GPP specifications, checked December 2026. 6G dates are targets |
 | [What your phone does](phone-activities/) | High level · Interview · Deep internals | Page 2 of 3. Message flows checked against 3GPP specifications, December 2026 |
 | [Staying connected](staying-connected/) | High level · Interview · Deep internals | Page 3 of 3. Checked against 3GPP specifications, December 2026. Outage figures from regulators and operators; only the Optus figures could not be read in an official original |
+| [Proving it's you](proving-its-you/) | High level · Interview · Deep internals | Page 1 of 2 on authentication. Based on NIST SP 800-63B-4 and WebAuthn Level 3, checked December 2026 |
 
 ## Next up
 
@@ -55,24 +56,29 @@ How mobile networks are built, what a phone does on them, and what happens when 
 
 **Pages 2 and 3 share** a Phone · Both · Operator switch that keeps its setting between steps, and a small version of the page 1 map that lights up the equipment in use.
 
-### 2. Authentication flows compared
+### 2. Authentication (two linked pages)
 
-How a site knows who you are, and how each method can fail. It reuses the **attack picker** from Web attacks, so visitors choose 2–4 flows and compare them side by side.
+How a site knows who you are, how it remembers you, and how one site can vouch for you to another. Split by question, because the methods answer different ones: a passkey proves who you are, a session keeps you logged in, and OAuth lets one app act for you in another.
 
-- **Flows:** passwords + server sessions · JWT bearer tokens · OAuth 2.0 (authorisation code + PKCE) · OpenID Connect · SAML · passkeys / WebAuthn · MFA (TOTP, push, SMS) · API keys
-- **Shared phases** (a draft, like the six phases in Secure channels):
-  1. Enrol
-  2. Prove who you are
-  3. Get a credential (cookie, token, assertion)
-  4. Use it on each request
-  5. Refresh and expire
-  6. Log out or revoke
-  7. Where it breaks
-- **Interview views:** side by side · token/cookie anatomy (byte layout of a JWT, a session cookie, a SAML assertion) · redirect map (who sends the browser where: app ↔ identity provider ↔ API) · compare table
-- **High level:** keys, wristbands and ID cards as everyday comparisons; a "which one should I use?" chooser
-- **Deep internals ideas:** WebAuthn challenge signing, JWT signature checks (and the `alg: none` / key-confusion classics), PKCE, refresh-token rotation, SAML XML signatures, session fixation, token storage in the browser
-- **Links to existing pages:** credential stuffing, CSRF and XSS in Web attacks; trust models in Secure channels
-- **Date stamp:** name the standards and versions referenced (OAuth 2.0 / 2.1 draft status, WebAuthn Level, NIST SP 800-63 revision) and when they were checked, the same way Web attacks dates its OWASP edition
+| Page | Question | Compares | Status |
+|---|---|---|---|
+| 1. Proving it's you | What happens when you log in, and how does the site remember you? | Password, + text code, + app code, + push, passkey. Server session, signed token, device-bound session | Built |
+| 2. Sign in with… | What happens when one site vouches for you to another? | OAuth 2.0 with PKCE, OpenID Connect, SAML, API keys and machine logins | Planned |
+
+**Page 1: Proving it's you**
+- **The opening and backbone:** three kinds of proof. Who you are, what you know, what you have. Each keeps its colour on the whole page, so you can see in every diagram which proof is being used.
+- **Log in:** set up · claim · first proof · second proof · let in · locked out. **Stay logged in:** start · use · check · renew · log out.
+- **Views:** High level · Build a login, Step by step (You · Both · The site), Side by side, What if…?, Try it, Concepts, Compare · Deep internals.
+- **Try it** uses the browser's own cryptography with made-up accounts. No real password fields.
+
+**Page 2: Sign in with…**
+- **Opening:** what if another site has already checked all three proofs and simply vouches for you?
+- Keeps the layout of page 1 and adds a **redirect map** showing who sends the browser where.
+- **What if…?** a stolen code, a swapped token, a forged SAML signature, a leaked API key.
+- **Deep internals ideas:** PKCE, ID token checks, SAML XML signatures, sender-constrained tokens.
+- OAuth 2.1 was still a draft in December 2026 (version 18). Teach 2.0 and mark what 2.1 changes.
+
+**Left out:** Kerberos and Windows logins, which would need a page of their own. Credential stuffing, CSRF and XSS are linked to Web attacks instead of repeated.
 
 ## Topic backlog
 
