@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>What Your Phone Does</title>
+<meta name="description" content="What happens when your phone signs in, sends a text, makes a call or loads a web page on 2G, 3G, 4G and 5G: step by step, side by side, and from the phone's or the operator's point of view.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one shared cursor (group + step) drives interchangeable views. Header, grouped view tabs, a sticky rail (group picker, steps, controls), then diagram left and notes right; stacks on narrow screens.
+   s1, s5, s6, s7 mark the four activities; k1–k4 mark the generations. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --surface-2:#E3E9EE; --ink:#122130; --muted:#55687B; --line:#C6D1DB; --accent:#0B6A8E; --warn:#B4231B; --good:#2E7D32;
+  --k1:#2155D0; --k2:#BA6608; --k3:#08826F; --k4:#C02467; --k5:#7445D6;
+  --s1:#B4231B; --s2:#BA6608; --s3:#8A7A00; --s4:#4A8510; --s5:#08826F; --s6:#2155D0; --s7:#7445D6;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans","Helvetica Neue",Arial,system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+code{font-family:var(--font-mono);font-size:.92em}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{padding-block:28px 10px}
+.eyebrow{margin:0 0 6px;font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.02;margin:0;letter-spacing:-.02em}
+h1 .tk{display:inline-flex;gap:.09em;margin-left:.24em;align-items:flex-end;height:.66em}
+h1 .tk i{width:.13em;border-radius:.03em;background:var(--accent)}
+h1 .tk i:nth-child(1){height:28%}h1 .tk i:nth-child(2){height:52%}h1 .tk i:nth-child(3){height:76%}
+h1 .tk i:last-child{height:100%;animation:blink 1.8s steps(2,jump-none) infinite}
+@keyframes blink{from{opacity:1}to{opacity:.2}}
+.lede{margin:12px 0 0;color:var(--muted);max-width:72ch}
+
+.views{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-block:14px 8px}
+.views > .tab{margin-top:17px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:9px 14px;cursor:pointer;text-align:left;min-width:140px;flex:1 1 140px;max-width:250px}
+.tab b{font-family:var(--font-display);font-weight:700;font-size:16px}
+.tab span{font-size:12.5px;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.tab[disabled]{cursor:not-allowed;border-style:dashed;opacity:.65}
+.tab-group{position:relative;display:flex;flex-wrap:wrap;gap:8px;flex:5 1 640px;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:15.5px 8px 8px}
+.tab-group .tab{flex:1 1 120px}
+.tg-label{position:absolute;top:-9px;left:14px;padding:0 6px;background:var(--bg);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tab-group:has(.tab[aria-selected="true"]){border-color:var(--ink)}
+.tab-group:has(.tab[aria-selected="true"]) .tg-label{color:var(--ink);font-weight:600}
+.viewdesc{color:var(--muted);font-size:14px;margin-block:2px 12px}
+
+.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+.rail-in{display:flex;gap:10px 14px;align-items:center;padding-block:10px;flex-wrap:wrap}
+.groups{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.gbtn{border:0;background:none;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:13.5px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.gbtn small{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.gbtn.on{background:var(--ink);color:var(--bg)}
+.gbtn.on small{color:var(--bg);opacity:.75}
+.steps{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
+.sbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
+.sbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted);margin-right:5px}
+.sbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.sbtn.on i{color:var(--accent)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;height:36px;min-width:36px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+#anim{min-width:150px}
+#anim[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#auto{position:relative;overflow:hidden}
+#auto.on{border-color:var(--ink);font-weight:600}
+.adv-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent)}
+#auto.on .adv-bar{animation:adv var(--adv,12s) linear forwards}
+@keyframes adv{to{width:100%}}
+.anim-paused *:not(.adv-bar){animation-play-state:paused!important}
+.counter{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding-block:18px 40px;align-items:start}
+@media (max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}}
+.viz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.viz-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.viz-head h2{font-family:var(--font-display);font-size:19px;margin:0;font-weight:700;text-wrap:balance}
+.viz-head .hint{font-size:13px;color:var(--muted)}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll-x > svg{display:block;min-width:720px;width:100%;height:auto}
+h3.sub{font-family:var(--font-display);font-size:17px;margin:22px 0 4px}
+p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
+
+/* svg shared */
+.link{stroke:var(--line);stroke-width:2;fill:none}
+.link.hot{stroke:var(--c);stroke-width:3}
+.trail{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;opacity:.22}
+.trail.act{opacity:1}
+.pkt{fill:var(--c);stroke:var(--surface);stroke-width:2}
+.pill rect{fill:var(--ink)}
+.pill text{fill:var(--bg);font-family:var(--font-mono);font-size:11px}
+.lane-h{fill:var(--ink);font-weight:600;font-size:12.5px;font-family:var(--font-body)}
+.lane-s{fill:var(--muted);font-size:10px;font-family:var(--font-mono)}
+.lifeline{stroke:var(--line);stroke-dasharray:3 4}
+.arrow{stroke:var(--c);stroke-width:1.8}
+.arrowhead{fill:var(--c)}
+.alabel{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.snote rect{fill:color-mix(in srgb,var(--c) 14%,var(--surface));stroke:var(--c)}
+.snote text{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px}
+
+/* graphs (deep internals) */
+.frame{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.frame-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.link-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.node .t{fill:var(--ink);font-weight:600;font-size:13.5px;font-family:var(--font-body)}
+.node .s{fill:var(--muted);font-size:10.5px;font-family:var(--font-mono)}
+.node.dim{opacity:.45}
+.node.on rect{stroke:var(--c);stroke-width:2.5;fill:color-mix(in srgb,var(--c) 10%,var(--surface))}
+.log{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+.log li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;font-size:13.5px}
+.log li .n{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.log li .who{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.log li.act{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.log li.note{color:var(--muted);font-style:italic}
+
+/* high level */
+.station{cursor:pointer}
+.station:focus-visible{outline:none}
+.station:focus-visible .st-bg{stroke:var(--accent);stroke-width:4}
+.st-bg{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.station.past .st-bg{fill:color-mix(in srgb,var(--c) 10%,var(--surface));stroke:var(--c)}
+.station.cur .st-bg{fill:color-mix(in srgb,var(--c) 22%,var(--surface));stroke:var(--c);stroke-width:3.5}
+.station.future{opacity:.5}
+.station.fail .st-bg{stroke:var(--warn);stroke-width:4;stroke-dasharray:6 4}
+.ico{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.ico .fillc{fill:var(--c);stroke:none}
+.st-n{fill:var(--c);font-family:var(--font-mono);font-size:12px;font-weight:600}
+.st-l{fill:var(--ink);font-family:var(--font-display);font-size:14.5px;font-weight:700}
+.st-s{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.hl-summary{font-size:17px;line-height:1.5;margin:0 0 6px;max-width:72ch}
+.trouble{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.tbtn{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;line-height:1.35}
+.tbtn:hover{border-color:var(--ink)}
+.tbtn.on{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.tres{margin-top:10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+.tres b{color:var(--warn)}
+
+/* side by side */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:10px 12px 12px;min-width:0;display:flex;flex-direction:column}
+.pc-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pc-head b{font-family:var(--font-display);font-size:17px}
+.pc-head span{font-family:var(--font-mono);font-size:11px;color:var(--c)}
+.pc-svg{overflow-x:auto}
+.pc-svg svg{display:block;width:100%;height:auto}
+.pc-text{font-size:13.5px;margin:8px 0 0}
+
+/* concepts */
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px}
+.term b{display:block;font-family:var(--font-display);font-size:16.5px}
+.term p{margin:3px 0 6px;font-size:13.5px}
+.term small{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+/* compare */
+.ctable{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:13.5px}
+.ctable th,.ctable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctable thead th{position:sticky;top:0;background:var(--surface);font-family:var(--font-display);font-size:16px;border-bottom:3px solid var(--c)}
+.ctable thead th small{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--c);font-weight:500}
+.ctable tbody th{font-weight:600;color:var(--muted);width:160px;font-size:12.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
+.verdict{margin-top:14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+
+/* notes */
+.notes{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);max-height:calc(100vh - 96px);overflow:auto}
+@media (max-width:1100px){.notes{position:static;max-height:none}}
+.notes .kicker{font-family:var(--font-mono);font-size:12px;color:var(--c);letter-spacing:.05em;text-transform:uppercase;margin:0}
+.notes h2{font-family:var(--font-display);font-size:25px;line-height:1.12;margin:4px 0 8px;text-wrap:balance}
+.notes .sum{font-size:16px;margin:0 0 12px}
+.notes p{margin:0 0 10px}
+.notes h3{font-size:12px;font-family:var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:500}
+.notes ol,.notes ul{margin:0 0 10px;padding-left:20px}
+.notes li{margin-bottom:4px}
+.say{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0;margin:14px 0}
+.say h3{margin-top:0}
+.say p{margin:0;font-size:15px}
+.facts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 14px}
+.chip{font-family:var(--font-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
+
+
+/* high level */
+.sayit{fill:var(--ink);font-size:15px;font-style:italic;paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.six{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
+.six .tbtn{width:100%;height:100%;display:flex;gap:9px}
+.six .tbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted)}
+.six .tbtn.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+
+/* step by step, side by side */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pathsel{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13.5px}
+.pathsel span,.pathsel small{color:var(--muted)}
+.pbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.pbtn:hover{border-color:var(--ink)}
+.pbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.seg3 .gbtn{padding:5px 13px}
+.lbox .t{font-size:13px}
+.lbox.off text{opacity:.6}
+.arrow.radio{stroke-dasharray:7 3}
+.air-c,.air-e{font-family:var(--font-mono);font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;fill:var(--warn);color:var(--warn)}
+.air-e{fill:var(--good);color:var(--good)}
+.airkey{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.airkey span{font-size:12px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.pov{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.pov h3{font-family:var(--font-display);font-size:16.5px;margin:0 0 8px}
+.pov p{margin:0 0 10px;font-size:14px}
+.ph-in{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}
+.mock{border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg);height:190px;display:flex;flex-direction:column}
+.mock .bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 10px 4px;font-family:var(--font-mono);height:26px}
+.sig{display:inline-flex;align-items:flex-end;gap:1.5px}
+.sig i{width:3px;background:var(--ink);border-radius:1px}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px}
+.sig.none i{opacity:.25}
+.sig b{margin-left:4px;line-height:1}
+.scr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:8px}
+.scr strong{font-family:var(--font-display);font-size:16px;line-height:1.2}
+.scr span{font-size:12.5px;color:var(--muted)}
+.oplog{list-style:none;margin:0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font-family:var(--font-mono);font-size:11.5px;line-height:1.45;display:grid;gap:3px}
+.oplog li{display:grid;grid-template-columns:16px minmax(0,1fr);opacity:.65;overflow-wrap:anywhere}
+.oplog li.now{opacity:1;font-weight:600}
+.oplog i{font-style:normal}
+.stack{display:grid;gap:12px}
+.stack .pcard,.pgrid .pcard{min-width:0}
+.pc-head em{font-style:normal;margin-left:auto;font-size:13.5px;font-weight:600}
+.minibox{margin:0 0 6px}
+.mini{display:block;width:100%;height:auto}
+.mini .node .t{font-size:33px}
+.mini .node:not(.on){opacity:.55}
+.mini .node.on rect{stroke-width:5}
+.mini .link{stroke-width:3}.mini .link.hot{stroke-width:7}
+.notes a{color:var(--accent)}
+.notes .small{font-size:13px;color:var(--muted)}
+
+/* on the air */
+.airt td:nth-child(2){font-family:var(--font-mono);font-size:12px;white-space:nowrap;color:var(--muted)}
+.airt .clr td:last-child b{color:var(--warn)}
+.airt .enc td:last-child{color:var(--good);overflow-wrap:anywhere}
+
+/* text calculator */
+.tlabel{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit;font-size:16px;padding:10px 12px;margin-bottom:12px;resize:vertical}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.wcell{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;font-size:13px}
+.wcell b{font-family:var(--font-mono);font-size:17px}
+.wcell small{color:var(--muted)}
+.wcell.new{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.part{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:10px}
+.part-h{display:flex;justify-content:space-between;font-size:13px}
+.part-h span{font-family:var(--font-mono);color:var(--muted)}
+.meter{height:6px;border-radius:3px;background:var(--surface-2);margin:5px 0 7px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.part p{margin:0;font-family:var(--font-mono);font-size:13.5px;overflow-wrap:anywhere}
+mark{border-radius:3px;padding:0 2px;color:inherit;background:color-mix(in srgb,var(--k2) 32%,transparent)}
+mark.x{background:color-mix(in srgb,var(--warn) 30%,transparent)}
+.hd{display:inline-block;border-radius:4px;background:var(--ink);color:var(--bg);font-family:var(--font-mono);font-size:11px;padding:1px 6px;margin-right:6px}
+.airkey .hd{color:var(--bg);font-weight:400;margin:0}
+@media (max-width:520px){.ph-in{grid-template-columns:minmax(0,1fr)}.mock{width:150px}}
+
+footer{color:var(--muted);font-size:12.5px;padding-block:0 32px}
+footer a{color:inherit}
+footer p{max-width:90ch;margin:0 0 6px}
+@media (max-width:720px){.tab{max-width:none}.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top wrap">
+  <a class="home-link" href="../" hidden style="display:inline-block;margin-bottom:10px;font-family:var(--font-mono);font-size:12.5px;color:var(--accent);text-decoration:none">&larr; All topics</a>
+  <p class="eyebrow">Connect, text, call, browse</p>
+  <h1>What Your Phone Does<span class="tk" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
+  <p class="lede">You tap once and a dozen messages fly. Follow your phone as it signs in, sends a text, makes a call and loads a web page. Compare 2G, 3G, 4G and 5G step by step, and switch between what the phone sees and what the operator sees.</p>
+</header>
+
+<nav class="views wrap" role="tablist" aria-label="Visualisation" id="tabs"></nav>
+<p class="viewdesc wrap" id="viewdesc"></p>
+
+<div class="rail">
+  <div class="wrap rail-in">
+    <div class="groups" id="groups" role="group" aria-label="Activity"></div>
+    <div class="steps" id="steps"></div>
+    <div class="ctrl">
+      <button class="btn" id="prev" type="button" aria-label="Previous" title="Previous (←)">&#8592;</button>
+      <button class="btn" id="anim" type="button" aria-pressed="false" title="Pause the animations (space)">Pause animation</button>
+      <button class="btn" id="next" type="button" aria-label="Next" title="Next (→)">&#8594;</button>
+      <span class="counter" id="counter"></span>
+      <button class="btn" id="auto" type="button" aria-pressed="false" title="Move on automatically, looping">Auto-advance<span class="adv-bar"></span></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap work">
+  <section class="viz" id="viz" aria-live="polite"></section>
+  <aside class="notes" id="notes"></aside>
+</main>
+
+<footer class="wrap">
+  <p>Part 2 of 3. Part 1: <a href="../mobile-networks/">Mobile Networks</a>, what the network is made of. Based on the 3GPP specifications, among them <a href="https://www.3gpp.org/dynareport/23040.htm">TS 23.040</a> (SMS), <a href="https://www.3gpp.org/dynareport/23272.htm">TS 23.272</a> (CS fallback, SMS over SGs), <a href="https://www.3gpp.org/dynareport/23204.htm">TS 23.204</a> (SMS over IP), <a href="https://www.3gpp.org/dynareport/23401.htm">TS 23.401</a> (4G) and <a href="https://www.3gpp.org/dynareport/23502.htm">TS 23.502</a> (5G). Checked December 2026.</p>
+  <p>Simplified: every step shows only the main messages, and real networks vary. The operator's logs, all numbers and all values are made up. "Encrypted" means on the radio link. Nothing you do on this page is sent anywhere.</p>
+</footer>
+
+<script>
+/* ============================================================
+   DATA MODEL
+   ACTS: the four activities. Each has six phases, the columns of its diagrams and a plain-language version.
+   ROUTES: the ways through the network for each activity. LTE and 5G have more than one way to carry a text, so you pick a route, not just a generation.
+     c = column → [box, caption, map boxes]; a missing column means this route has no such box.
+     net = what the phone shows as its network, one value or one per phase.
+   CELLS: CELLS[route][phase] = {k: summary, m: messages, p: phone's side, o: operator's side, l: line in the operator's log}.
+     A message is [from, to, label, tag] or [column, "=", note]. Tags (radio link only): "TMSI|c" = readable on the air, "|e" = encrypted.
+   ============================================================ */
+const GENC={g2:"var(--k1)",g3:"var(--k2)",g4:"var(--k3)",g5:"var(--k4)"};
+const COLS={p:"Your phone",r:"Tower",c:"Control",x:"Adapter",g:"Data gateway",v:"Call control",s:"Text centre",h:"Records",w:"Website",n:"Their network",q:"Their phone"};
+const ACTS={
+ connect:{id:"connect",name:"Connect",short:"signing in",cols:["p","r","c","h","g"],c:"var(--s1)",
+  plain:{title:"Switching on your phone",line:"In a few seconds your phone finds a tower, proves who you are and gets a temporary name.",
+   text:["Until the phone has signed in, it's just a radio that listens. The towers broadcast their name all the time, like a station sign. Your phone picks the right one, asks for a moment on the air and introduces itself.","From then on the network knows roughly where you are, so calls and messages can reach you."],
+   analogy:"Checking in at a hotel: find the building, go to the desk, show your ID, get a key card. From then on the card is enough.",remember:"Connecting isn't about calls or data yet. It's about being known and reachable.",
+   ph:["Your phone listens for towers nearby.","It picks one that belongs to your operator.","It asks the tower for a moment of radio time.","The SIM solves a puzzle only your operator could have set.","From here on, the radio link is scrambled.","The network notes your area and gives you a temporary name."]},
+  phases:[
+   {short:"Find cell",name:"Find a cell",q:"Which towers can I hear?",t:"Towers broadcast without being asked. The phone only listens in this phase, so nobody knows it's there.",d:"The same idea every time: a signal to lock on to, then a short description of the cell.",scr:["Searching…",""]},
+   {short:"Choose",name:"Choose a network",q:"Is this my operator?",t:"Every cell says which country and operator it belongs to. The phone compares that with its SIM: the last network first, then the home network, then partners.",d:"Little has changed. Only 4G and 5G cells can announce several operators at once, because sharing towers became common.",scr:["Searching…","001 01 found"]},
+   {short:"Ask",name:"Ask for a channel",q:"How do I get a word in?",t:"The phone has no radio time of its own yet. It sends a very short signal on a shared channel and hopes that nobody else does the same at that moment.",d:"2G assigns a small dedicated channel. LTE and 5G assign a few tiles and settle clashes in the same exchange.",scr:["Connecting…",""]},
+   {short:"Prove",name:"Prove identity",q:"Are you a customer, and are you my operator?",t:"The network sends a random number. The SIM calculates an answer with its secret key. The key itself is never sent.",d:"2G checks only the phone. From 3G on, the SIM checks the network as well. 5G also hides the permanent number.",scr:["Connecting…",""]},
+   {short:"Encrypt",name:"Turn on encryption",q:"Who can listen from now on?",t:"Both sides have calculated the same session keys, so they can now scramble what they say. The network chooses the method.",d:"2G only encrypts. From 3G on, signalling is also protected against changes.",scr:["Connecting…",""]},
+   {short:"Register",name:"Register",q:"Where can I reach you?",t:"The network stores which part of it is looking after you, and gives the phone a temporary identity to use from now on.",d:"In 2G and 3G you're registered but have no internet yet. LTE gives you an address in the same step. 5G does it separately.",scr:["Operator 001 01","Ready"]}]},
+ sms:{id:"sms",name:"Send a text",short:"SMS",cols:["p","r","c","x","s","h","n","q"],c:"var(--s5)",
+  plain:{title:"Sending a text message",line:"Your text doesn't go straight to the other phone. It goes to a text centre, which passes it on.",
+   text:["The text centre accepts your message and confirms it. That's when your phone shows \"sent\". Only then does the centre find out where the other phone is and deliver it.","If that phone is off, the centre keeps the message and tries again later. That's why texts arrive even hours after they were sent."],
+   analogy:"Posting a letter. You drop it at the post office and get a receipt. Finding the recipient and delivering is their job.",remember:"\"Sent\" means the text centre has it. \"Delivered\" means their phone has it.",
+   ph:["Your phone asks for a moment of radio time.","The network recognises you.","Your phone hands the text to the text centre: \"sent\".","The centre asks the records where your friend's phone is.","That phone is woken up and gets the text.","A receipt goes back to the centre, and to you if you asked."]},
+  phases:[
+   {short:"Channel",name:"Get a channel",q:"How does a sleeping phone start?",t:"The phone was asleep to save battery. Sending even one text means waking the radio and asking for a channel first.",d:"2G reserves a small signalling channel for this. LTE and 5G open the general radio connection.",scr:["Sending…","Meet at 8?"]},
+   {short:"Identity",name:"Prove identity",q:"Who is asking?",t:"The phone uses its temporary identity. The network knows it and can often reuse the keys from last time instead of asking again.",d:"In 2G the network may skip the check altogether. In LTE and 5G the first message is protected with existing keys, so a fake is noticed.",scr:["Sending…","Meet at 8?"]},
+   {short:"Hand over",name:"Hand over the message",q:"Which road does the text take to the text centre?",t:"This is where the routes really differ. The text itself, and the centre it goes to, are the same.",d:"2G goes through the phone switch. LTE can hide the text in signalling and hand it to that same old switch, or send it as an internet-style message through IMS. 5G has an adapter of its own.",scr:["Sent ✓","Meet at 8?"]},
+   {short:"Find",name:"Find the recipient",q:"Where is the other phone?",t:"The text centre knows only a phone number. It asks the recipient's records which part of the network is looking after them right now.",d:"The question stays the same. The answer differs: an MSC, an IMS gateway or an SMSF.",scr:["Sent ✓","Meet at 8?"]},
+   {short:"Deliver",name:"Deliver",q:"How do you wake a sleeping phone?",t:"The network knows only a rough area. It calls the phone in all cells there (paging). Shown here for a recipient on the same kind of network as you.",d:"2G and SMS over SGs are paged on behalf of the MSC. With IMS the phone is woken because a data packet has arrived.",scr:["Sent ✓","Meet at 8?"]},
+   {short:"Confirm",name:"Confirm",q:"Did it arrive?",t:"The recipient's phone confirms to the text centre, which can then delete its copy. You only hear about it if you asked for a delivery report.",d:"The same receipts everywhere, carried over a different road.",scr:["Delivered ✓✓","Meet at 8?"]}]},
+ call:{id:"call",name:"Make a call",short:"voice",cols:["p","r","c","g","v","h","n","q"],c:"var(--s6)",
+  plain:{title:"Making a phone call",line:"The network finds the other phone, makes it ring and keeps a good path open for your voices.",
+   text:["In 2G and 3G a call gets a line of its own for as long as it lasts. In 4G and 5G there are no lines any more. Your voice travels as data, but in a fast lane of its own.","If a 4G phone can't make calls over data, it drops to 2G or 3G for the call. You may have noticed your phone switch to \"3G\" or \"E\" while you were talking."],
+   analogy:"2G is a private train carriage booked for you two. VoLTE is a motorway with a reserved lane.",remember:"A modern phone call is a data stream with priority.",
+   ph:["Your phone asks for radio time.","The network recognises you.","Your phone sends the number you dialled.","The network finds out where the other phone is.","It rings, and someone answers.","You talk, until one of you hangs up."]},
+  phases:[
+   {short:"Channel",name:"Get a channel",q:"How does a call begin?",t:"As with a text, the phone first has to wake up its radio.",d:"With CS fallback there's a detour: the phone has to leave 4G before the call can even begin.",scr:["Calling…","07700 900123"]},
+   {short:"Identity",name:"Prove identity",q:"Who is calling, and may they?",t:"The network checks who you are before it spends money on a call for you.",d:"With VoLTE and VoNR your phone signed in to the voice system (IMS) long before. That saves time now.",scr:["Calling…","07700 900123"]},
+   {short:"Dial",name:"Hand over the number",q:"What happens when you press call?",t:"Dialling is done entirely on the phone. The complete number goes out in one message.",d:"2G sends a compact signalling message to the MSC. VoLTE sends a SIP invitation that also lists the voice formats the phone can use.",scr:["Calling…","07700 900123"]},
+   {short:"Find",name:"Find the other phone",q:"Where should it ring?",t:"The number doesn't reveal where the other phone is. The network that owns the number looks it up in its records.",d:"In 2G the network borrows a temporary phone number just to steer the call. IMS simply forwards the invitation.",scr:["Calling…","07700 900123"]},
+   {short:"Ring",name:"Ring and answer",q:"Who makes it ring?",t:"The other phone is paged, rings and reports that it's ringing. Only then do you hear the ringing tone.",d:"2G reserves a voice channel. VoLTE and VoNR set up an extra data path with priority for the voice.",scr:["Ringing…","07700 900123"]},
+   {short:"Talk",name:"Talk and hang up",q:"How does your voice travel?",t:"The phone cuts your voice into slices of 20 thousandths of a second, compresses them and sends them one by one.",d:"A reserved channel in 2G, packets in 4G and 5G. There the voice can also use a wider range of tones, so it sounds clearer.",scr:["00:42","07700 900123"]}]},
+ web:{id:"web",name:"Load a web page",short:"mobile data",cols:["p","r","c","g","w"],c:"var(--s7)",
+  plain:{title:"Opening a web page",line:"Your phone wakes its radio, uses its data connection and fetches the page through your operator's gateway.",
+   text:["The first tap after a break is often slower than the next ones. The radio was asleep and has to be woken up first.","Everything you load passes through your operator's gateway, which gives your phone its address and counts your data."],
+   analogy:"A drive-in library. You ring the bell, someone comes to the window, and from then on the books arrive quickly, until you drive off and the window closes.",remember:"Waking up the radio often takes longer than sending the request.",
+   ph:["Your phone wakes up the radio.","The network recognises you.","Your phone uses its address, or gets one.","It asks for the page.","The page arrives in many small pieces.","The radio goes back to sleep to save battery."]},
+  phases:[
+   {short:"Wake",name:"Wake up the radio",q:"Why is the first tap slow?",t:"An idle phone has no radio connection. Every tap after a break starts by asking for one.",d:"2G asks again for almost every burst of data. 5G can keep a sleeping phone's connection half open.",scr:["Loading…","example.com"]},
+   {short:"Identity",name:"Get recognised",q:"Whose data is this?",t:"The network has to know whose plan the data belongs to, and which keys to use.",d:"In LTE and 5G this happens in the same message that wakes the connection.",scr:["Loading…","example.com"]},
+   {short:"Address",name:"Get an address",q:"Where should the answers go?",t:"To use the internet, the phone needs an IP address and a tunnel to the gateway that holds it.",d:"In 2G and 3G the phone sets this up when it needs data. In LTE the address exists from the moment you sign in. In 5G it's a separate step, usually done long before.",scr:["Loading…","example.com"]},
+   {short:"Request",name:"Send the request",q:"Which way out?",t:"The request passes the tower and the gateway and leaves for the internet. What happens there is the same on every network; see From Enter to Pixels in this collection.",d:"The road gets shorter: 2G and 3G pass a controller, the SGSN and the GGSN. In 5G the tower talks directly to a single gateway.",scr:["Loading…","example.com"]},
+   {short:"Receive",name:"Receive the page",q:"What decides the speed?",t:"The tower has the page faster than it can send it by radio. How many slots, codes or tiles you get now decides the speed.",d:"A few time slots, then shared codes, then tiles every millisecond, then more and wider tiles with beams.",scr:["example.com","▇▇▇▇▇▇ 100%"]},
+   {short:"Rest",name:"Go back to sleep",q:"When does the radio switch off?",t:"The network waits a few seconds in case more data comes. Then it takes the radio connection away. The IP address stays.",d:"The timer is set by the operator. 5G adds a middle state in which phone and tower remember each other.",scr:["example.com","read"]}]}
+};
+const AID=Object.keys(ACTS);
+const R=(id,act,gen,name,full,net,c)=>({id,act,gen,name,full,net,c,color:GENC[gen]});
+const L2={p:["Phone","SIM inside",["phone","sim"]],r:["BTS + BSC","tower, controller",["bts","bsc"]]},L4={p:["Phone","USIM inside",["phone","sim"]],r:["eNodeB","tower",["enb"]]},L5={p:["Phone","USIM inside",["phone","sim"]],r:["gNodeB","tower",["gnb"]]};
+const ROUTES=Object.fromEntries([
+ R("c2","connect","g2","2G","GSM","",{...L2,c:["MSC / VLR","calls, tracking",["msc"]],h:["HLR / AuC","your record",["hlr"]],g:["GGSN","not used yet",["ggsn"]]}),
+ R("c3","connect","g3","3G","UMTS","",{...L4,r:["NodeB + RNC","tower, controller",["nodeb","rnc"]],c:["MSC + SGSN","calls + data",["msc","sgsn"]],h:["HLR / AuC","your record",["hlr"]],g:["GGSN","not used yet",["ggsn"]]}),
+ R("c4","connect","g4","4G","LTE","4G",{...L4,c:["MME","signing in",["mme"]],h:["HSS","your record",["hss"]],g:["S-GW + P-GW","way out",["sgw","pgw"]]}),
+ R("c5","connect","g5","5G","standalone","5G",{...L5,c:["AMF","signing in",["amf"]],h:["AUSF + UDM","your record",["udm"]],g:["SMF + UPF","way out",["smf","upf"]]}),
+ R("s2","sms","g2","2G","through the MSC","E",{...L2,c:["MSC","phone switch",["msc"]],s:["SMSC","store, forward",["smsc"]],h:["HLR","their record",["hlr"]],n:["MSC + BTS","theirs",["msc","bts"]],q:["Their phone","2G",["phone"]]}),
+ R("s4m","sms","g4","4G via MSC","SMS over SGs","4G",{...L4,c:["MME","signalling",["mme"]],x:["MSC","2G/3G switch",["msc"]],s:["SMSC","store, forward",["smsc"]],h:["HLR / HSS","their record",["hss"]],n:["MSC + MME","theirs",["msc","mme"]],q:["Their phone","4G",["phone"]]}),
+ R("s4i","sms","g4","4G via IMS","SMS over IP","4G",{...L4,c:["S-GW + P-GW","data path",["sgw","pgw"]],x:["IMS","+ IP-SM-GW",["ims"]],s:["SMSC","store, forward",["smsc"]],h:["HSS","their record",["hss"]],n:["IMS + P-GW","theirs",["ims","pgw"]],q:["Their phone","4G",["phone"]]}),
+ R("s5","sms","g5","5G signalling","SMS over NAS","5G",{...L5,c:["AMF","signalling",["amf"]],x:["SMSF","adapter",["sms5"]],s:["SMSC","store, forward",["sms5"]],h:["UDM","their record",["udm"]],n:["SMSF + AMF","theirs",["sms5","amf"]],q:["Their phone","5G",["phone"]]}),
+ R("v2","call","g2","2G","circuit switched","E",{...L2,c:["MSC","phone switch",["msc"]],v:["Gateway MSC","looks up numbers",["gmsc"]],h:["HLR","their record",["hlr"]],n:["MSC + BTS","theirs",["msc","bts"]],q:["Their phone","2G",["phone"]]}),
+ R("v4f","call","g4","4G fallback","CS fallback",["4G","3G","3G","3G","3G","3G"],{...L4,r:["eNB → 2G/3G","tower changes",["enb"]],c:["MME","signalling",["mme"]],v:["MSC","2G/3G switch",["msc"]],h:["HLR / HSS","their record",["hss"]],n:["MSC + tower","theirs",["msc"]],q:["Their phone","2G/3G",["phone"]]}),
+ R("v4","call","g4","VoLTE","voice over LTE","4G",{...L4,c:["MME","signalling",["mme"]],g:["S-GW + P-GW","data path",["sgw","pgw"]],v:["IMS","call servers",["ims"]],h:["HSS","their record",["hss"]],n:["IMS + P-GW","theirs",["ims","pgw"]],q:["Their phone","4G",["phone"]]}),
+ R("v5","call","g5","VoNR","voice over 5G","5G",{...L5,c:["AMF + SMF","signalling",["amf","smf"]],g:["UPF","data path",["upf"]],v:["IMS","call servers",["ims"]],h:["UDM","their record",["udm"]],n:["IMS + UPF","theirs",["ims","upf"]],q:["Their phone","5G",["phone"]]}),
+ R("w2","web","g2","2G","GPRS / EDGE","E",{...L2,c:["SGSN","control + data",["sgsn"]],g:["GGSN","way out",["ggsn"]],w:["example.com","on the internet",["inet"]]}),
+ R("w3","web","g3","3G","UMTS / HSPA","3G",{...L4,r:["NodeB + RNC","tower, controller",["nodeb","rnc"]],c:["SGSN","control + data",["sgsn"]],g:["GGSN","way out",["ggsn"]],w:["example.com","on the internet",["inet"]]}),
+ R("w4","web","g4","4G","LTE","4G",{...L4,c:["MME","signalling only",["mme"]],g:["S-GW + P-GW","way out",["sgw","pgw"]],w:["example.com","on the internet",["inet"]]}),
+ R("w5","web","g5","5G","standalone","5G",{...L5,c:["AMF + SMF","signalling only",["amf","smf"]],g:["UPF","way out",["upf"]],w:["example.com","on the internet",["inet"]]})
+].map(r=>[r.id,r]));
+const ROF=a=>Object.keys(ROUTES).filter(r=>ROUTES[r].act===a);
+const CELLS={
+/* ---------------- CONNECT ---------------- */
+c2:[
+ {k:"Listen for beacons",m:[["r","p","beacon + timing"],["p","=","scan all bands, strongest first"]],p:"Scans its bands for beacons and locks on to the timing of the strongest one.",o:"Sees nothing. The tower broadcasts all the time and can't tell who is listening.",l:"– no entry –"},
+ {k:"Read the cell's name",m:[["r","p","broadcast: 001 01, area 4711"],["p","=","matches my SIM: stay here"]],p:"Reads country, operator and area from the broadcast. If the cell belongs to someone else, it keeps looking.",o:"Still nothing. The phone hasn't sent a single signal yet.",l:"– no entry –"},
+ {k:"A small channel of its own",m:[["p","r","short access burst","random no.|c"],["r","p","use this signalling channel"]],p:"Sends a tiny burst with a random reference. If two phones collide, both wait and try again.",o:"The BSC sees that someone wants to sign in, but not who. From the delay it can tell how far away the phone is.",l:"BSC  channel request, reason: location update, ≈1.1 km"},
+ {k:"Only the phone is checked",m:[["p","c","sign me in","IMSI or TMSI|c"],["c","h","challenge for this IMSI?"],["h","c","random no. + expected answer"],["c","p","random number"],["p","c","the SIM's answer","|c"]],p:"The SIM answers. It never asks the network for proof, so any tower could pose as your operator.",o:"The MSC compares the answer with the one from the AuC. It never sees the secret key.",l:"VLR  IMSI 001010123456789  auth OK"},
+ {k:"The network decides",m:[["c","r","key for this phone"],["r","p","start encrypting (A5)"],["p","r","done","|e"]],p:"Switches to encryption when told to. If the network doesn't ask for it, the phone sends everything in the clear, usually without a warning.",o:"Chooses the cipher. Encryption covers only the radio link and ends at the tower.",l:"BSC  cipher mode A5/3"},
+ {k:"Known, but no internet yet",m:[["c","h","this phone is with me now"],["h","c","copy of your record"],["c","p","welcome, your TMSI","|e"]],p:"Stores its temporary number and the area, and goes to sleep. For data, it signs in again separately with the SGSN.",o:"The HLR now knows which MSC to ask when someone calls you. The MSC knows your area, not your cell.",l:"VLR  TMSI A3F17C2E → area 4711"}],
+c3:[
+ {k:"Listen for beacons",m:[["r","p","sync signal + cell code"],["p","=","find the cell's scrambling code"]],p:"All 3G cells may use the same frequency, so the phone tells them apart by their code.",o:"Sees nothing. Listening leaves no trace.",l:"– no entry –"},
+ {k:"Read the cell's name",m:[["r","p","broadcast: 001 01, area 4711"],["p","=","matches my SIM: stay here"]],p:"Same comparison as in 2G. Many phones preferred 3G to 2G when both were available.",o:"Still nothing.",l:"– no entry –"},
+ {k:"Connection through the RNC",m:[["p","r","connection, please","TMSI or IMSI|c"],["r","p","here's your code"]],p:"Raises its power step by step until the tower hears it. In 3G nobody may be louder than necessary.",o:"The RNC opens a connection and decides which code and how much power the phone gets.",l:"RNC  connection set up, reason: registration"},
+ {k:"Both sides are checked",m:[["p","c","sign me in","IMSI or TMSI|c"],["c","h","challenge for this IMSI?"],["h","c","challenge + proof (AUTN)"],["c","p","challenge + proof"],["p","=","SIM checks the proof first"],["p","c","the SIM's answer","|c"]],p:"The USIM checks the network's proof before it answers. A fake tower fails here.",o:"Has to show that it got its data from your home network. Then it checks your answer.",l:"VLR  IMSI 001010123456789  AKA OK"},
+ {k:"Encrypted and tamper-proof",m:[["c","r","keys for this phone"],["r","p","start protection"],["p","r","done","|e"]],p:"Checks that the command itself is genuine, so nobody can quietly switch protection off.",o:"The keys go to the RNC. Protecting signalling against changes is mandatory, with few exceptions such as emergency calls. Encryption is optional.",l:"RNC  security mode: integrity on, cipher on"},
+ {k:"Known, but no internet yet",m:[["c","h","this phone is with me now"],["h","c","copy of your record"],["c","p","welcome, new temporary ID","|e"]],p:"Is registered for calls and for data, but has no IP address until an app needs one.",o:"Two notes about you: the MSC's for calls and the SGSN's for data, each with its own area.",l:"VLR  area 4711   SGSN  routing area 4711-2"}],
+c4:[
+ {k:"Listen for beacons",m:[["r","p","sync signals + basic info"],["p","=","timing, cell number, width"]],p:"Finds two sync signals that repeat every few milliseconds. They reveal the timing and the cell's number.",o:"Sees nothing. Listening leaves no trace.",l:"– no entry –"},
+ {k:"Read the cell's name",m:[["r","p","broadcast: 001 01, area 4711"],["p","=","on my list: stay here"]],p:"A cell can list several operators that share the tower. One match is enough.",o:"Still nothing.",l:"– no entry –"},
+ {k:"Four short messages",m:[["p","r","1 preamble (one of 64)","random no.|c"],["r","p","2 timing + a few tiles"],["p","r","3 connect me","random no.|c"],["r","p","4 yes, you"]],p:"Picks a preamble at random. If two phones choose the same one, message 4 settles who goes first.",o:"The eNodeB learns the distance from the delay and hands out the first tiles. It still doesn't know who you are.",l:"eNB  random access, preamble 23, ≈1.1 km"},
+ {k:"Both sides are checked",m:[["p","c","attach","GUTI or IMSI|c"],["c","h","login data?"],["h","c","challenge, proof, key"],["c","p","challenge + proof"],["p","=","SIM checks the proof first"],["p","c","the SIM's answer","|c"]],p:"Uses its temporary GUTI if it has one. Only the first time, or if the network doesn't know the GUTI, does it send the IMSI.",o:"The MME gets a key that is only valid for this network. The master key stays with the HSS.",l:"MME  IMSI 001010123456789  auth OK"},
+ {k:"Two layers of protection",m:[["c","p","protect signalling (to the MME)"],["p","c","done","|e"],["c","r","key for the radio link"],["r","p","protect the radio link"]],p:"Now has two sets of keys: one for the tower, and one for signalling that the tower itself can't read.",o:"The eNodeB gets only the key for its radio link. If a tower is broken into, the main key is safe.",l:"MME  NAS security: EIA2 / EEA2"},
+ {k:"Signed in and online",m:[["c","h","this phone is with me now"],["c","g","set up a data path"],["g","c","IP address"],["c","p","welcome: GUTI + address","|e"]],p:"Has an IP address right away and keeps it while it sleeps. Next, it signs in to IMS so it can make calls.",o:"Knows your list of tracking areas. Only when you leave them does the phone report again.",l:"MME  GUTI …A3F17C2E → areas 4711, 4712   IP 10.20.30.40"}],
+c5:[
+ {k:"Listen for beams",m:[["r","p","sync blocks, beam by beam"],["p","=","which beam is strongest?"]],p:"The tower sweeps its beacon across several beams. The phone remembers which one it hears best.",o:"Sees nothing. Listening leaves no trace.",l:"– no entry –"},
+ {k:"Read the cell's name",m:[["r","p","broadcast: 001 01, area 4711"],["p","=","on my list: stay here"]],p:"As in LTE. The broadcast also says whether the cell can be used for standalone 5G at all.",o:"Still nothing.",l:"– no entry –"},
+ {k:"Four messages, or two",m:[["p","r","1 preamble on the best beam","random no.|c"],["r","p","2 timing + a few tiles"],["p","r","3 connect me","random no.|c"],["r","p","4 yes, you"]],p:"Its choice of moment tells the tower which beam to use. Newer phones and towers can do it in two messages.",o:"Learns the distance and the best beam, but not who you are.",l:"gNB  random access, beam 5, ≈1.1 km"},
+ {k:"Checked, and hidden",m:[["p","c","register","SUCI or 5G-GUTI|c"],["c","h","who is this? login data?"],["h","=","decrypt the hidden number"],["h","c","challenge + proof"],["c","p","challenge + proof"],["p","c","the SIM's answer","|c"],["c","h","answer correct?"],["h","c","yes, it's this customer"]],p:"Sends only the few details that have to be readable. The permanent number is encrypted with the operator's public key, if the operator has set that up.",o:"The home network itself confirms the login. A network abroad can't simply claim you're there.",l:"AUSF  SUCI → SUPI 001010123456789  confirmed"},
+ {k:"Two layers of protection",m:[["c","p","protect signalling (to the AMF)"],["p","c","done, full details","|e"],["c","r","key for the radio link"],["r","p","protect the radio link"]],p:"Sends the sensitive details of its request only now, when the link is encrypted.",o:"As in LTE. In addition, user data can be protected against changes.",l:"AMF  NAS security: NIA2 / NEA2"},
+ {k:"Signed in, then online",m:[["c","p","welcome: 5G-GUTI + slices","|e"],["p","g","a data connection, please","|e"],["g","p","IP address","|e"]],p:"Signs in first and then asks for a data connection. It can have several, for example one for apps and one for calls.",o:"The AMF knows your area, the SMF your connections. Two services, two notes.",l:"AMF  5G-GUTI …A3F17C2E   SMF  session 1, IP 10.20.30.40"}],
+/* ---------------- SMS ---------------- */
+s2:[
+ {k:"A small signalling channel",m:[["p","r","short access burst","random no.|c"],["r","p","use this signalling channel"]],p:"Wakes up and asks for a channel. Texts don't need a voice channel, so they can even be sent during a call.",o:"The BSC reserves one small signalling channel for a few seconds.",l:"BSC  channel request, reason: other service"},
+ {k:"Often just the TMSI",m:[["p","c","I'd like to send a text","TMSI|c"],["c","p","switch encryption on"]],p:"Gives its temporary number. Whether it has to prove itself again is up to the network.",o:"Looks up the TMSI in its register. It can ask for a new login, or save the time.",l:"VLR  TMSI A3F17C2E → IMSI 001010123456789"},
+ {k:"Through the phone switch",m:[["p","c","text + number of the SMSC","|e"],["c","s","forward this text"],["s","c","accepted"],["c","p","accepted: \"sent\"","|e"]],p:"Sends the text in one go. When the receipt arrives, the screen says \"sent\".",o:"The MSC passes it on and creates a billing record. The text is readable inside the network.",l:"SMSC  from +447700900456 to +447700900123, 10 chars"},
+ {k:"Ask the HLR",m:[["s","h","where is 07700 900123?"],["h","s","IMSI + their MSC"]],p:"Notices nothing. Its part is done, and it can go back to sleep.",o:"The HLR answers with the recipient's IMSI and the MSC that is looking after them.",l:"HLR  +447700900123 → MSC 0044-7"},
+ {k:"Paged in the whole area",m:[["s","n","a text for this IMSI"],["n","q","paging: TMSI, are you there?","TMSI|c"],["q","n","I'm here","TMSI|c"],["n","q","the text","|e"]],p:"Your phone notices nothing. The other one hears its number, answers and receives the text.",o:"The MSC pages in every cell of the area, because it doesn't know the exact one.",l:"MSC  paging area 4711, answer from cell 23"},
+ {k:"A receipt goes back",m:[["q","n","got it","|e"],["n","s","delivered"],["s","=","delete the copy"],["s","p","delivery report, if requested","|e"]],p:"Gets a delivery report only if you switched that on. Technically it's another small text.",o:"The SMSC deletes the text or, if delivery failed, keeps it and asks the HLR to say when the phone is back.",l:"SMSC  delivered after 3 s"}],
+s4m:[
+ {k:"The normal LTE connection",m:[["p","r","random access","random no.|c"],["r","p","timing + a few tiles"]],p:"Opens the same radio connection as for data. There is no special channel for texts.",o:"The eNodeB sees a phone that needs a connection, nothing more.",l:"eNB  random access, preamble 41"},
+ {k:"Short ID, existing keys",m:[["p","c","service request","S-TMSI|c"],["c","=","check it with the existing key"]],p:"Uses the short form of its GUTI and signs the request with keys from the last login.",o:"The MME recognises the phone at once and rejects requests with a wrong signature.",l:"MME  S-TMSI A3F17C2E, integrity OK"},
+ {k:"Hidden in signalling",m:[["p","c","signalling message with text","|e"],["c","x","please forward (SGs)"],["x","s","forward this text"],["s","x","accepted"],["x","p","accepted: \"sent\"","|e"]],p:"Stays on 4G. It doesn't notice that an old switch is involved.",o:"The MME hands the text to an MSC in the 2G/3G network, which treats it like any other. That requires the phone to be signed in there too.",l:"MSC  SMS over SGs, from MME 12"},
+ {k:"Ask the records",m:[["s","h","where is 07700 900123?"],["h","s","IMSI + their MSC"]],p:"Notices nothing.",o:"The answer looks exactly like in 2G: an MSC. The text centre doesn't need to know about 4G at all.",l:"HSS  +447700900123 → MSC 0044-7"},
+ {k:"MSC asks, MME pages",m:[["s","n","a text for this IMSI"],["n","=","MSC asks the MME to page"],["n","q","paging: are you there?","S-TMSI|c"],["q","n","I'm here","S-TMSI|c"],["n","q","the text, inside signalling","|e"]],p:"Your phone notices nothing. The other phone gets the text without leaving 4G.",o:"Paging goes out in the phone's tracking areas, on behalf of the MSC.",l:"MME  paging areas 4711, 4712 for SMS"},
+ {k:"A receipt goes back",m:[["q","n","got it","|e"],["n","s","delivered"],["s","=","delete the copy"],["s","p","delivery report, if requested","|e"]],p:"The same as in 2G, only on a different road.",o:"If 2G and 3G are switched off, an operator has to keep an MSC running for this, or move texts to IMS.",l:"SMSC  delivered after 2 s"}],
+s4i:[
+ {k:"The normal LTE connection",m:[["p","r","random access","random no.|c"],["r","p","timing + a few tiles"]],p:"Opens a radio connection as it would for an app.",o:"The eNodeB sees a phone that needs a connection, nothing more.",l:"eNB  random access, preamble 41"},
+ {k:"Signed in to IMS earlier",m:[["p","r","service request","S-TMSI|c"],["p","=","IMS login still valid"]],p:"Signed in to the voice system after switching on, and renews that from time to time. No new login is needed for a text.",o:"IMS knows this phone and holds a secure connection to it.",l:"IMS  sip:+447700900456 registered, 41 min ago"},
+ {k:"As an internet message",m:[["p","c","SIP MESSAGE with the text","|e"],["c","x","forwarded as a data packet"],["x","s","unpack: forward this text"],["s","x","accepted"],["x","p","receipt, also a SIP MESSAGE","|e"]],p:"Packs the text into a SIP message. That also works over Wi-Fi, without any mobile signal.",o:"To the gateway it's just data. Only the adapter in IMS (IP-SM-GW) turns it back into an ordinary text.",l:"IP-SM-GW  SIP → SMS, to SMSC"},
+ {k:"The answer is an IMS gateway",m:[["s","h","where is 07700 900123?"],["h","s","ask their IP-SM-GW"]],p:"Notices nothing.",o:"The question ends at the adapter in IMS (IP-SM-GW), which gives its own address instead of an MSC's. It knows whether the phone can be reached over data.",l:"HSS  +447700900123 → IP-SM-GW 2"},
+ {k:"A data packet wakes the phone",m:[["s","n","a text for this number"],["n","=","packet waits at the S-GW"],["n","q","paging: are you there?","S-TMSI|c"],["q","n","I'm here","S-TMSI|c"],["n","q","SIP MESSAGE with the text","|e"]],p:"Your phone notices nothing. The other phone is woken like for any other incoming data.",o:"If the phone can't be reached this way, the adapter can try the road through the MSC instead.",l:"S-GW  data waiting, MME paging areas 4711, 4712"},
+ {k:"A receipt goes back",m:[["q","n","got it (SIP MESSAGE)","|e"],["n","s","delivered"],["s","=","delete the copy"],["s","p","delivery report, if requested","|e"]],p:"The receipts are SIP messages too.",o:"No 2G or 3G equipment is needed for this road. That makes it the way forward when old networks close.",l:"SMSC  delivered after 2 s"}],
+s5:[
+ {k:"The normal 5G connection",m:[["p","r","random access","random no.|c"],["r","p","timing + a few tiles"]],p:"Opens the general radio connection. If it was only half asleep (inactive), it picks up where it left off.",o:"The gNodeB sees a phone that needs a connection.",l:"gNB  random access, beam 5"},
+ {k:"Short ID, existing keys",m:[["p","c","service request","5G-S-TMSI|c"],["c","=","check it with the existing key"]],p:"Uses the short form of its 5G-GUTI. The signature shows that it's genuine.",o:"The AMF recognises the phone. When it signed in, the phone said that it wants texts this way.",l:"AMF  5G-S-TMSI A3F17C2E, integrity OK"},
+ {k:"Hidden in signalling",m:[["p","c","signalling message with text","|e"],["c","x","forward (HTTP/2)"],["x","s","forward this text"],["s","x","accepted"],["x","p","accepted: \"sent\"","|e"]],p:"Needs neither IMS nor a data connection. That suits simple devices such as sensors.",o:"The SMSF is the adapter: a web service on one side, the old text network on the other.",l:"SMSF  uplink SMS from SUPI 001010123456789"},
+ {k:"The answer is an SMSF",m:[["s","h","where is 07700 900123?"],["h","s","ask their SMSF"]],p:"Notices nothing.",o:"The UDM knows which SMSF is responsible for the phone.",l:"UDM  +447700900123 → SMSF 3"},
+ {k:"SMSF asks, AMF pages",m:[["s","n","a text for this customer"],["n","=","SMSF asks the AMF to reach it"],["n","q","paging: are you there?","5G-S-TMSI|c"],["q","n","I'm here","5G-S-TMSI|c"],["n","q","the text, inside signalling","|e"]],p:"Your phone notices nothing. The other one gets a new temporary ID after being paged, so it can't be followed by it.",o:"Pages in the registration area. If the phone is on 4G at the moment, the text can take that road.",l:"AMF  paging area 4711 for SMS"},
+ {k:"A receipt goes back",m:[["q","n","got it","|e"],["n","s","delivered"],["s","=","delete the copy"],["s","p","delivery report, if requested","|e"]],p:"Same receipts as ever.",o:"The text centre has done the same job since 2G. It never notices that this phone is on 5G.",l:"SMSC  delivered after 2 s"}],
+/* ---------------- CALL ---------------- */
+v2:[
+ {k:"A small channel first",m:[["p","r","short access burst","random no.|c"],["r","p","use this signalling channel"]],p:"Asks for a channel. At first it only gets a small one for signalling, not one for voice.",o:"The BSC holds back the voice channel until it's needed.",l:"BSC  channel request, reason: call"},
+ {k:"TMSI, then encryption",m:[["p","c","I'd like to make a call","TMSI|c"],["c","p","challenge, if required"],["c","p","switch encryption on"]],p:"Shows its temporary number and solves another challenge if asked.",o:"Checks whether your plan allows the call before it goes any further.",l:"VLR  TMSI A3F17C2E, outgoing calls allowed"},
+ {k:"The number, in one message",m:[["p","c","call 07700 900123","|e"],["c","p","OK, working on it","|e"],["c","r","reserve a voice slot"]],p:"Sends the whole number at once and moves to the voice channel it's given.",o:"Reserves a time slot that belongs only to this call from now on.",l:"MSC  setup → +447700900123, carrier 62 slot 3"},
+ {k:"Borrow a routing number",m:[["c","v","call for this number"],["v","h","where is it?"],["h","n","temporary number, please"],["n","h","use this one"],["h","v","call this one instead"],["v","n","the call, to the right MSC"]],p:"Hears nothing, or a few clicks. This is the silence after dialling.",o:"The other MSC lends a number for a few seconds, just so the call can be steered to it.",l:"HLR  +447700900123 → routing number +447700900999"},
+ {k:"Page, ring, answer",m:[["n","q","paging: are you there?","TMSI|c"],["q","n","I'm here","TMSI|c"],["q","n","ringing"],["n","p","it's ringing"],["q","n","answered"],["n","p","connected: line is open"]],p:"Plays the ringing tone. When the other side answers, the call timer starts.",o:"Both phones now have a reserved channel, with a fixed line between them. Billing starts.",l:"MSC  answered 19:42:07"},
+ {k:"A line of its own",m:[["p","n","voice, 50 slices a second","|e"],["n","p","voice, 50 slices a second"],["p","c","hang up"],["c","=","free the slot and the line"]],p:"Sends its slice of voice in its time slot, whether or not you're talking. Data usually pauses during the call.",o:"The slot is taken for the whole call. When you hang up, it's free for someone else.",l:"MSC  released, 42 s, 1 billing record"}],
+v4f:[
+ {k:"Ask on 4G, then leave it",m:[["p","c","I want to call: fall back","S-TMSI|c"],["c","r","send it to 2G/3G"],["r","p","go to this 2G/3G cell","|e"],["p","r","access on the 2G/3G cell","random no.|c"]],p:"Leaves 4G. Your network symbol jumps to 3G, H or E. In a 2012 study by the chip maker Qualcomm, this added about half a second to two and a half seconds.",o:"The MME sends the phone away because this network has no voice over LTE for it.",l:"MME  CS fallback for S-TMSI A3F17C2E"},
+ {k:"Known in both networks",m:[["p","v","I'd like to make a call","TMSI|c"],["v","p","switch encryption on"]],p:"Was signed in to the old network as well, through the MME. Otherwise it would have to register first.",o:"The MSC already knows the phone, because the MME registered it there when it signed in.",l:"VLR  TMSI 5D02B811 (via SGs)"},
+ {k:"An ordinary 2G/3G call",m:[["p","v","call 07700 900123","|e"],["v","r","reserve a voice channel"]],p:"From here on, everything is as in 2G or 3G.",o:"Just another call to the MSC.",l:"MSC  setup → +447700900123"},
+ {k:"As in 2G",m:[["v","h","where is this number?"],["h","n","temporary number, please"],["n","v","use this one"],["v","n","the call, to the right MSC"]],p:"Hears silence, for longer than on other routes.",o:"The records are the same for all networks, so 4G phones can be found from here too.",l:"HLR  +447700900123 → routing number"},
+ {k:"The other side may fall back too",m:[["n","q","paging, perhaps on 4G first","S-TMSI|c"],["q","n","fallen back, and ringing"],["n","p","it's ringing"],["q","n","answered"]],p:"Plays the ringing tone. If the other phone is on 4G as well, it falls back at this moment.",o:"In the worst case both phones change networks before it rings.",l:"MSC  answered 19:42:11"},
+ {k:"Slow data, then back to 4G",m:[["p","n","voice on a reserved channel","|e"],["n","p","voice on a reserved channel"],["p","v","hang up"],["r","p","go back to 4G"]],p:"Data is slow (3G) or paused (2G) during the call. Afterwards the phone looks for 4G again.",o:"The method depends on old networks. Where 2G and 3G are switched off, phones without VoLTE can no longer make calls.",l:"MSC  released, 42 s → back to LTE"}],
+v4:[
+ {k:"The normal LTE connection",m:[["p","r","random access","random no.|c"],["p","c","service request","S-TMSI|c"],["c","r","keys + data paths"]],p:"Wakes its connection. The path for call signalling has been there since it signed in.",o:"The phone has two data connections: one for the internet and one just for IMS.",l:"MME  service request, 2 bearers active"},
+ {k:"Signed in to IMS earlier",m:[["p","=","IMS login still valid"],["v","=","knows this phone + its address"]],p:"Did this right after switching on, using the same SIM.",o:"IMS has checked your SIM itself and knows which address you can be reached at.",l:"IMS  sip:+447700900456 registered, 41 min ago"},
+ {k:"An invitation (SIP)",m:[["p","g","INVITE 07700 900123","|e"],["g","v","the same, as a data packet"],["v","p","100 Trying","|e"]],p:"Sends an invitation with the number and a list of the voice formats it knows.",o:"To the tower and the gateways it's just data, though with high priority.",l:"IMS  INVITE from +447700900456 to +447700900123"},
+ {k:"Forward the invitation",m:[["v","h","who serves this number?"],["h","v","this IMS server"],["v","n","INVITE"]],p:"Hears nothing yet, but usually only for a moment.",o:"No routing number is needed inside IMS. If the other side isn't on IMS, a gateway converts the call.",l:"IMS  route → s-cscf2"},
+ {k:"A fast lane, then ringing",m:[["n","q","INVITE wakes the phone","|e"],["v","g","set up a voice path"],["g","p","extra path with guaranteed rate"],["q","p","180 Ringing","|e"],["q","p","200 OK: answered","|e"]],p:"Gets a second path just for voice before it rings, so the call can't fail for lack of room.",o:"IMS tells the policy box, and the gateway sets up a path with a guaranteed data rate.",l:"P-GW  dedicated bearer, class 1 (voice)"},
+ {k:"Voice as data",m:[["p","n","voice packets, 50 a second","|e"],["n","p","voice packets, 50 a second"],["p","v","BYE","|e"],["g","=","remove the voice path"]],p:"Stays on 4G, so data stays fast. The sound is clearer (AMR-WB, or EVS if both ends support it).",o:"The packets go straight from gateway to gateway. IMS only steers the call.",l:"IMS  BYE, 42 s"}],
+v5:[
+ {k:"The normal 5G connection",m:[["p","r","random access","random no.|c"],["p","c","service request","5G-S-TMSI|c"],["c","r","keys + data paths"]],p:"Wakes its connection, which is quicker if it was only half asleep.",o:"The phone has one session for the internet and one for IMS.",l:"AMF  service request, 2 sessions"},
+ {k:"Signed in to IMS earlier",m:[["p","=","IMS login still valid"],["v","=","knows this phone + its address"]],p:"The same IMS login as in 4G.",o:"IMS is the same system as for VoLTE. Only the access has changed.",l:"IMS  sip:+447700900456 registered, 12 min ago"},
+ {k:"An invitation (SIP)",m:[["p","g","INVITE 07700 900123","|e"],["g","v","the same, as a data packet"],["v","p","100 Trying","|e"]],p:"The same invitation as in VoLTE, sent over 5G.",o:"If this network can't carry voice on 5G yet, it moves the phone to 4G at this point (EPS fallback).",l:"IMS  INVITE from +447700900456 to +447700900123"},
+ {k:"Forward the invitation",m:[["v","h","who serves this number?"],["h","v","this IMS server"],["v","n","INVITE"]],p:"Hears nothing yet.",o:"The other phone can be on 5G, 4G or Wi-Fi. To IMS it makes no difference.",l:"IMS  route → s-cscf2"},
+ {k:"A fast lane, then ringing",m:[["n","q","INVITE wakes the phone","|e"],["v","c","voice needs priority"],["c","g","set up a voice flow"],["q","p","180 Ringing","|e"],["q","p","200 OK: answered","|e"]],p:"Gets a separate flow for voice within its connection.",o:"The SMF gives voice its own priority class. The tower then plans tiles for it at regular intervals.",l:"SMF  QoS flow, class 1 (voice)"},
+ {k:"Voice as data",m:[["p","n","voice packets, 50 a second","|e"],["n","p","voice packets, 50 a second"],["p","v","BYE","|e"],["g","=","remove the voice flow"]],p:"Stays on 5G. If the signal gets weak, the call can continue on 4G.",o:"Between 5G and 4G the call is handed over without IMS having to start it again.",l:"IMS  BYE, 42 s"}],
+/* ---------------- WEB ---------------- */
+w2:[
+ {k:"Ask again for every burst",m:[["p","r","short access burst","random no.|c"],["r","p","these slots, for this burst"]],p:"Asks for slots each time it has something to send. After a short pause, it has to ask again.",o:"The BSC hands out time slots that calls don't need at the moment. Calls come first.",l:"BSC  packet channel assigned, slots 5–6"},
+ {k:"Known to the SGSN",m:[["p","c","here I am","P-TMSI|c"],["c","p","challenge, if required"]],p:"Has a separate temporary number for data, next to the one for calls.",o:"The SGSN keeps its own register, independent of the MSC.",l:"SGSN  P-TMSI C07A11F4 → IMSI 001010123456789"},
+ {k:"Set up a session first",m:[["p","c","a session with APN \"internet\"","|e"],["c","g","create a tunnel"],["g","c","IP address"],["c","p","your IP address","|e"]],p:"Often sets this up only when an app needs it, and the user waits.",o:"The GGSN hands out the address and starts a usage counter.",l:"GGSN  10.20.30.40 ↔ IMSI 001010123456789, APN internet"},
+ {k:"Through both nodes",m:[["p","c","request for example.com","|e"],["c","g","through the tunnel"],["g","w","out to the internet"]],p:"The request itself is small, but every round trip takes a good part of a second.",o:"Sees the address the data goes to. With HTTPS it can't see the content.",l:"GGSN  10.20.30.40 → 203.0.113.80:443"},
+ {k:"A few slots",m:[["w","g","the page"],["g","c","through the tunnel"],["c","p","packets, in 1 to 4 slots","|e"]],p:"Loads slowly: the slots are shared with other phones, and today's pages are huge.",o:"The bottleneck is the radio, almost always.",l:"SGSN  downlink 1.4 MB"},
+ {k:"Slots gone at once",m:[["r","p","slots released","|c"],["p","=","stay ready a while, then idle"]],p:"Loses its slots as soon as the data stops. The IP address stays.",o:"The SGSN knows the exact cell while the phone is \"ready\". Later it knows only the area.",l:"SGSN  ready timer expired → area 4711-2"}],
+w3:[
+ {k:"Connection through the RNC",m:[["p","r","connection, please","P-TMSI|c"],["r","p","here's your code"]],p:"Wakes up. Setting up a connection takes a noticeable moment in 3G.",o:"The RNC decides how fast a channel the phone gets.",l:"RNC  connection set up, reason: interactive"},
+ {k:"Known to the SGSN",m:[["p","c","service request","P-TMSI|c"],["c","p","start protection"]],p:"Gives its temporary data number and switches protection on.",o:"Reuses existing keys, or asks for a new login.",l:"SGSN  P-TMSI C07A11F4, security on"},
+ {k:"Set up a session first",m:[["p","c","a session with APN \"internet\"","|e"],["c","g","create a tunnel"],["g","c","IP address"],["c","p","your IP address","|e"]],p:"As in 2G. Smartphones began to keep this session open all the time.",o:"The same GGSN can serve 2G and 3G.",l:"GGSN  10.20.30.40, APN internet"},
+ {k:"Through controller and nodes",m:[["p","r","request for example.com","|e"],["r","c","through the tunnel"],["c","g","next tunnel"],["g","w","out to the internet"]],p:"Round trips are much quicker than in 2G.",o:"Later, a direct tunnel can lead past the SGSN to save a hop.",l:"GGSN  10.20.30.40 → 203.0.113.80:443"},
+ {k:"Shared fast channel",m:[["w","g","the page"],["g","r","through the tunnels"],["r","p","HSDPA: codes, every 2 ms","|e"]],p:"With HSPA, pages with pictures and even videos become usable.",o:"The NodeB decides every 2 ms who gets the codes, depending on who has good reception.",l:"NodeB  HSDPA, 10 codes"},
+ {k:"Down in steps",m:[["r","p","move to a slower state"],["r","p","later: idle"]],p:"Steps down from the fast channel to a slow shared one, and then to sleep. Each step saves battery.",o:"The RNC controls the steps with timers of a few seconds.",l:"RNC  fast → shared → idle"}],
+w4:[
+ {k:"Four short messages",m:[["p","r","1 preamble","random no.|c"],["r","p","2 timing + a few tiles"],["p","r","3 connect me","S-TMSI|c"],["r","p","4 yes, you"]],p:"Is connected again after well under a second.",o:"The eNodeB has forgotten this phone since last time and has to ask the MME about it.",l:"eNB  random access, preamble 41"},
+ {k:"In the same breath",m:[["p","c","service request","S-TMSI|c"],["c","r","keys + tunnel for this phone"],["r","p","protect the radio link"]],p:"Has nothing to prove again as long as its keys are valid.",o:"The MME gives the tower everything it needs. After that, no user data passes the MME.",l:"MME  S-TMSI A3F17C2E, context → eNB 23"},
+ {k:"Already has one",m:[["p","=","IP address since signing in"],["r","g","tunnel is open again"]],p:"Has had its address since it was switched on. Nothing to wait for.",o:"The gateway kept the address and the usage counter while the phone slept.",l:"P-GW  10.20.30.40, bearer active"},
+ {k:"Straight to the gateway",m:[["p","r","request for example.com","|e"],["r","g","through the tunnel"],["g","w","out to the internet"]],p:"One round trip takes a few hundredths of a second.",o:"The tower sends data straight to the gateway. There's no controller in between any more.",l:"P-GW  10.20.30.40 → 203.0.113.80:443"},
+ {k:"Tiles every millisecond",m:[["w","g","the page"],["g","r","through the tunnel"],["r","p","tiles, planned every 1 ms","|e"]],p:"Reports all the time how good its reception is, and gets tiles to match.",o:"The scheduler balances speed and fairness between everyone in the cell.",l:"eNB  60 of 100 blocks, 64QAM, 2 streams"},
+ {k:"Sleep after some seconds",m:[["r","c","no more data: release"],["r","p","connection released"],["p","=","idle, but address kept"]],p:"Goes to sleep and listens only briefly, for example every 1.28 seconds.",o:"The tower forgets the phone. The MME goes on knowing its tracking areas.",l:"eNB  inactivity timer → release"}],
+w5:[
+ {k:"Resume instead of restart",m:[["p","r","resume my connection","resume ID|c"],["r","p","welcome back","|e"]],p:"If it was only \"inactive\", the tower still knows it. After a longer break it starts from the beginning, as in 4G.",o:"The gNodeB kept keys and settings. The core didn't even notice the break.",l:"gNB  resume, context found"},
+ {k:"Often not needed",m:[["r","=","keys still valid"],["p","c","after long sleep: service req.","5G-S-TMSI|c"]],p:"Proves itself with the keys it already has.",o:"The AMF is asked only when the phone was properly asleep.",l:"AMF  (no signalling)"},
+ {k:"Session set up long before",m:[["p","=","IP address from earlier"],["c","g","SMF has set the rules"]],p:"Asked for this session right after signing in.",o:"The SMF can choose a gateway close to the phone if the plan includes that.",l:"SMF  session 1, UPF 4, 10.20.30.40"},
+ {k:"One gateway only",m:[["p","r","request for example.com","|e"],["r","g","through the tunnel"],["g","w","out to the internet"]],p:"Very short round trips if gateway and server are close.",o:"One box between tower and internet: the UPF.",l:"UPF  10.20.30.40 → 203.0.113.80:443"},
+ {k:"Wide channel, aimed beam",m:[["w","g","the page"],["g","r","through the tunnel"],["r","p","many tiles, on your beam","|e"]],p:"Often gets several times more tiles than in 4G, if it's on a wide mid-band channel.",o:"Several phones can use the same tiles on different beams.",l:"gNB  200 of 273 blocks, 256QAM, beam 5"},
+ {k:"Half asleep first",m:[["r","p","go to \"inactive\""],["r","=","keep keys + settings"],["c","=","still sees it as connected"]],p:"Saves battery almost as well as when idle, but is back faster.",o:"The gNodeB remembers the phone, and pages it itself when data arrives.",l:"gNB  → inactive, context kept"}]
+};
+/* Per route: what it needs, its strong and its weak point (last rows of the Compare table) */
+const XTRA={
+ c2:["A SIM and any GSM phone","Simple and robust, still found in lifts, meters and cars","The phone can't recognise a fake tower"],
+ c3:["A USIM and a 3G phone","Both sides are checked","Calls and data are registered separately"],
+ c4:["A USIM and a 4G phone","Online as soon as you're signed in","The IMSI is sent in the clear if the network doesn't know the phone"],
+ c5:["A 5G phone and a standalone 5G network","The permanent number can be hidden","Hiding it depends on the operator's set-up"],
+ s2:["2G or 3G coverage","Works on every phone, even during a call","Readable inside the network, weak encryption on the air"],
+ s4m:["4G, plus an MSC from the old network","No need for IMS on the phone or in the network","Keeps old equipment alive"],
+ s4i:["4G, IMS and a phone set up for it","Independent of 2G and 3G, works over Wi-Fi","Depends on the IMS login"],
+ s5:["Standalone 5G with an SMSF","Works without IMS and without a data connection","Phone and network both have to support it"],
+ v2:["2G or 3G coverage","Predictable: a line of its own","Data is slow or paused during a call"],
+ v4f:["4G, plus 2G or 3G in the same place","Calls work without IMS","Slow to connect, and gone when 2G and 3G are switched off"],
+ v4:["IMS, and a phone the operator supports","Clear sound, quick to connect, data stays fast","Some phones aren't enabled on every network"],
+ v5:["Standalone 5G with voice, and IMS","The phone stays on 5G","Many networks still move calls to 4G"],
+ w2:["2G coverage with GPRS or EDGE","Reaches far, needs little power","Too slow for today's pages"],
+ w3:["3G coverage","First network that was usable for the web","Being switched off in many countries"],
+ w4:["4G coverage","Short waking time, good coverage","Shared cell: slow when it's crowded"],
+ w5:["Standalone 5G coverage","Resumes quickly, wide channels","Fast bands don't reach far"]};
+/* High level: stations [id, icon, label, x, y] and, for each of the six steps, the way the dot travels */
+const HL={
+ connect:{st:[["p","phone","Your phone",110,150],["r","tower","Tower",370,150],["c","control","Operator",630,150],["h","records","Customer records",890,150]],
+  go:[["r","p"],["r","p"],["p","r"],["h","c","r","p"],["c","r","p"],["c","r","p"]],say:["I'm tower 23","operator 001 01","may I speak?","solve this puzzle","keys agreed","welcome!"],
+  tr:[["No bars after a flight",0,"The phone is searching every band it knows, and remembers only the networks at home. That can take a minute or two. Switching flight mode on and off starts the search again."],["\"Emergency calls only\"",1,"There are towers, but none of them will let you in: not your operator and no roaming partner. Emergency calls are allowed on any network the phone can use."],["\"SIM not provisioned\" or \"No service\"",3,"The records don't know this SIM, or have blocked it. This is something your operator has to fix, not a setting on your phone."]]},
+ sms:{st:[["p","phone","Your phone",100,165],["r","tower","Tower",290,165],["c","control","Operator",480,165],["s","post","Text centre",690,165],["h","records","Records",690,48],["q","phone","Friend's phone",900,165]],
+  go:[["p","r"],["p","r","c"],["p","r","c","s"],["s","h","s"],["s","q"],["q","s"]],say:["may I speak?","it's me","Meet at 8?","where are they?","Meet at 8?","got it"],
+  tr:[["It says \"sent\", but nothing arrived",4,"\"Sent\" only means the text centre has it. The other phone may be off or out of coverage. The centre keeps trying, often for a day or two, and then gives up."],["The text arrived hours later",4,"The other phone couldn't be reached. When it signed in again, the records told the text centre, which then delivered the text."],["My message has a different colour",2,"Then it probably wasn't an SMS. iMessage, RCS and WhatsApp send messages as data through servers of their own, without the operator's text centre."],["A code by text: is that safe?",3,"Better than nothing. But whoever gets your number moved to another SIM also gets your texts. An authenticator app or a passkey is safer."]]},
+ call:{st:[["p","phone","Your phone",100,165],["r","tower","Tower",300,165],["c","control","Operator",500,165],["h","records","Records",500,48],["t","tower","Their tower",700,165],["q","phone","Friend's phone",900,165]],
+  go:[["p","r"],["p","r","c"],["p","r","c"],["c","h","c"],["c","t","q"],["p","r","c","t","q"]],say:["may I speak?","it's me","07700 900123","where are they?","ring, ring","hello!"],
+  tr:[["\"4G\" turns into \"3G\" when I call",0,"Your phone or operator doesn't use voice over 4G for this call, so the phone falls back to the old network. Look for a setting called VoLTE or \"4G calling\"."],["Straight to voicemail",3,"The network couldn't find the other phone, or it was switched off. The records then say where to send the call instead, usually to voicemail."],["The call sounds muffled",5,"One of the two sides uses the old, narrow voice format. HD voice only works if both phones and all networks in between support it."]]},
+ web:{st:[["p","phone","Your phone",110,150],["r","tower","Tower",370,150],["g","gateway","Gateway",630,150],["w","globe","Website",890,150]],
+  go:[["p","r"],["p","r"],["g","r","p"],["p","r","g","w"],["w","g","r","p"],["r","p"]],say:["wake up!","it's me","your address","the page, please","here it comes","good night"],
+  tr:[["Full bars, but slow",4,"The bars show how well you hear the tower, not how many people share it. In a full stadium everyone gets only a few tiles."],["The first tap is slow, then it's fast",0,"The radio was asleep. Waking it up takes a moment, and after that the connection stays open for some seconds."],["Bars, but no internet",2,"You're signed in but have no working data connection. Often mobile data or roaming is switched off, your allowance is used up, or the access point (APN) is wrong."]]}
+};
+/* Mini map in the notes: the same positions as the Network map on page 1. id → [short name, x, y] */
+const MC={phone:["Phone",85,235],sim:["SIM",85,355],pstn:["Phones",975,235],inet:["Web",975,355]};
+const ML2=(t,c)=>[["phone","sim"],["phone",t],[t,c],[c,"msc"],[c,"sgsn"],["msc","hlr"],["msc","gmsc"],["msc","smsc"],["gmsc","hlr"],["smsc","hlr"],["sgsn","hlr"],["sgsn","ggsn"],["gmsc","pstn"],["ggsn","inet"]];
+const MO={msc:["MSC",520,235],hlr:["HLR",665,115],gmsc:["GMSC",810,235],smsc:["SMSC",810,115],sgsn:["SGSN",520,355],ggsn:["GGSN",810,355]};
+const MM={
+ g2:{n:{...MC,bts:["BTS",250,235],bsc:["BSC",365,235],...MO},l:ML2("bts","bsc")},
+ g3:{n:{...MC,nodeb:["NodeB",250,235],rnc:["RNC",365,235],...MO},l:ML2("nodeb","rnc")},
+ g4:{n:{...MC,enb:["eNB",305,235],mme:["MME",520,235],hss:["HSS",665,115],sgw:["S-GW",520,355],pgw:["P-GW",810,355],pcrf:["PCRF",665,235],ims:["IMS",810,235],smsc:["SMSC",810,115]},
+  l:[["phone","sim"],["phone","enb"],["enb","mme"],["enb","sgw"],["mme","hss"],["mme","sgw"],["sgw","pgw"],["pgw","pcrf"],["pcrf","ims"],["pgw","ims"],["pgw","inet"],["ims","hss"],["ims","smsc"],["smsc","hss"],["ims","pstn"]]},
+ g5:{n:{...MC,gnb:["gNB",305,235],amf:["AMF",520,235],smf:["SMF",665,235],udm:["UDM",665,115],upf:["UPF",810,355],ims:["IMS",810,235],sms5:["SMSF",810,115]},
+  l:[["phone","sim"],["phone","gnb"],["gnb","amf"],["gnb","upf"],["amf","udm"],["amf","smf"],["smf","udm"],["smf","upf"],["amf","sms5"],["sms5","udm"],["upf","ims"],["upf","inet"],["ims","udm"],["ims","pstn"]]}};
+/* Concepts: [term, meaning, activity it belongs to] */
+const CONCEPTS=[
+ {id:"radio",label:"The radio connection",q:"Which words describe getting and losing a connection?",intro:"Your phone isn't connected all the time. It sleeps most of the day, wakes up when it needs something, and is called when something arrives for it.",terms:[
+  ["Idle","The phone is signed in but has no radio connection. It listens only now and then.","web"],
+  ["Connected","The phone has an open radio connection and can send and receive at once.","web"],
+  ["Inactive","A 5G state in between: the phone sleeps, but the tower keeps its settings ready.","web"],
+  ["Random access","How a phone gets a first word in without having radio time of its own: a short signal on a shared channel.","connect"],
+  ["Preamble","The short signal itself. In LTE there are 64 to choose from in each cell.","connect"],
+  ["Paging","Calling a sleeping phone in all cells where it might be.","call"],
+  ["Sleep cycle (DRX)","The agreed rhythm in which a sleeping phone wakes up to listen for paging. It saves battery.","web"],
+  ["Timing advance","How much earlier a phone has to send so that its signal arrives at the tower on time. It also reveals the rough distance.","connect"]]},
+ {id:"signin",label:"Signing in",q:"Which words describe being known to the network?",intro:"Being signed in means the network knows who you are, roughly where you are and what you're allowed to do.",terms:[
+  ["Attach, registration","Signing in to the network. LTE calls it attach, 5G calls it registration.","connect"],
+  ["Location area, tracking area","A group of cells. While you stay inside, the phone doesn't have to report that it has moved.","connect"],
+  ["Challenge and response","The network sends a random number, the SIM returns an answer that only the right key can produce.","connect"],
+  ["AUTN","The network's proof to the SIM that it really knows the secret key. New in 3G.","connect"],
+  ["Security context","The keys and settings both sides remember, so the phone needn't log in from scratch each time.","connect"],
+  ["Service request","A message from a phone that is signed in and wants to do something.","web"],
+  ["APN","The name of the network you want to be connected to, such as \"internet\" or \"ims\". 5G calls it DNN.","web"],
+  ["Bearer, PDU session","The data connection between phone and gateway. It comes with an address and a quality class.","web"]]},
+ {id:"text",label:"Text messages",q:"Which words describe the way of a text?",intro:"An SMS is always the same small message. Only the way to the text centre changes.",terms:[
+  ["SMSC","The text centre. It accepts every text, stores it and delivers it.","sms"],
+  ["Store and forward","The idea behind SMS: take the message first, deliver it later. Both phones never have to be on at the same time.","sms"],
+  ["SMS over SGs","4G hands the text to an MSC in the old network, through a link called SGs.","sms"],
+  ["SMS over IP","The text travels as an internet-style message through IMS. Also works over Wi-Fi.","sms"],
+  ["IP-SM-GW","The adapter in IMS between internet-style messages and the old text network.","sms"],
+  ["SMSF","The adapter in the 5G core for texts inside signalling.","sms"],
+  ["Delivery report","A small message from the text centre that says whether your text arrived.","sms"],
+  ["iMessage, RCS, WhatsApp","Not SMS. They travel as ordinary data to servers of their own and may only fall back to SMS.","sms"]]},
+ {id:"voice",label:"Phone calls",q:"Which words describe a call?",intro:"The big change is from a reserved line to voice as data.",terms:[
+  ["Circuit switched","A line is reserved for the whole call, whether anyone is speaking or not.","call"],
+  ["Packet switched","Voice is cut into packets that share the network with other data.","call"],
+  ["CS fallback","A 4G phone moves to 2G or 3G to make a call.","call"],
+  ["VoLTE, VoNR","Calls as data over 4G and over 5G.","call"],
+  ["IMS","The system that connects calls and texts as data. Your phone signs in to it separately.","call"],
+  ["SIP","The language of IMS. Its messages have names such as INVITE and BYE.","call"],
+  ["Codec","The method that turns voice into data. AMR-WB (\"HD voice\") and EVS carry more tones than the old ones.","call"],
+  ["Routing number (MSRN)","A phone number that is borrowed for a few seconds to steer a call to the right switch.","call"]]}];
+/* Examples for the text calculator */
+const SAMPLES=[["Plain text","Meet at 8? I'll bring the tickets."],["One emoji","Meet at 8? I'll bring the tickets 🎉"],["Special signs","Tickets are 25 € each [2 left] ~ hurry!"],["Accents","Café à 8 h, ça te va? Señor Müller kommt auch."],["Curly quotes","It’s at 8 – don’t be late"],["Long text","Hi! The train leaves at 7:42 from platform 3, so let's meet at the main entrance at 7:20. I have both tickets with me. If you're running late, please text me and I'll wait on the platform. See you there!"]];
+
+/* ============================================================
+   HELPERS + ANIMATION ENGINE (shared with the other mini projects)
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+function S(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ANIM={paused:false};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+class Flow{
+  constructor(layer,items,{label=true,vbw=1000,onActive=null}={}){
+    this.items=items;this.vbw=vbw;this.last=-2;this.onActive=onActive;
+    let t=0;items.forEach(it=>{let L=0,seg=[];for(let i=1;i<it.pts.length;i++){const d=Math.hypot(it.pts[i][0]-it.pts[i-1][0],it.pts[i][1]-it.pts[i-1][1]);seg.push(d);L+=d;}
+      it.seg=seg;it.len=L;it.dur=Math.max(1600,Math.min(4200,L*4.2));it.start=t;t+=it.dur+450;});
+    this.total=t+1800;
+    this.trails=items.map(it=>S("polyline",{class:"trail",points:it.pts.map(p=>p.join(",")).join(" ")},layer));
+    this.dot=S("circle",{class:"pkt",r:7,cx:-50,cy:-50},layer);
+    if(label){this.pill=S("g",{class:"pill"},layer);this.pr=S("rect",{rx:5,height:20},this.pill);this.pt=S("text",{y:14,x:7},this.pill);}
+  }
+  at(it,f){let d=f*it.len;for(let i=0;i<it.seg.length;i++){if(d<=it.seg[i]||i===it.seg.length-1){const r=it.seg[i]?Math.min(1,d/it.seg[i]):1,a=it.pts[i],b=it.pts[i+1];return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r];}d-=it.seg[i];}return it.pts[0];}
+  start(){
+    if(!this.items.length)return;
+    if(reduced){this.trails.forEach(t=>t.classList.add("act"));this.dot.remove();if(this.pill)this.pill.remove();return;}
+    let last=performance.now(),el=0;
+    const loop=now=>{
+      if(!ANIM.paused)el+=now-last;last=now;
+      const tt=el%this.total;let idx=-1;
+      this.items.forEach((it,i)=>{if(tt>=it.start&&tt<it.start+it.dur)idx=i;});
+      if(idx!==this.last){this.trails.forEach((t,i)=>t.classList.toggle("act",i===idx));this.onActive&&this.onActive(idx);this.last=idx;}
+      if(idx<0){this.dot.setAttribute("cx",-50);if(this.pill)this.pill.setAttribute("transform","translate(-999,-999)");}
+      else{const it=this.items[idx],f=(tt-it.start)/it.dur,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,[x,y]=this.at(it,e);
+        this.dot.setAttribute("cx",x);this.dot.setAttribute("cy",y);
+        if(this.pill){if(this.pt.textContent!==it.label)this.pt.textContent=it.label;const w=it.label.length*6.7+14;this.pr.setAttribute("width",w);
+          const px=Math.max(4,Math.min(this.vbw-w-4,x-w/2)),py=Math.max(2,y-34);this.pill.setAttribute("transform",`translate(${px},${py})`);}}
+      this.raf=requestAnimationFrame(loop);
+    };
+    this.raf=requestAnimationFrame(loop);
+  }
+  stop(){cancelAnimationFrame(this.raf);}
+}
+/* Animated sequence diagram: actors [[id,label,sub]], rows [from,to,label] or [lane,"=",note]. */
+function seqDiagram(A,rows,aria,lane=150,min=.85){
+  const n=A.length,W=Math.max(380,n*lane),LW=(W-20)/n,X=i=>10+LW*(i+.5),xi=id=>X(A.findIndex(a=>a[0]===id));
+  const H=58+rows.length*36+6;
+  const box=document.createElement("div");box.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":aria,style:`min-width:${Math.round(W*min)}px`},box);
+  A.forEach((a,i)=>{S("text",{class:"lane-h",x:X(i),y:18,"text-anchor":"middle"},svg,a[1]);S("text",{class:"lane-s",x:X(i),y:33,"text-anchor":"middle"},svg,a[2]);S("line",{class:"lifeline",x1:X(i),x2:X(i),y1:42,y2:H-2},svg);});
+  const items=[];
+  rows.forEach((r,ri)=>{const y=70+ri*36;
+    if(r[1]==="="){const x=xi(r[0]),w=Math.min(W-12,r[2].length*6.4+18),cx=Math.max(6+w/2,Math.min(W-6-w/2,x));const g=S("g",{class:"snote"},svg);S("rect",{x:cx-w/2,y:y-15,width:w,height:22,rx:5},g);S("text",{x:cx,y:y,"text-anchor":"middle"},g,r[2]);}
+    else{const x1=xi(r[0]),x2=xi(r[1]),dir=x2>x1?1:-1;
+      S("line",{class:"arrow",x1,y1:y,x2:x2-dir*7,y2:y},svg);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},svg);
+      const lw=r[2].length*6.3,cx=Math.max(6+lw/2,Math.min(W-6-lw/2,(x1+x2)/2));
+      S("text",{class:"alabel",x:cx,y:y-7,"text-anchor":"middle"},svg,r[2]);items.push({pts:[[x1,y],[x2,y]],label:r[2]});}
+  });
+  const layer=S("g",{},svg);
+  return {box,flow:new Flow(layer,items,{label:false,vbw:W})};
+}
+/* Cycles a highlight through a list of elements (respects Pause); click jumps. */
+function cycler(els,show,ms=3400){let idx=0,t=null;const go=i=>{idx=i;els.forEach((e,j)=>e.classList.toggle("on",j===i));show(i);};
+  els.forEach((e,i)=>e.addEventListener("click",()=>go(i)));go(0);
+  const tick=()=>{if(!ANIM.paused)go((idx+1)%els.length);t=setTimeout(tick,ms);};if(!reduced)t=setTimeout(tick,ms);
+  return {stop(){clearTimeout(t);}};}
+const head=(host,title,hint)=>{const h=document.createElement("div");h.className="viz-head";h.innerHTML=`<h2>${title}</h2><span class="hint">${hint}</span>`;host.appendChild(h);};
+
+const P=a=>a.map(t=>`<p>${esc(t)}</p>`).join("");
+const btn=(g,label,f)=>{g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label",label);g.addEventListener("click",f);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();f();}});};
+
+/* What a listener near the phone gets from one message: null if it isn't sent by radio to or from a phone, else {id, enc}.
+   Untagged messages: readable until encryption is on (the last "Connect" phase, the third phase elsewhere). */
+function air(R,i,m){
+  if(m[1]==="="||!["p","q"].includes(m[0])&&!["p","q"].includes(m[1]))return null;
+  if(m[3]!=null){const [id,f]=m[3].split("|");return {id,enc:f==="e"};}
+  return {id:"",enc:R.act==="connect"?i>4:i>1};
+}
+const colsOf=R=>ACTS[R.act].cols.filter(k=>R.c[k]);
+/* One phase of one route as lanes with arrows. cols = lanes to draw; mode phone/op/both decides which messages are shown. */
+function lanes(R,i,cols,mode){
+  let ms=CELLS[R.id][i].m,box=R.c;
+  if(mode==="phone"){
+    ms=ms.filter(m=>m[0]==="p"||m[1]==="p").map(m=>m[1]==="="?m:[m[0]==="p"?"p":"N",m[1]==="p"?"p":"N",m[2],air(R,i,m)]);
+    box={p:R.c.p,N:["The network","as your phone sees it"]};cols=["p","N"];
+    if(!ms.length)ms=[["p","=","not involved: nothing sent, nothing heard"]];
+  }else{if(mode==="op")ms=ms.filter(m=>!(m[0]==="p"&&m[1]==="="));ms=ms.map(m=>m[1]==="="?m:[m[0],m[1],m[2],air(R,i,m)]);}
+  const n=cols.length,lw=mode==="phone"?236:n>6?127:n>4?160:200,W=n*lw+16,X=k=>8+lw*(cols.indexOf(k)+.5),bw=Math.min(lw-12,150),RH=42,H=66+ms.length*RH+8;
+  const used=new Set(ms.flatMap(m=>m[1]==="="?[m[0]]:[m[0],m[1]]));
+  const d=document.createElement("div");d.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`${ACTS[R.act].name}, ${R.name}: ${ms.map(m=>m[2]).join("; ")}`,style:`min-width:${Math.round(W*.76)}px;max-width:${Math.round(W*1.18)}px`},d);
+  cols.forEach(k=>{const b=box[k],on=used.has(k),g=S("g",{class:"node lbox "+(b?(on?"on":"off"):"none"),transform:`translate(${X(k)-bw/2},4)`},svg);
+    if(!b){S("text",{class:"s",x:bw/2,y:27,"text-anchor":"middle"},g,"–");return;}
+    S("line",{class:"lifeline",x1:bw/2,x2:bw/2,y1:48,y2:H-8},g);S("rect",{width:bw,height:46,rx:8},g);
+    S("text",{class:"t",x:bw/2,y:20,"text-anchor":"middle"},g,b[0]);S("text",{class:"s",x:bw/2,y:36,"text-anchor":"middle"},g,b[1]);});
+  const items=[];
+  ms.forEach((m,j)=>{const y=82+j*RH;
+    if(m[1]==="="){const w=m[2].length*6.4+18,cx=Math.max(6+w/2,Math.min(W-6-w/2,X(m[0]))),g=S("g",{class:"snote"},svg);S("rect",{x:cx-w/2,y:y-14,width:w,height:22,rx:5},g);S("text",{x:cx,y:y+1,"text-anchor":"middle"},g,m[2]);return;}
+    const x1=X(m[0]),x2=X(m[1]),dir=x2>x1?1:-1,a=m[3],mid=(w)=>Math.max(6+w/2,Math.min(W-6-w/2,(x1+x2)/2));
+    S("line",{class:"arrow"+(a?" radio":""),x1,y1:y,x2:x2-dir*7,y2:y},svg);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},svg);
+    S("text",{class:"alabel",x:mid(m[2].length*6.3),y:y-7,"text-anchor":"middle"},svg,m[2]);
+    if(a){const t=a.enc?"encrypted":a.id?"readable: "+a.id:"readable";S("text",{class:a.enc?"air-e":"air-c",x:mid(t.length*5.6),y:y+13,"text-anchor":"middle"},svg,t);}
+    items.push({pts:[[x1,y],[x2,y]],label:""});});
+  return {box:d,flow:new Flow(S("g",{},svg),items,{label:false,vbw:W})};
+}
+const LEGEND=`<p class="airkey"><span class="air-c">readable</span> anyone nearby with the right receiver can read it. <span class="air-e">encrypted</span> scrambled on the radio link, if the network has switched encryption on.</p>`;
+const SIDES={phone:"Phone",both:"Both",op:"Operator"};
+const sideSwitch=()=>`<div class="groups seg3" role="group" aria-label="Point of view">${Object.entries(SIDES).map(([k,l])=>`<button type="button" class="gbtn${state.side===k?" on":""}" data-side="${k}" aria-pressed="${state.side===k}">${l}</button>`).join("")}</div>`;
+/* Re-renders after a click inside the diagram and gives the focus back to the same button. */
+function again(sel){render();const b=document.querySelector(sel);b&&b.focus({preventScroll:true});}
+function onSide(host){host.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{state.side=b.dataset.side;store.set("mp-side",state.side);again(`[data-side="${state.side}"]`);});}
+
+/* ============================================================
+   VIEW · HIGH LEVEL
+   ============================================================ */
+const ICONS={
+ phone:g=>{S("rect",{x:-10,y:-18,width:20,height:36,rx:4},g);S("line",{x1:-3,y1:13,x2:3,y2:13},g);S("rect",{class:"fillc",x:-5,y:-8,width:10,height:8,rx:1.5},g);},
+ radio:g=>{[8,15,22].forEach(r=>S("path",{d:`M${-r*.8} ${-r*.55+6} A${r} ${r} 0 0 1 ${r*.8} ${-r*.55+6}`},g));S("circle",{class:"fillc",cx:0,cy:10,r:3.6},g);},
+ tower:g=>{S("path",{d:"M0 -10 L-11 18 M0 -10 L11 18 M-5.5 4 H5.5 M-8.5 12 H8.5"},g);S("circle",{class:"fillc",cx:0,cy:-12,r:3.4},g);S("path",{d:"M-8 -19 A10 10 0 0 0 -8 -5 M8 -19 A10 10 0 0 1 8 -5"},g);},
+ records:g=>{S("path",{d:"M-16 -12 V12 M16 -12 V12"},g);S("ellipse",{cx:0,cy:-12,rx:16,ry:6},g);S("path",{d:"M-16 0 A16 6 0 0 0 16 0 M-16 12 A16 6 0 0 0 16 12"},g);},
+ control:g=>{S("circle",{cx:0,cy:0,r:17},g);S("circle",{cx:0,cy:0,r:8},g);S("path",{d:"M0 0 L12 -12"},g);S("circle",{class:"fillc",cx:0,cy:0,r:3},g);},
+ gateway:g=>{S("path",{d:"M-14 17 V-8 A14 10 0 0 1 14 -8 V17"},g);S("path",{d:"M-8 5 H10 M4 -1 L10 5 L4 11"},g);},
+ post:g=>{S("rect",{x:-17,y:-12,width:34,height:24,rx:3},g);S("path",{d:"M-17 -10 L0 4 L17 -10"},g);},
+ globe:g=>{S("circle",{r:17},g);S("path",{d:"M-17 0 H17 M0 -17 C-10 -8 -10 8 0 17 C10 8 10 -8 0 -17"},g);}
+};
+const HighView={
+  label:"High level",short:"The big picture",groups:null,
+  desc:"What your phone does when you switch it on, text, call or browse, in plain language. Pick one of the four and watch its six steps, or click a step to stay on it.",
+  steps(){return AID.map(a=>ACTS[a].name);},
+  render(host){
+    const a=ACTS[AID[state.i]],h=HL[a.id],q=a.plain,at=Object.fromEntries(h.st.map(s=>[s[0],s]));host.style.setProperty("--c",a.c);
+    head(host,esc(q.title),"Six steps, the same on every network");
+    host.insertAdjacentHTML("beforeend",`<p class="hl-summary">${esc(q.line)}</p>`);
+    const box=document.createElement("div");box.className="scroll-x";host.appendChild(box);
+    const svg=S("svg",{viewBox:"0 0 1000 250",role:"img","aria-label":q.title},box);
+    const row=h.st.filter(s=>s[4]>100),up=h.st.find(s=>s[4]<100);
+    S("line",{class:"link",x1:row[0][3],x2:row[row.length-1][3],y1:row[0][4],y2:row[0][4]},svg);
+    if(up)S("line",{class:"link",x1:up[3],x2:up[3],y1:up[4],y2:row[0][4]},svg);
+    const layer=S("g",{},svg),stn={};
+    h.st.forEach(([id,ic,l,x,y])=>{const g=stn[id]=S("g",{class:"station past",transform:`translate(${x},${y})`},svg);S("circle",{class:"st-bg",r:34},g);ICONS[ic](S("g",{class:"ico"},g));
+      S("text",{class:"st-l",x:y<100?46:0,y:y<100?5:58,"text-anchor":y<100?"start":"middle"},g,l);});
+    const say=S("text",{class:"sayit",y:row[0][4]-62,"text-anchor":"middle"},svg);
+    const ol=document.createElement("ol");ol.className="six";ol.innerHTML=q.ph.map((t,i)=>`<li><button type="button" class="tbtn" data-six="${i}"><i>${i+1}</i><span>${esc(t)}</span></button></li>`).join("");host.appendChild(ol);
+    const btns=[...ol.querySelectorAll("button")];
+    const show=i=>{
+      if(this.flow)this.flow.stop();layer.textContent="";
+      const p=h.go[i].map(id=>[at[id][3],at[id][4]]),cx=(Math.min(...p.map(v=>v[0]))+Math.max(...p.map(v=>v[0])))/2;
+      this.flow=new Flow(layer,[{pts:p,label:""}],{label:false,vbw:1000});this.flow.start();
+      for(const id in stn)stn[id].setAttribute("class","station "+(h.go[i].includes(id)?"cur":"future"));
+      say.setAttribute("x",up&&h.go[i].includes("h")&&Math.abs(cx-up[3])<120?up[3]-120:cx);say.textContent="“"+h.say[i]+"”";
+      btns.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));};
+    const pinned=state.tr!=null?h.tr[state.tr][1]:state.pin;
+    if(pinned!=null){show(pinned);btns.forEach((b,j)=>{b.classList.toggle("on",j===pinned);b.onclick=()=>{state.tr=null;state.pin=state.pin===j?null:j;again(`[data-six="${j}"]`);};});this.cy=null;}
+    else{this.cy=cycler(btns,show,4200);btns.forEach((b,j)=>b.addEventListener("click",()=>{state.pin=j;again(`[data-six="${j}"]`);}));}
+    host.insertAdjacentHTML("beforeend",`<h3 class="sub">You may have seen this</h3><p class="subtext">Everyday puzzles, and the step where they happen.</p><div class="trouble">${h.tr.map((t,i)=>`<button type="button" class="tbtn${state.tr===i?" on":""}" data-tr="${i}" aria-pressed="${state.tr===i}">${esc(t[0])}</button>`).join("")}</div>`);
+    host.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const i=+b.dataset.tr;state.tr=state.tr===i?null:i;state.pin=null;again(`[data-tr="${i}"]`);});
+    if(state.tr!=null){const t=h.tr[state.tr];host.insertAdjacentHTML("beforeend",`<div class="tres"><b>Step ${t[1]+1}: ${esc(a.phases[t[1]].name.toLowerCase())}.</b> ${esc(t[2])}</div>`);}
+  },
+  notes(n){const a=ACTS[AID[state.i]],q=a.plain;n.style.setProperty("--c",a.c);
+    return `<p class="kicker">${esc(a.name)} · High level</p><h2>${esc(q.title)}</h2><p class="sum">${esc(q.line)}</p>${P(q.text)}
+      <div class="say"><h3>Everyday comparison</h3><p>${esc(q.analogy)}</p></div><h3>Remember</h3><p>${esc(q.remember)}</p>
+      <h3>New to towers and SIMs?</h3><p>The page <a href="../mobile-networks/">Mobile Networks</a> explains what the network is made of.</p>`;},
+  stop(){this.flow&&this.flow.stop();this.flow=null;this.cy&&this.cy.stop();}
+};
+
+/* ============================================================
+   VIEW · STEP BY STEP (one route, seen by the phone, the operator or both)
+   ============================================================ */
+function miniMap(R,i){
+  const M=MM[R.gen],n={...M.n},l=[...M.l];
+  if(R.gen==="g4"&&Object.values(R.c).some(c=>c[2].includes("msc"))){n.msc=["MSC",520,115];l.push(["mme","msc"]);if(R.act==="sms")l.push(["msc","smsc",[[520,62],[810,62]]]);else l.push(["enb","msc"],["msc","hss"],["msc","pstn",[[520,62],[975,62]]]);}
+  const on=new Set();CELLS[R.id][i].m.forEach(m=>[m[0],m[1]].forEach(k=>{if(k==="=")return;if(k==="n"||k==="q")on.add("pstn");else R.c[k][2].forEach(b=>{if(b!=="sim"||R.act==="connect"&&i===3)on.add(b);});}));
+  const box=document.createElement("div"),svg=S("svg",{viewBox:"15 40 1030 365",class:"mini",role:"img","aria-label":`Equipment in use on the ${GN[R.gen]} map: ${[...on].map(k=>n[k][0]).join(", ")}`},box);
+  l.forEach(([a,b,w])=>S("polyline",{class:"link"+(on.has(a)&&on.has(b)?" hot":""),points:[[n[a][1],n[a][2]],...(w||[]),[n[b][1],n[b][2]]].map(p=>p.join(",")).join(" ")},svg));
+  for(const id in n){const [t,x,y]=n[id],g=S("g",{class:"node"+(on.has(id)?" on":""),transform:`translate(${x-60},${y-30})`},svg);S("rect",{width:120,height:60,rx:9},g);S("text",{class:"t",x:60,y:40,"text-anchor":"middle"},g,t);}
+  return box.innerHTML;
+}
+const GN={g2:"2G",g3:"3G",g4:"4G",g5:"5G"};
+function phoneMock(R,i){
+  const [a,b]=ACTS[R.act].phases[i].scr,net=Array.isArray(R.net)?R.net[i]:R.net,off=R.act==="connect"&&i<5;
+  return `<div class="mock" aria-label="The phone's screen"><div class="bar"><span>19:42</span><span class="sig${off?" none":""}"><i></i><i></i><i></i><i></i>${off?"":`<b>${esc(net)}</b>`}</span></div><div class="scr"><strong>${esc(a)}</strong><span>${esc(b)}</span></div></div>`;
+}
+const FollowView={
+  label:"Step by step",short:"Phone or operator view",groups:"act",keep:true,
+  desc:"Follow one way through the network, step by step. Switch between what your phone sees and what the operator sees at the same moment.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,R=ROUTES[state.r[act]],c=CELLS[R.id][i],s=state.side;host.style.setProperty("--c",R.color);
+    head(host,esc(c.k),`${esc(A.name)} · ${esc(R.name)}${R.full===R.name?"":" · "+esc(R.full)}`);
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Network"><span>Network:</span>${ROF(act).map(r=>`<button type="button" class="pbtn${r===R.id?" on":""}" data-r="${r}" aria-pressed="${r===R.id}">${esc(ROUTES[r].name)}</button>`).join("")}</div>${sideSwitch()}</div>`);
+    host.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{state.r[act]=b.dataset.r;store.set("mp-r-"+act,b.dataset.r);again(`[data-r="${b.dataset.r}"]`);});onSide(host);
+    const d=lanes(R,i,colsOf(R),s);host.appendChild(d.box);d.flow.start();this.flow=d.flow;
+    host.insertAdjacentHTML("beforeend",LEGEND+`<div class="two">${s==="op"?"":`<section class="pov"><h3>Your phone</h3><div class="ph-in">${phoneMock(R,i)}<p>${esc(c.p)}</p></div></section>`}${s==="phone"?"":`<section class="pov"><h3>The operator</h3><p>${esc(c.o)}</p><ol class="oplog" aria-label="Operator's log">${CELLS[R.id].slice(0,i+1).map((x,j)=>`<li${j===i?' class="now"':""}><i>${j+1}</i>${esc(x.l)}</li>`).join("")}</ol></section>`}</div>`);
+  },
+  notes(n){const act=state.g.act,A=ACTS[act],p=A.phases[state.i],R=ROUTES[state.r[act]];n.style.setProperty("--c",R.color);
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of 6</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p>
+      <h3>In use now, on the ${GN[R.gen]} map</h3><div class="minibox">${miniMap(R,state.i)}</div><p class="small">What are these boxes? See the <a href="../mobile-networks/#map">Network map</a>.${R.gen==="g4"&&R.c&&Object.values(R.c).some(c=>c[2].includes("msc"))?" The MSC belongs to the operator's 2G/3G network.":""}</p>
+      <div class="say"><h3>Across the generations</h3><p>${esc(p.d)}</p></div>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · SIDE BY SIDE (2 to 4 routes stacked, the same roles in the same column)
+   ============================================================ */
+const SideView={
+  label:"Side by side",short:"2 to 4 networks, stacked",groups:"act",keep:true,
+  desc:"The same step on two to four networks. Boxes with the same job stand under each other; a dash means this network has no such box here.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,p=A.phases[i],ids=ROF(act),sel=ids.filter(r=>state.pick[act].includes(r)),s=state.side;
+    head(host,`${esc(A.name)}: ${esc(p.name.toLowerCase())}`,esc(p.q));
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Networks to compare"><span>Compare:</span>${ids.map(r=>`<button type="button" class="pbtn${sel.includes(r)?" on":""}" data-pick="${r}" aria-pressed="${sel.includes(r)}">${esc(ROUTES[r].name)}</button>`).join("")}<small>choose 2 to 4</small></div>${sideSwitch()}</div>`);
+    host.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const r=b.dataset.pick,has=sel.includes(r);if(has&&sel.length<=2)return;state.pick[act]=has?sel.filter(x=>x!==r):[...sel,r];store.set("mp-pick-"+act,state.pick[act].join(","));again(`[data-pick="${r}"]`);});onSide(host);
+    const cols=A.cols.filter(k=>sel.some(r=>ROUTES[r].c[k])),stack=document.createElement("div");stack.className=s==="phone"?"pgrid":"stack";host.appendChild(stack);
+    this.flows=sel.map(r=>{const R=ROUTES[r],c=CELLS[r][i],card=document.createElement("div");card.className="pcard";card.style.setProperty("--c",R.color);
+      card.innerHTML=`<div class="pc-head"><b>${esc(R.name)}</b><span>${esc(R.full)}</span><em>${esc(c.k)}</em></div>`;
+      const d=lanes(R,i,cols,s);card.appendChild(d.box);d.flow.start();
+      card.insertAdjacentHTML("beforeend",`<div class="two">${s==="op"?"":`<p class="pc-text"><b>Your phone.</b> ${esc(c.p)}</p>`}${s==="phone"?"":`<p class="pc-text"><b>The operator.</b> ${esc(c.o)}</p>`}</div>`);
+      stack.appendChild(card);return d.flow;});
+    host.insertAdjacentHTML("beforeend",LEGEND);
+  },
+  notes(n){const A=ACTS[state.g.act],p=A.phases[state.i];n.style.setProperty("--c",A.c);
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of 6</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p><div class="say"><h3>What's different?</h3><p>${esc(p.d)}</p></div>
+      ${state.side==="phone"?"":`<h3>The columns</h3><ul>${A.cols.filter(k=>state.pick[state.g.act].some(r=>ROUTES[r].c[k])).map(k=>`<li><b>${esc(COLS[k])}:</b> ${esc([...new Set(ROF(state.g.act).filter(r=>state.pick[state.g.act].includes(r)&&ROUTES[r].c[k]).map(r=>ROUTES[r].c[k][0]))].join(" · "))}</li>`).join("")}</ul>`}`;},
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
+};
+
+/* ============================================================
+   VIEW · ON THE AIR (what a listener near your phone could read)
+   ============================================================ */
+const IDSAY={"IMSI or TMSI":["Your identity","The temporary TMSI if the phone has one. Otherwise the permanent IMSI, and then you can be recognised everywhere."],"TMSI or IMSI":["Your identity","The temporary TMSI if the phone has one. Otherwise the permanent IMSI."],"TMSI":["Temporary number","Means nothing to a stranger, but can be recognised again until it changes."],"P-TMSI":["Temporary number for data","Works like the TMSI, but for data."],
+ "GUTI or IMSI":["Your identity","The temporary GUTI if the phone has one. Otherwise the permanent IMSI."],"S-TMSI":["Temporary number","The short form of the GUTI. Can be recognised again until it changes."],"SUCI or 5G-GUTI":["Your identity, protected","A temporary number, or the permanent one in encrypted form (if the operator has set that up)."],"5G-S-TMSI":["Temporary number","The short form of the 5G-GUTI. Replaced often, for example after every paging."],"resume ID":["Number of a paused connection","Only the last towers know who is behind it."],"random no.":["A random number","Says nothing about you. It only tells phones apart for a moment."]};
+const AirView={
+  label:"On the air",short:"What a listener can read",groups:"act",
+  desc:"Everything your phone sends and receives by radio, and what someone with a receiver nearby gets from it.",
+  steps(){return ROF(state.g.act).map(r=>ROUTES[r].name);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],R=ROUTES[ROF(act)[state.i]];host.style.setProperty("--c",R.color);
+    const rows=[];CELLS[R.id].forEach((c,i)=>c.m.forEach(m=>{if(m[0]!=="p"&&m[1]!=="p")return;const a=air(R,i,m);if(a)rows.push({i,m,a});}));
+    const open=rows.filter(r=>!r.a.enc).length;this.ids=[...new Set(rows.filter(r=>!r.a.enc&&r.a.id).map(r=>r.a.id))];
+    head(host,`${esc(A.name)} on ${esc(R.name)}`,`${rows.length} messages by radio, ${open} readable`);
+    let last=-1;const n=t=>[...t].map((ch,k)=>ch===" "?" ":"0123456789abcdef"[(ch.codePointAt(0)*7+k*5)%16]).join("");
+    host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable airt"><thead><tr><th>Step</th><th>Direction</th><th>What is said</th><th>What a listener gets</th></tr></thead><tbody>${rows.map(({i,m,a})=>{const f=i!==last;last=i;return `<tr class="${a.enc?"enc":"clr"}"><th scope="row">${f?esc(A.phases[i].short):""}</th><td>${m[0]==="p"?"phone →":"← network"}</td><td>${esc(m[2])}</td><td>${a.enc?`<code>${esc(n(m[2]))}</code>`:`<b>${a.id?esc(a.id):"readable"}</b>${a.id?" · ":": "}${a.id?"readable":esc(m[2])}`}</td></tr>`;}).join("")}</tbody></table></div>`+LEGEND);
+  },
+  notes(n){const R=ROUTES[ROF(state.g.act)[state.i]];n.style.setProperty("--c",R.color);
+    return `<p class="kicker">On the air · ${esc(R.name)}</p><h2>What does a stranger learn?</h2><p class="sum">Never the content if encryption is on. But some signalling has to be readable, or nothing could start.</p>
+      <h3>Readable here</h3><ul>${this.ids.map(id=>`<li><b>${esc(id.replace("random no.","Random number"))}.</b> ${esc(IDSAY[id][1])}</li>`).join("")}</ul>
+      <div class="say"><h3>${GN[R.gen]} in particular</h3><p>${esc({g2:"The network decides whether to encrypt at all, and the phone can't check who is asking. That makes fake towers possible.",g3:"The SIM checks the network, and signalling can't be changed unnoticed. The IMSI can still be asked for in the clear.",g4:"Strong encryption for data. The IMSI is still sent in the clear if the network asks for it before the login.",g5:"The permanent number no longer has to appear on the air. The encrypted form is different every time."}[R.gen])}</p></div>
+      <p>What the scrambled text looks like here is only an illustration. The page <a href="../mobile-networks/#ids">Mobile Networks</a> explains all these numbers.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · TEXT CALCULATOR (really calculated: GSM 7-bit alphabet, UCS-2, splitting into parts)
+   ============================================================ */
+const GSM7=new Set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑܧ¿abcdefghijklmnopqrstuvwxyzäöñüà"),GSMX=new Set("^{}\\[~]|€");
+function smsCount(text){
+  const ch=[...text],bad=ch.filter(c=>!GSM7.has(c)&&!GSMX.has(c)),uni=bad.length>0,one=uni?70:160,many=uni?67:153,u=ch.map(c=>uni?c.length:GSMX.has(c)?2:1),total=u.reduce((a,b)=>a+b,0);
+  const parts=[];let cur={t:"",n:0};const lim=total<=one?one:many;
+  ch.forEach((c,i)=>{if(cur.n+u[i]>lim){parts.push(cur);cur={t:"",n:0};}cur.t+=c;cur.n+=u[i];});if(ch.length)parts.push(cur);
+  return {ch,bad:[...new Set(bad)],uni,total,lim,parts,bytes:uni?total*2:Math.ceil(total*7/8)};
+}
+const TextView={
+  label:"Text calculator",short:"Why one emoji can cost double",groups:null,
+  desc:"Type a message and see how it's packed into 140-byte texts. This works the same way on every network from 2G to 5G.",
+  steps(){return SAMPLES.map(s=>s[0]);},
+  render(host){
+    head(host,"How many texts is this?","Calculated live, nothing is sent");
+    host.insertAdjacentHTML("beforeend",`<label class="tlabel" for="smst">Your message</label><textarea id="smst" rows="4" spellcheck="false"></textarea><div id="smso" aria-live="polite"></div>`);
+    const ta=host.querySelector("textarea"),out=host.querySelector("#smso");ta.value=SAMPLES[state.i][1];
+    const show=()=>{const r=smsCount(ta.value);
+      out.innerHTML=`<div class="wgrid"><div class="wcell new"><small>Texts to pay for</small><b>${r.parts.length}</b></div><div class="wcell"><small>Alphabet</small><b>${r.uni?"Unicode":"GSM, 7 bits"}</b></div><div class="wcell"><small>Length used</small><b>${r.total}</b></div><div class="wcell"><small>Room per text</small><b>${r.lim}</b></div></div>
+       ${r.uni?`<div class="tres"><b>Not in the GSM alphabet: ${r.bad.slice(0,8).map(esc).join(" ")}</b> One such character switches the whole message to Unicode with 16 bits per character. Only 70 fit into a text instead of 160.</div>`:""}
+       ${r.parts.map((p,i)=>`<div class="part"><div class="part-h"><b>Text ${i+1}</b><span>${p.n} of ${r.lim}</span></div><div class="meter"><i style="width:${(p.n/r.lim*100).toFixed(1)}%"></i></div><p>${r.parts.length>1?`<span class="hd" title="6 bytes: which message, how many parts, which part">${i+1}/${r.parts.length}</span>`:""}${[...p.t].map(c=>{const w=r.uni?c.length:GSMX.has(c)?2:1,k=!GSM7.has(c)&&!GSMX.has(c)?"x":w>1?"d":"";return c==="\n"?"↵<br>":k?`<mark class="${k}">${esc(c)}</mark>`:esc(c);}).join("")}</p></div>`).join("")}
+       <p class="airkey"><mark class="d">counts double</mark> <mark class="x">forces Unicode</mark> <span class="hd">1/2</span> note for joining the parts, 6 bytes</p>`;};
+    ta.oninput=show;show();
+  },
+  notes(n){n.style.setProperty("--c",ACTS.sms.c);
+    return `<p class="kicker">Send a text</p><h2>140 bytes, whatever you write</h2><p class="sum">A text message has a fixed size. What fits in depends on the alphabet.</p>
+      <h3>GSM alphabet</h3><p>7 bits per character: 160 fit. The signs € [ ] { } ~ ^ | \\ take two places each.</p><h3>Unicode</h3><p>16 bits per character: 70 fit. One emoji, a curly quote or a letter such as ç is enough to switch. Most emoji take two places, some many more.</p>
+      <h3>Long messages</h3><p>They're split into several texts. Each part needs 6 bytes to say where it belongs, so only 153 or 67 characters fit into it. Your phone joins them again.</p>
+      <div class="say"><h3>Good to know</h3><p>Many phones quietly replace curly quotes or show a counter such as "12/2". That's this calculation.</p></div><p>What a text costs depends on your plan. Some phones can also use special language tables, which are left out here.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · CONCEPTS
+   ============================================================ */
+const ConceptView={
+  label:"Concepts",short:"The words, explained",groups:null,
+  desc:`${CONCEPTS.reduce((a,c)=>a+c.terms.length,0)} terms you'll keep meeting, one or two plain sentences each. The colour shows which activity they belong to most.`,
+  steps(){return CONCEPTS.map(c=>c.label);},
+  render(host){const c=CONCEPTS[state.i];head(host,esc(c.label),esc(c.q));
+    host.insertAdjacentHTML("beforeend",`<div class="terms">${c.terms.map(([t,m,s])=>`<div class="term" style="--c:${ACTS[s].c}"><b>${esc(t)}</b><p>${esc(m)}</p><small>${esc(ACTS[s].name)}</small></div>`).join("")}</div>`);},
+  notes(n){const c=CONCEPTS[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Concepts · ${state.i+1} of ${CONCEPTS.length}</p><h2>${esc(c.label)}</h2><p class="sum">${esc(c.q)}</p><p>${esc(c.intro)}</p>
+      <div class="say"><h3>All in one breath</h3><p>Your phone wakes up, asks for radio time, is recognised by its temporary number, does what you wanted and goes back to sleep.</p></div><p>Looking for IMSI, IMEI or MSC? They're explained in <a href="../mobile-networks/#concepts">Mobile Networks</a>.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · COMPARE
+   ============================================================ */
+const VERDICT={connect:"Each generation closed a gap: 3G checks the network too, LTE goes online in one step, 5G hides your permanent number.",sms:"The text itself hasn't changed since 2G. Only the way to the text centre is new each time.",call:"From a reserved line to voice as data. CS fallback was the bridge, and it disappears together with 2G and 3G.",web:"Fewer stops on the way, shorter waking times and more tiles per second."};
+const CompareView={
+  label:"Compare",short:"All ways in one table",groups:"act",
+  desc:"One activity, every way through the network, all six steps at a glance.",
+  steps(){return null;},
+  render(host){const A=ACTS[state.g.act],ids=ROF(A.id);head(host,`${esc(A.name)}: all ways at a glance`,"Columns are networks, rows are the six steps");
+    const row=(h,f)=>`<tr><th scope="row">${esc(h)}</th>${ids.map(r=>`<td>${esc(f(r))}</td>`).join("")}</tr>`;
+    host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable" style="min-width:820px"><thead><tr><th></th>${ids.map(r=>`<th scope="col" style="--c:${ROUTES[r].color}">${esc(ROUTES[r].name)}<small>${esc(ROUTES[r].full)}</small></th>`).join("")}</tr></thead><tbody>${A.phases.map((p,i)=>row(`${i+1} ${p.short}`,r=>CELLS[r][i].k)).join("")}${["Needs","Strong point","Weak point"].map((h,k)=>row(h,r=>XTRA[r][k])).join("")}</tbody></table></div><div class="verdict"><b>In short.</b> ${esc(VERDICT[A.id])}</div>`);},
+  notes(n){const A=ACTS[state.g.act];n.style.setProperty("--c",A.c);
+    return `<p class="kicker">Compare · ${esc(A.name)}</p><h2>What changes, step by step?</h2><p class="sum">${esc(VERDICT[A.id])}</p><ul>${A.phases.map(p=>`<li><b>${esc(p.name)}:</b> ${esc(p.d)}</li>`).join("")}</ul>`;},
+  stop(){}
+};
+
+/* ============================================================
+   DEPTH 3 · DEEP INTERNALS
+   kind "seq" (actors + rows) or "table". part = the activity the topic belongs to (sets the colour).
+   ============================================================ */
+const DG={da:{name:"Getting access",short:"radio, sign-in"},dv:{name:"Texts and calls",short:"formats, SIP, SS7"},dd:{name:"Data and sleep",short:"states, roaming"}};
+const DEEPT={
+da:[
+ {title:"Random access",part:"connect",sum:"Four messages that get a phone from silence to a connection.",kind:"seq",actors:[["p","Phone","no radio time yet"],["r","eNodeB","tower"]],
+  rows:[["p","=","choose 1 of 64 preambles at random"],["p","r","1 preamble"],["r","p","2 response: timing, grant, temporary C-RNTI"],["p","r","3 RRC connection request: S-TMSI or random value"],["r","p","4 contention resolution: repeats what it heard"],["p","=","mine? connected. Not mine? wait, retry"]],
+  facts:["64 preambles per cell","40-bit random value","2-step version: Release 16"],text:["Two phones can choose the same preamble at the same moment. Both then hear the same response and both send message 3. The tower normally understands only one and repeats its content in message 4. The other phone notices that it isn't meant and starts again.","The answer in message 2 also corrects the timing. A phone that is far away has to start sending earlier so that its tiles arrive in step with everyone else's.","For handovers, the tower can hand out reserved preambles, so there is no clash."],say:"Random access is a polite way of shouting: pick a random sound, listen for an answer, and check that it was meant for you."},
+ {title:"Choosing a network",part:"connect",sum:"The order in which a phone tries networks when nobody chooses by hand.",kind:"table",cols:["Order","Network","Where the phone knows it from"],
+  rows:[["1","The last network it was signed in to, or an equal one","Stored on the SIM"],["2","The home network","First digits of the IMSI (MCC + MNC)"],["3","Networks on the user's list","SIM, editable in some phones"],["4","Networks on the operator's list","SIM, updated by the operator over the air"],["5","Other networks with a good signal","In random order"],["6","All others","Sorted by signal strength"]],
+  facts:["TS 23.122","MCC = country","MNC = operator"],text:["While abroad, the phone looks again from time to time for a better network from its lists. That's why it can change operator in the middle of a trip even though nothing was wrong.","Networks that turned the phone away are remembered and skipped, so it doesn't ask again and again.","Operators use list 4 to steer their customers to the partners with the best prices."],say:"The phone follows a ranking on the SIM; signal strength only decides at the very end."},
+ {title:"LTE attach in full",part:"connect",sum:"Signing in to 4G, with the names used in the specifications.",kind:"seq",actors:[["p","Phone","UE"],["r","eNodeB","tower"],["m","MME","control"],["h","HSS","records"],["g","S-GW + P-GW","gateways"]],
+  rows:[["p","r","RRC Setup Complete + Attach Request"],["r","m","Initial UE Message"],["m","h","Authentication Information Request"],["h","m","RAND, AUTN, XRES, K_ASME"],["m","p","Authentication Request"],["p","m","Authentication Response"],["m","p","NAS Security Mode Command"],["p","m","NAS Security Mode Complete"],["m","h","Update Location Request"],["m","g","Create Session Request"],["g","m","IP address, tunnel ends"],["m","r","Initial Context Setup + Attach Accept"],["r","p","RRC security, reconfiguration"],["p","m","Attach Complete"]],
+  facts:["TS 23.401, 5.3.2.1","NAS = phone ↔ MME","RRC = phone ↔ tower"],text:["To save a round trip, the phone puts the attach request into the last message of the radio set-up.","Many steps are optional. If the MME still has a valid record of the phone, it can skip the login and the visit to the HSS.","The Attach Accept brings the GUTI, the list of tracking areas and the first data connection."],say:"LTE signs you in, sets up security and gives you an address in a single procedure."},
+ {title:"5G registration in full",part:"connect",sum:"The 5G version: hidden identity, a check by the home network, and data separately.",kind:"seq",actors:[["p","Phone","UE"],["a","AMF","visited or home"],["u","AUSF","login service"],["d","UDM","records"],["s","SMF + UPF","data"]],
+  rows:[["p","a","Registration Request: SUCI or 5G-GUTI"],["a","u","authenticate this SUCI"],["u","d","get login data"],["d","=","SUCI → SUPI"],["d","u","challenge + expected answer"],["u","a","challenge + hashed answer"],["a","p","Authentication Request"],["p","a","Authentication Response (RES*)"],["a","u","RES*"],["u","a","confirmed: SUPI + key"],["a","p","NAS Security Mode Command"],["p","a","Complete + full request, encrypted"],["a","p","Registration Accept: new 5G-GUTI"],["p","s","PDU Session Establishment, via the AMF"]],
+  facts:["TS 23.502, 4.2.2.2","TS 33.501, 6.1.3","SUPI released after the check"],text:["A visited network can check only a hash of the answer itself. The final word comes from the AUSF in the home network, and only then does the visited network learn the permanent number.","Before security is on, the first request contains only a few readable fields. The complete request follows encrypted.","The data connection is a procedure of its own. A device that only sends texts can do without it."],say:"In 5G your home network decides whether you're really there, not the network you're visiting."},
+ {title:"Finding a sleeping phone",part:"call",sum:"Paging is a trade-off between battery, radio time and speed.",kind:"table",cols:["","2G / 3G calls","LTE","5G"],
+  rows:[["Area searched","Location area","Up to a list of tracking areas","Registration area, or a smaller radio area when inactive"],["Who starts it","MSC (or SGSN for data)","MME","AMF, or the gNodeB itself when inactive"],["Name used","TMSI","S-TMSI","5G-S-TMSI, or I-RNTI when inactive"],["Listening rhythm","Set by the cell","Every 0.32 to 2.56 s","Set by the network, similar"]],
+  facts:["1.28 s is a typical example","TS 36.331: 32–256 frames"],text:["The larger the area, the less often a moving phone has to report. But every incoming call then has to be announced in more cells.","The longer the phone sleeps, the longer the battery lasts. But incoming calls take longer to reach it.","Networks often search in the last known cell first and only then in the whole area."],say:"The network never knows exactly where a sleeping phone is. It knows only where it has to shout."}],
+dv:[
+ {title:"Inside a text message",part:"sms",sum:"Three wrappers around 140 bytes.",kind:"table",cols:["Layer","What it says","How far it travels"],
+  rows:[["CP (connection)","\"Here's a message, please confirm\"","Phone ↔ MSC, MME or AMF side"],["RP (relay)","Address of the text centre, receipt number","Phone ↔ text network"],["TP: header","Recipient or sender, time stamp, encoding, validity period","Phone ↔ SMSC"],["TP: user data","The text: 140 bytes at most","Phone ↔ SMSC ↔ phone"],["Header inside the text","\"Part 2 of 3, message 57\": 6 bytes, only in long texts","From phone to phone"]],
+  facts:["SMS-SUBMIT = to the SMSC","SMS-DELIVER = from the SMSC","TS 23.040, 24.011"],text:["The 140 bytes fit exactly 160 characters of 7 bits each. That's where the famous limit comes from.","Long texts are cut into parts by the sending phone and joined again by the receiving one. The network treats every part as a separate text.","The sender's number is set by the network for ordinary phones. Companies that send in bulk can often choose a name instead, which is why fake senders are possible."],say:"The TP layer has survived every generation. The rest is packaging for the road."},
+ {title:"A text over IMS",part:"sms",sum:"The same 140 bytes inside a SIP message, with both receipts.",kind:"seq",actors:[["p","Phone","IMS client"],["s","P-CSCF + S-CSCF","IMS servers"],["g","IP-SM-GW","adapter"],["c","SMSC","text centre"]],
+  rows:[["p","s","MESSAGE (application/vnd.3gpp.sms)"],["s","g","MESSAGE"],["g","p","202 Accepted: \"I have it\""],["g","c","forward the text"],["c","g","accepted"],["g","p","MESSAGE with the submit report"],["p","g","200 OK"]],
+  facts:["TS 24.341","SIP MESSAGE","RP and TP layers unchanged"],text:["There are two receipts. The first only says that the adapter has the SIP message. The second says that the text centre has accepted the text; only then should the phone show \"sent\".","The text isn't rewritten as readable SIP text. It travels in the same binary format as in 2G.","The connection between phone and IMS is protected, so this also works safely over other people's Wi-Fi."],say:"IMS gives the old text message a new envelope, but the letter inside stays the same."},
+ {title:"Texts and SS7",part:"sms",sum:"Why a text message is a weak place for secret codes.",kind:"seq",actors:[["b","Bank","sends a code"],["s","SMSC","text centre"],["h","HLR / HSS","records"],["m","Network A","where you are"],["x","Network B","pretends"]],
+  rows:[["x","h","\"this customer is with me now\""],["h","=","believes it: no proof from the SIM"],["b","s","code 123 456"],["s","h","where is the customer?"],["h","s","in network B"],["s","x","code 123 456"],["m","=","your phone never rings"]],
+  facts:["SS7: built in the 1970s and 80s","Operators filter such requests","SIM swap: same result, simpler"],text:["The signalling network between operators was made for a small circle of trusted companies. It doesn't check by itself whether a request is honest.","Many operators now filter suspicious requests, for example when a customer seems to be in two countries within minutes.","In practice it's usually simpler to trick the operator's staff into moving your number to a new SIM. For the text centre the result is the same."],say:"SMS proves that someone controls your phone number at the moment. It doesn't prove that it's you."},
+ {title:"The borrowed number",part:"call",sum:"How a call finds a phone that isn't at home.",kind:"seq",actors:[["a","Caller's MSC","or gateway MSC"],["h","HLR","records"],["b","Visited MSC","where the phone is"],["q","Phone","being called"]],
+  rows:[["a","h","Send Routing Information (number)"],["h","b","Provide Roaming Number (IMSI)"],["b","=","reserve one number for this call"],["b","h","routing number (MSRN)"],["h","a","routing number (MSRN)"],["a","b","normal phone call to the MSRN"],["b","=","MSRN → IMSI, then free it again"],["b","q","paging, set-up, ringing"]],
+  facts:["TS 23.018","A pool of numbers per MSC","In use for seconds only"],text:["Telephone switches could only forward calls by phone number. So the visited switch lends one that points to itself.","The caller never sees this number. It exists only between the switches.","It also explains old roaming bills: the call first went to the home country and from there abroad, and you paid for the second part."],say:"The routing number is a parking ticket: it says where to go, is used once and is then given to someone else."},
+ {title:"A VoLTE call in full",part:"call",sum:"The SIP messages between two phones, with the voice path prepared before it rings.",kind:"seq",actors:[["p","Phone A","caller"],["i","IMS","call servers"],["g","P-GW + tower","voice path"],["q","Phone B","called"]],
+  rows:[["p","i","INVITE + list of codecs"],["i","q","INVITE"],["q","i","183 Session Progress: codec chosen"],["i","p","183 Session Progress"],["i","g","voice is coming: reserve (via the PCRF)"],["g","p","dedicated bearer, QCI 1"],["g","q","dedicated bearer, QCI 1"],["p","q","UPDATE: my path is ready"],["q","p","180 Ringing"],["q","p","200 OK"],["p","q","ACK, then voice as RTP"],["p","q","BYE"]],
+  facts:["1 packet every 20 ms","QCI 5 = signalling","QCI 1 = voice"],text:["The phones agree on a codec first. Then both networks reserve a path for the voice. Only then does the other phone ring, so nobody picks up a call that can't be heard.","SIP messages always pass through IMS. The voice itself takes the shorter way from gateway to gateway.","The order can vary from operator to operator. Some skip the middle steps."],say:"First agree, then reserve, then ring."},
+ {title:"Fast lanes",part:"call",sum:"Every data flow has a class that says how urgent it is.",kind:"table",cols:["Class (QCI / 5QI)","Used for","Guaranteed rate?","Delay budget"],
+  rows:[["1","Voice (VoLTE, VoNR)","Yes","100 ms"],["2","Video calls","Yes","150 ms"],["5","IMS signalling","No, but top priority","100 ms"],["9","Ordinary internet","No","300 ms"]],
+  facts:["TS 23.203, 23.501","Delay budget: phone to gateway","A selection, not the full list"],text:["Guaranteed rate means the tower only accepts the call if it has enough room for it, and then keeps that room free.","IMS signalling has no guaranteed rate, but it goes first. It's only a few small messages.","4G puts each class into its own bearer. In 5G several flows can share one session, and each packet carries a mark with its class."],say:"A call survives in a crowded cell because it doesn't have to compete with videos."}],
+dd:[
+ {title:"Asleep, half asleep, awake",part:"web",sum:"The radio states of each generation, from most to least battery use.",kind:"table",cols:["Generation","Awake","In between","Asleep"],
+  rows:[["2G (GPRS)","Slots assigned","Ready: network knows the cell","Standby: network knows the area"],["3G","CELL_DCH: own channel","CELL_FACH: slow shared channel. CELL_PCH / URA_PCH: connected, but sleeping","Idle"],["LTE","RRC connected, with short naps","None","RRC idle"],["5G","RRC connected, with short naps","RRC inactive: tower keeps the settings","RRC idle"]],
+  facts:["Operator sets the timers","About 10 s in one US LTE study","IP address stays in all of them"],text:["A tiny message can keep the radio awake for several seconds. That's why many small background messages drain a battery faster than one big download.","LTE removed the states in between to keep things simple. 5G brought one back, because waking up from idle costs many messages.","Apps can help by bundling their requests."],say:"Sending is cheap. Staying awake afterwards is what costs battery."},
+ {title:"Waking up in LTE and 5G",part:"web",sum:"From idle, the core has to help. From inactive, the tower can do it alone.",kind:"seq",actors:[["p","Phone",""],["r","Tower","eNodeB / gNodeB"],["m","MME / AMF","control"],["g","Gateway","S-GW / UPF"]],
+  rows:[["p","=","from idle:"],["p","r","random access, connection request"],["p","m","service request"],["m","r","keys + tunnel for this phone"],["r","p","switch protection on, set up data path"],["m","g","send downlink data to this tower"],["p","=","from inactive (5G only):"],["p","r","resume request with ID"],["r","p","resume: go on where we stopped"]],
+  facts:["TS 23.401, 5.3.4.1","TS 38.300, 9.2.2","I-RNTI = resume ID"],text:["A tower forgets a phone completely when it goes idle. The MME or AMF keeps the security context and gives it to whichever tower the phone wakes up at.","In the inactive state the core believes the phone is still connected. Data for the phone arrives at the last tower, which then pages it in a small area.","If the phone wakes up at another tower, that one fetches the settings from the last tower."],say:"Idle means the core remembers you. Inactive means the tower does too."},
+ {title:"Data while roaming",part:"web",sum:"Abroad, your data often still goes home first.",kind:"table",cols:["","Home routed","Local breakout"],
+  rows:[["Gateway","At home","In the country you're visiting"],["Your IP address","From your home operator","From the visited operator"],["Speed","Longer way, slower responses","Short way"],["Websites think you are","At home","Abroad"],["Who counts your data","Your own operator, exactly","The visited operator, with billing afterwards"],["Link between networks","S8 (LTE), N9 (5G)","Not needed for user data"]],
+  facts:["TS 23.401, 4.2.2","GSMA IR.88","The operators decide, not you"],text:["With home routing, a request from Tokyo to a server in Tokyo can travel via Europe and back.","In return, your operator keeps control: the same filters, the same allowance and the same price limits as at home.","Travel eSIMs often use a gateway in a third country. Then websites may think you're somewhere you've never been."],say:"Your phone is abroad, but on the internet it's often still at home."},
+ {title:"What the operator can see",part:"web",sum:"HTTPS hides the content, not the fact that you're online.",kind:"table",cols:["Information","Visible to the operator?","Why"],
+  rows:[["Cell and rough location","Yes","Needed to deliver anything at all"],["Amount of data and time","Yes","Counted at the gateway"],["Address of the server","Yes","Written on every packet"],["Name of the website","Often","In DNS queries and in the start of a connection, unless both are encrypted"],["Content of the page","No","HTTPS encrypts it from phone to server"],["Who you called or texted","Yes","Needed to connect and to bill"],["Content of an SMS","Yes, technically","It isn't encrypted from phone to phone"]],
+  facts:["Radio encryption ends in the network","A VPN moves the view to its provider"],text:["The encryption on the radio link protects you from people nearby, not from the network itself.","How long such data may be kept, and who may ask for it, depends on the law in your country.","Messengers with end-to-end encryption hide the content from the operator, but not that you're using them."],say:"The radio link is locked against strangers, HTTPS against the operator. An SMS has only the first lock."}]
+};
+const DeepView={
+  label:"Deep internals",short:"Formats, SIP and sleep states",groups:"deep",
+  desc:"The next zoom level: random access, the full sign-in, paging, what is inside a text, SS7, routing numbers, VoLTE, sleep states and roaming, with the names used in the specifications.",
+  steps(){return DEEPT[state.g.deep].map(t=>t.title);},
+  render(host){
+    const t=DEEPT[state.g.deep][state.i];host.style.setProperty("--c",ACTS[t.part].c);this.h=null;
+    head(host,esc(t.title),esc(t.sum));
+    if(t.kind==="seq"){const d=seqDiagram(t.actors,t.rows,t.title,t.actors.length>4?170:t.actors.length>3?200:250,.76);host.appendChild(d.box);d.flow.start();this.h=d.flow;}
+    else host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable"><thead><tr>${t.cols.map(c=>`<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th scope="row" style="text-transform:none">${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+  },
+  notes(n){const t=DEEPT[state.g.deep][state.i],p=ACTS[t.part];n.style.setProperty("--c",p.c);
+    return `<p class="kicker">Deep internals · ${esc(p.name)}</p><h2>${esc(t.title)}</h2><p class="sum">${esc(t.sum)}</p>
+      <div class="facts">${t.facts.map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>${P(t.text)}
+      <div class="say"><h3>In one sentence</h3><p>${esc(t.say)}</p></div>`;},
+  stop(){this.h&&this.h.stop();}
+};
+
+/* ============================================================
+   APP SHELL
+   GS: the two sets of groups. A view names the set it uses ("act" or "deep"), or null for none.
+   ============================================================ */
+const VIEWS={overview:HighView,follow:FollowView,side:SideView,air:AirView,text:TextView,concepts:ConceptView,compare:CompareView,deep:DeepView};
+const GS={act:AID,deep:["da","dv","dd"]},GI={...ACTS,...DG};
+const state={view:"overview",g:{act:"sms",deep:"da"},i:0,side:"both",tr:null,pin:null,r:{connect:"c4",sms:"s4i",call:"v4",web:"w4"},pick:{connect:["c2","c5"],sms:["s2","s4i"],call:["v2","v4"],web:["w2","w4"]},playing:false,timer:null};
+let active=null;
+function buildTabs(){
+  const t=document.getElementById("tabs");
+  const tab=k=>`<button class="tab" role="tab" type="button" id="tab-${k}" data-view="${k}" aria-selected="false"><b>${VIEWS[k].label}</b><span>${VIEWS[k].short}</span></button>`;
+  t.innerHTML=tab("overview")+`<div class="tab-group" role="group" aria-label="Interview depth"><span class="tg-label">Interview</span>${["follow","side","air","text","concepts","compare"].map(tab).join("")}</div>`+tab("deep");
+  t.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view,true);});
+}
+function steps(){return VIEWS[state.view].steps();}
+function renderRail(){
+  const set=VIEWS[state.view].groups,gEl=document.getElementById("groups"),sEl=document.getElementById("steps"),st=steps();
+  gEl.hidden=!set;
+  gEl.innerHTML=set?GS[set].map(g=>`<button type="button" class="gbtn${g===state.g[set]?" on":""}" data-group="${g}" aria-pressed="${g===state.g[set]}">${esc(GI[g].name)}<small>${esc(GI[g].short)}</small></button>`).join(""):"";
+  sEl.innerHTML=st?st.map((s,i)=>`<button type="button" class="sbtn${i===state.i?" on":""}" data-step="${i}" aria-pressed="${i===state.i}"><i>${i+1}</i>${esc(s)}</button>`).join(""):"";
+  const gt=set?`group ${GS[set].indexOf(state.g[set])+1}/${GS[set].length}`:"";
+  document.getElementById("counter").textContent=[st?`${state.i+1} / ${st.length}`:"",gt].filter(Boolean).join(" · ");
+}
+function render(){
+  if(active)active.stop();
+  const host=document.getElementById("viz");host.innerHTML="";
+  active=VIEWS[state.view];host.setAttribute("aria-live",active.live?"off":"polite");active.render(host);
+  const n=document.getElementById("notes");n.innerHTML=active.notes(n);n.scrollTop=0;
+  renderRail();store.set("mp-act",state.g.act);store.set("mp-deep",state.g.deep);
+}
+function go(i){state.tr=null;state.pin=null;const st=steps();state.i=st?Math.max(0,Math.min(st.length-1,i)):0;render();if(state.playing)schedule();}
+/* Views with keep:true stay on the same step when you pick another activity; the arrows start it from the beginning. */
+function setGroup(g,i){const V=VIEWS[state.view];state.g[V.groups]=g;if(i!=null||!V.keep){state.i=i??0;}render();if(state.playing)schedule();}
+function stepBy(d){
+  const set=VIEWS[state.view].groups,st=steps();
+  if(st&&state.i+d>=0&&state.i+d<st.length){go(state.i+d);return;}
+  if(!set){go((state.i+d+st.length)%st.length);return;}
+  const ids=GS[set],ng=ids[(ids.indexOf(state.g[set])+d+ids.length)%ids.length];state.g[set]=ng;const ns=steps();setGroup(ng,d>0||!ns?0:ns.length-1);
+}
+function setView(v,push){
+  if(!VIEWS[v])v="overview";
+  if(v!==state.view){state.i=0;state.tr=null;state.pin=null;}
+  state.view=v;
+  document.querySelectorAll(".tab[data-view]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.view===v)));
+  document.getElementById("viewdesc").textContent=VIEWS[v].desc;
+  if(push&&location.hash!=="#"+v){try{history.replaceState(null,"","#"+v);}catch(e){location.hash=v;}}
+  render();if(state.playing)schedule();
+}
+function schedule(){
+  clearTimeout(state.timer);
+  const d=state.view==="overview"?26000:state.view==="side"||state.view==="follow"?18000:12000,b=document.getElementById("auto");
+  b.style.setProperty("--adv",d+"ms");b.classList.remove("on");void b.offsetWidth;b.classList.add("on");
+  state.timer=setTimeout(()=>stepBy(1),d);
+}
+function togglePlay(on){state.playing=on??!state.playing;const b=document.getElementById("auto");b.classList.toggle("on",state.playing);b.setAttribute("aria-pressed",String(state.playing));if(state.playing)schedule();else clearTimeout(state.timer);}
+function toggleAnim(p){
+  ANIM.paused=p??!ANIM.paused;document.documentElement.classList.toggle("anim-paused",ANIM.paused);
+  const b=document.getElementById("anim");b.textContent=ANIM.paused?"Play animation":"Pause animation";b.setAttribute("aria-pressed",String(ANIM.paused));
+  b.title=ANIM.paused?"Resume the animations (space)":"Pause the animations (space)";store.set("mp-paused",ANIM.paused?"1":"0");
+}
+
+buildTabs();
+document.getElementById("groups").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b)setGroup(b.dataset.group);});
+document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(b){go(+b.dataset.step);}});
+document.getElementById("prev").onclick=()=>stepBy(-1);
+document.getElementById("next").onclick=()=>stepBy(1);
+document.getElementById("anim").onclick=()=>toggleAnim();
+document.getElementById("auto").onclick=()=>togglePlay();
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea,select,summary"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();stepBy(1);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();stepBy(-1);}
+  else if(e.key===" "&&!e.target.closest("button,[role=button]")){e.preventDefault();toggleAnim();}
+});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==state.view)setView(v,false);});
+["act","deep"].forEach(k=>{const g=store.get("mp-"+k);if(GS[k].includes(g))state.g[k]=g;});
+if(SIDES[store.get("mp-side")])state.side=store.get("mp-side");
+AID.forEach(a=>{const r=store.get("mp-r-"+a),p=(store.get("mp-pick-"+a)||"").split(",").filter(x=>ROF(a).includes(x));if(ROF(a).includes(r))state.r[a]=r;if(p.length>1)state.pick[a]=p;});
+setView(VIEWS[location.hash.slice(1)]?location.hash.slice(1):"overview",false);
+toggleAnim(store.get("mp-paused")==="1");
+</script>
+<script>
+/* Back link to the collection: only on GitHub Pages or a local copy, not on the single published page. */
+(function(){var h=location.hostname;if(location.protocol==="file:"||/\.github\.io$/.test(h)||h==="localhost"){var a=document.querySelector(".home-link");if(a)a.hidden=false;}})();
+</script>

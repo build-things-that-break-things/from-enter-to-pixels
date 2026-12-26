@@ -14,6 +14,7 @@ _Last updated: December 2026._
 | [Web attacks](web-attacks/) | High level · Interview · Deep internals | Based on OWASP Top 10:2025 |
 | [How LLMs work](how-llms-work/) | High level · Interview · Deep internals | Quotes Llama 3 / 3.1 figures, checked December 2026 |
 | [Mobile networks](mobile-networks/) | High level · Interview · Deep internals | Page 1 of 3. Based on 3GPP specifications, checked December 2026. 6G dates are targets |
+| [What your phone does](phone-activities/) | High level · Interview · Deep internals | Page 2 of 3. Message flows checked against 3GPP specifications, December 2026 |
 
 ## Next up
 
@@ -24,7 +25,7 @@ How mobile networks are built, what a phone does on them, and what happens when 
 | Page | Question | Contents | Status |
 |---|---|---|---|
 | 1. Mobile networks | What is it made of? | Zoomable map per generation, identities (IMSI, IMEI…), radio | Built |
-| 2. What your phone does | How does it connect and communicate? | Connect · SMS · call · web page | Planned |
+| 2. What your phone does | How does it connect and communicate? | Connect · SMS · call · web page | Built |
 | 3. Staying connected | What happens when you move or something breaks? | Handover · lost signal · equipment failure | Planned |
 
 **Coverage:** GSM/GPRS, UMTS, LTE and standalone 5G. 6G is a "what's next" panel until it has specifications. 1G and the US CDMA family get a short mention. Every flow is checked against 3GPP specs while building, and each page carries a check date.
@@ -41,6 +42,7 @@ How mobile networks are built, what a phone does on them, and what happens when 
 - SMS phases: get a channel · prove identity · hand over the message · find the recipient · deliver · confirm.
 - Connect phases: find a cell · choose a network · ask for a channel · prove identity · turn on encryption · register.
 - Each message shows which identifier it carries and whether it is readable over the air.
+- **Views:** High level · Step by step (Phone · Both · Operator), Side by side, On the air, Text calculator, Concepts, Compare · Deep internals.
 
 **Page 3: Staying connected**
 - Three separate events: **handover** (link still works), **reconnection** (link lost), **failover** (equipment fails).

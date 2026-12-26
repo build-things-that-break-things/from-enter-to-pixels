@@ -355,7 +355,7 @@ footer p{max-width:90ch;margin:0 0 6px}
 </main>
 
 <footer class="wrap">
-  <p>Based on the 3GPP specifications, among them <a href="https://www.3gpp.org/dynareport/23002.htm">TS 23.002</a> (network architecture), <a href="https://www.3gpp.org/dynareport/23003.htm">TS 23.003</a> (identifiers), <a href="https://www.3gpp.org/dynareport/23401.htm">TS 23.401</a> (4G core), <a href="https://www.3gpp.org/dynareport/23501.htm">TS 23.501</a> (5G core) and <a href="https://www.3gpp.org/dynareport/33501.htm">TS 33.501</a> (5G security). Switch-off figures: <a href="https://gsacom.com/paper/2g-and-3g-switch-off-august-2026/">GSA</a>, August 2026. Checked December 2026; 6G dates are targets and may move.</p>
+  <p>Part 1 of 3. Part 2: <a href="../phone-activities/">What Your Phone Does</a>, how it connects, texts, calls and browses. Based on the 3GPP specifications, among them <a href="https://www.3gpp.org/dynareport/23002.htm">TS 23.002</a> (network architecture), <a href="https://www.3gpp.org/dynareport/23003.htm">TS 23.003</a> (identifiers), <a href="https://www.3gpp.org/dynareport/23401.htm">TS 23.401</a> (4G core), <a href="https://www.3gpp.org/dynareport/23501.htm">TS 23.501</a> (5G core) and <a href="https://www.3gpp.org/dynareport/33501.htm">TS 33.501</a> (5G security). Switch-off figures: <a href="https://gsacom.com/paper/2g-and-3g-switch-off-august-2026/">GSA</a>, August 2026. Checked December 2026; 6G dates are targets and may move.</p>
   <p>Shown here: GSM/GPRS, UMTS, LTE and standalone 5G. The maps are simplified and leave out several boxes. All example numbers (IMSI, IMEI, phone number and so on) are made up. Nothing you do on this page is sent anywhere.</p>
 </footer>
 
@@ -926,6 +926,7 @@ const MapView={
       <div class="say"><h3>${gen==="g2"?"What to look for":"What changed from "+GENS[GID[GID.indexOf(gen)-1]].name}</h3><ul>${DIFF[gen].map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>
       <h3>Zone by zone</h3>${ZONES.map(z=>`<p><b>${esc(z.name)}.</b> ${esc(GZ[gen][z.id])}</p>`).join("")}
       <h3>Reading the map</h3><p>Colours show which of the six parts a box belongs to. A small label marks boxes that are new, renamed, split or merged since the previous generation. The blue line is the route you're following. In every core network, the top row holds records, the middle row makes decisions and the bottom row carries data.</p>
+      <h3>Want to see it step by step?</h3><p><a href="../phone-activities/#follow" style="color:var(--accent)">What Your Phone Does</a> follows each of these four activities message by message.</p>
       <p>The map shows the main boxes. Real networks have more, plus several of each for safety.</p>`;},
   stop(){this.flow&&this.flow.stop();cancelAnimationFrame(this.raf);}
 };
