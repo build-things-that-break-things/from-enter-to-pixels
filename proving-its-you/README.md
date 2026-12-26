@@ -4,7 +4,7 @@ What happens when you log in, and how does a site know that it's really you? Sta
 
 Open `index.html` in a browser, or view it live: https://build-things-that-break-things.github.io/from-enter-to-pixels/proving-its-you/
 
-This is the first of two pages on authentication. The second, about signing in through another site (OAuth, OpenID Connect, SAML), is planned.
+This is the first of two pages on authentication. The second, [Sign In With…](../sign-in-with/), shows what happens when one site vouches for you to another (OAuth, OpenID Connect, SAML).
 
 ## How it's organised
 

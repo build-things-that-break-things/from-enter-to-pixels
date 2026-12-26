@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Sign In With…</title>
+<meta name="description" content="What happens when one site vouches for you to another: OAuth 2.0 with PKCE, OpenID Connect, SAML, device login, API keys and machine logins. Every redirect explained, step by step and side by side, and the checks that stop attackers.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one shared cursor (group + step) drives interchangeable views. Header, grouped view tabs, a sticky rail (group picker, steps, controls), then diagram left and notes right; stacks on narrow screens.
+   k4, k2 and k1 mark the three kinds of note: who you are, what's allowed, which program it is. A dashed line in ink is a one-time code. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --surface-2:#E3E9EE; --ink:#122130; --muted:#55687B; --line:#C6D1DB; --accent:#0B6A8E; --warn:#B4231B; --good:#2E7D32;
+  --k1:#2155D0; --k2:#BA6608; --k3:#08826F; --k4:#C02467; --k5:#7445D6;
+  --s1:#B4231B; --s2:#BA6608; --s3:#8A7A00; --s4:#4A8510; --s5:#08826F; --s6:#2155D0; --s7:#7445D6;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans","Helvetica Neue",Arial,system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+code{font-family:var(--font-mono);font-size:.92em}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{padding-block:28px 10px}
+.eyebrow{margin:0 0 6px;font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.02;margin:0;letter-spacing:-.02em}
+h1 .tk{display:inline-flex;gap:.09em;margin-left:.24em;align-items:flex-end;height:.66em}
+h1 .tk i{width:.13em;border-radius:.03em;background:var(--accent)}
+h1 .tk i:nth-child(1){height:28%}h1 .tk i:nth-child(2){height:52%}h1 .tk i:nth-child(3){height:76%}
+h1 .tk i:last-child{height:100%;animation:blink 1.8s steps(2,jump-none) infinite}
+@keyframes blink{from{opacity:1}to{opacity:.2}}
+.lede{margin:12px 0 0;color:var(--muted);max-width:72ch}
+
+.views{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-block:14px 8px}
+.views > .tab{margin-top:17px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:9px 14px;cursor:pointer;text-align:left;min-width:140px;flex:1 1 140px;max-width:250px}
+.tab b{font-family:var(--font-display);font-weight:700;font-size:16px}
+.tab span{font-size:12.5px;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.tab[disabled]{cursor:not-allowed;border-style:dashed;opacity:.65}
+.tab-group{position:relative;display:flex;flex-wrap:wrap;gap:8px;flex:5 1 640px;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:15.5px 8px 8px}
+.tab-group .tab{flex:1 1 120px}
+.tg-label{position:absolute;top:-9px;left:14px;padding:0 6px;background:var(--bg);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tab-group:has(.tab[aria-selected="true"]){border-color:var(--ink)}
+.tab-group:has(.tab[aria-selected="true"]) .tg-label{color:var(--ink);font-weight:600}
+.viewdesc{color:var(--muted);font-size:14px;margin-block:2px 12px}
+
+.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+.rail-in{display:flex;gap:10px 14px;align-items:center;padding-block:10px;flex-wrap:wrap}
+.groups{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.gbtn{border:0;background:none;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:13.5px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.gbtn small{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.gbtn.on{background:var(--ink);color:var(--bg)}
+.gbtn.on small{color:var(--bg);opacity:.75}
+.steps{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
+.sbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
+.sbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted);margin-right:5px}
+.sbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.sbtn.on i{color:var(--accent)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;height:36px;min-width:36px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+#anim{min-width:150px}
+#anim[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#auto{position:relative;overflow:hidden}
+#auto.on{border-color:var(--ink);font-weight:600}
+.adv-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent)}
+#auto.on .adv-bar{animation:adv var(--adv,12s) linear forwards}
+@keyframes adv{to{width:100%}}
+.anim-paused *:not(.adv-bar){animation-play-state:paused!important}
+.counter{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding-block:18px 40px;align-items:start}
+@media (max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}}
+.viz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.viz-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.viz-head h2{font-family:var(--font-display);font-size:19px;margin:0;font-weight:700;text-wrap:balance}
+.viz-head .hint{font-size:13px;color:var(--muted)}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll-x > svg{display:block;min-width:720px;width:100%;height:auto}
+h3.sub{font-family:var(--font-display);font-size:17px;margin:22px 0 4px}
+p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
+
+/* svg shared */
+.link{stroke:var(--line);stroke-width:2;fill:none}
+.link.hot{stroke:var(--c);stroke-width:3}
+.trail{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;opacity:.22}
+.trail.act{opacity:1}
+.pkt{fill:var(--c);stroke:var(--surface);stroke-width:2}
+.pill rect{fill:var(--ink)}
+.pill text{fill:var(--bg);font-family:var(--font-mono);font-size:11px}
+.lane-h{fill:var(--ink);font-weight:600;font-size:12.5px;font-family:var(--font-body)}
+.lane-s{fill:var(--muted);font-size:10px;font-family:var(--font-mono)}
+.lifeline{stroke:var(--line);stroke-dasharray:3 4}
+.arrow{stroke:var(--c);stroke-width:1.8}
+.arrowhead{fill:var(--c)}
+.alabel{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.snote rect{fill:color-mix(in srgb,var(--c) 14%,var(--surface));stroke:var(--c)}
+.snote text{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px}
+
+/* graphs (deep internals) */
+.frame{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.frame-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.link-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.node .t{fill:var(--ink);font-weight:600;font-size:13.5px;font-family:var(--font-body)}
+.node .s{fill:var(--muted);font-size:10.5px;font-family:var(--font-mono)}
+.node.dim{opacity:.45}
+.node.on rect{stroke:var(--c);stroke-width:2.5;fill:color-mix(in srgb,var(--c) 10%,var(--surface))}
+.log{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+.log li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;font-size:13.5px}
+.log li .n{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.log li .who{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.log li.act{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.log li.note{color:var(--muted);font-style:italic}
+
+/* high level */
+.station{cursor:pointer}
+.station:focus-visible{outline:none}
+.station:focus-visible .st-bg{stroke:var(--accent);stroke-width:4}
+.st-bg{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.station.past .st-bg{fill:color-mix(in srgb,var(--c) 10%,var(--surface));stroke:var(--c)}
+.station.cur .st-bg{fill:color-mix(in srgb,var(--c) 22%,var(--surface));stroke:var(--c);stroke-width:3.5}
+.station.future{opacity:.5}
+.station.fail .st-bg{stroke:var(--warn);stroke-width:4;stroke-dasharray:6 4}
+.ico{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.ico .fillc{fill:var(--c);stroke:none}
+.st-n{fill:var(--c);font-family:var(--font-mono);font-size:12px;font-weight:600}
+.st-l{fill:var(--ink);font-family:var(--font-display);font-size:14.5px;font-weight:700}
+.st-s{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.hl-summary{font-size:17px;line-height:1.5;margin:0 0 6px;max-width:72ch}
+.trouble{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.tbtn{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;line-height:1.35}
+.tbtn:hover{border-color:var(--ink)}
+.tbtn.on{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.tres{margin-top:10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+.tres b{color:var(--warn)}
+
+/* side by side */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:10px 12px 12px;min-width:0;display:flex;flex-direction:column}
+.pc-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pc-head b{font-family:var(--font-display);font-size:17px}
+.pc-head span{font-family:var(--font-mono);font-size:11px;color:var(--c)}
+.pc-svg{overflow-x:auto}
+.pc-svg svg{display:block;width:100%;height:auto}
+.pc-text{font-size:13.5px;margin:8px 0 0}
+
+/* concepts */
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px}
+.term b{display:block;font-family:var(--font-display);font-size:16.5px}
+.term p{margin:3px 0 6px;font-size:13.5px}
+.term small{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+/* compare */
+.ctable{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:13.5px}
+.ctable th,.ctable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctable thead th{position:sticky;top:0;background:var(--surface);font-family:var(--font-display);font-size:16px;border-bottom:3px solid var(--c)}
+.ctable thead th small{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--c);font-weight:500}
+.ctable tbody th{font-weight:600;color:var(--muted);width:160px;font-size:12.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
+.verdict{margin-top:14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+
+/* notes */
+.notes{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);max-height:calc(100vh - 96px);overflow:auto}
+@media (max-width:1100px){.notes{position:static;max-height:none}}
+.notes .kicker{font-family:var(--font-mono);font-size:12px;color:var(--c);letter-spacing:.05em;text-transform:uppercase;margin:0}
+.notes h2{font-family:var(--font-display);font-size:25px;line-height:1.12;margin:4px 0 8px;text-wrap:balance}
+.notes .sum{font-size:16px;margin:0 0 12px}
+.notes p{margin:0 0 10px}
+.notes h3{font-size:12px;font-family:var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:500}
+.notes ol,.notes ul{margin:0 0 10px;padding-left:20px}
+.notes li{margin-bottom:4px}
+.say{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0;margin:14px 0}
+.say h3{margin-top:0}
+.say p{margin:0;font-size:15px}
+.facts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 14px}
+.chip{font-family:var(--font-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
+
+
+/* high level */
+.sayit{fill:var(--ink);font-size:15px;font-style:italic;paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.six{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
+.six .tbtn{width:100%;height:100%;display:flex;gap:9px}
+.six .tbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted)}
+.six .tbtn.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+
+/* step by step, side by side */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pathsel{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13.5px}
+.pathsel span,.pathsel small{color:var(--muted)}
+.pbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.pbtn:hover{border-color:var(--ink)}
+.pbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.seg3 .gbtn{padding:5px 13px}
+.lbox .t{font-size:13px}
+.lbox.off text{opacity:.6}
+.arrow.radio{stroke-dasharray:7 3}
+.air-c,.air-e{font-family:var(--font-mono);font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;fill:var(--warn);color:var(--warn)}
+.air-e{fill:var(--good);color:var(--good)}
+.airkey{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.airkey span{font-size:12px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.pov{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.pov h3{font-family:var(--font-display);font-size:16.5px;margin:0 0 8px}
+.pov p{margin:0 0 10px;font-size:14px}
+.ph-in{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}
+.mock{border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg);height:190px;display:flex;flex-direction:column}
+.mock .bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 10px 4px;font-family:var(--font-mono);height:26px}
+.sig{display:inline-flex;align-items:flex-end;gap:1.5px}
+.sig i{width:3px;background:var(--ink);border-radius:1px}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px}
+.sig.none i{opacity:.25}
+.sig b{margin-left:4px;line-height:1}
+.scr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:8px}
+.scr strong{font-family:var(--font-display);font-size:16px;line-height:1.2}
+.scr span{font-size:12.5px;color:var(--muted)}
+.oplog{list-style:none;margin:0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font-family:var(--font-mono);font-size:11.5px;line-height:1.45;display:grid;gap:3px}
+.oplog li{display:grid;grid-template-columns:16px minmax(0,1fr);opacity:.65;overflow-wrap:anywhere}
+.oplog li.now{opacity:1;font-weight:600}
+.oplog i{font-style:normal}
+.stack{display:grid;gap:12px}
+.stack .pcard,.pgrid .pcard{min-width:0}
+.pc-head em{font-style:normal;margin-left:auto;font-size:13.5px;font-weight:600}
+.minibox{margin:0 0 6px}
+.mini{display:block;width:100%;height:auto}
+.mini .node .t{font-size:33px}
+.mini .node:not(.on){opacity:.55}
+.mini .node.on rect{stroke-width:5}
+.mini .link{stroke-width:3}.mini .link.hot{stroke-width:7}
+.notes a,.viz a{color:var(--accent)}
+.notes .small{font-size:13px;color:var(--muted)}
+
+/* three kinds of note */
+h1 .tk i:nth-child(1){height:100%;background:var(--k4)}h1 .tk i:nth-child(2){height:100%;background:var(--k2)}h1 .tk i:nth-child(3){height:100%;background:var(--k1);animation:none}
+.kc{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border:1px solid var(--c);border-radius:999px;padding:1px 9px;background:color-mix(in srgb,var(--c) 10%,var(--surface));color:var(--ink);white-space:nowrap;font-family:var(--font-body)}
+.kc::before,.dot{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.kc.none{border-color:var(--line);color:var(--muted);--c:var(--line)}
+.kcs{display:flex;flex-wrap:wrap;gap:5px}
+.pc-head .kc{color:var(--ink);font-size:12px;align-self:center}
+.klabel{font-family:var(--font-mono);font-size:10px;fill:var(--c);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.proof .arrow{stroke-width:2.6}
+.proofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pf{display:flex;flex-direction:column;gap:6px;text-align:left;border:1.5px solid var(--line);border-top:5px solid var(--c);border-radius:14px;background:var(--surface);padding:14px 16px;cursor:pointer}
+.pf:hover{border-color:var(--c)}
+.pf.on,.pf.both{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+.pf.on{box-shadow:0 0 0 1.5px var(--c)}
+.pf b{font-family:var(--font-display);font-size:clamp(20px,2vw,27px);line-height:1.1}
+.pf-l{font-size:14.5px}
+.pf-r{font-size:13.5px;border-top:1px solid var(--line);padding-top:6px}
+.pf-r:first-of-type{margin-top:auto}
+.pf-r i{display:block;font-style:normal;font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.scene .sayit{font-weight:600}
+.stopline{margin:2px 0 0;text-align:center;font-size:14.5px;color:var(--muted)}
+.ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:7px}
+.way{border:1px solid var(--line);border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;font-size:14px;color:var(--muted)}
+.way small{font-size:12.5px;line-height:1.35}
+.way span{margin-top:auto;padding-top:5px;display:flex;gap:4px;font-family:var(--font-mono);font-size:11px}
+.way.on{color:var(--ink);border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+.twos{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.twoc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.twoc span{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.twoc em{font-style:normal}
+.twoc small{color:var(--good);font-weight:600}.twoc.bad small{color:var(--warn)}
+.tres.info{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+/* which one fits */
+.pieces{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.slot{border:2px dashed var(--line);border-radius:14px;padding:12px 14px;min-height:150px}
+.slot.full{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+.slot:not(.full) svg{opacity:.4}
+.slot h3{font-family:var(--font-display);font-size:17px;margin:2px 0 6px}
+.slot p{margin:0 0 5px;font-size:13.5px;line-height:1.35}.slot p b{display:block;font-size:14.5px}
+.slot .empty{color:var(--muted);font-family:var(--font-mono);font-size:12px}
+.vd{margin-top:12px;border-radius:10px;padding:11px 14px;display:flex;flex-direction:column;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 6%,var(--surface))}
+.vd b{font-family:var(--font-display);font-size:18px}
+.vd.v1{border-color:var(--k2);background:color-mix(in srgb,var(--k2) 7%,var(--surface))}.vd.v2{border-color:var(--good);background:color-mix(in srgb,var(--good) 7%,var(--surface))}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.chk{display:flex;gap:10px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.35}
+.chk small{display:block;color:var(--muted);font-size:13px}
+.chk i,.res>i,.sti,.cks i{font-style:normal;font-weight:700}
+.ok>i,.sti.ok{color:var(--good)}.no>i,.sti.no{color:var(--warn)}.part>i,.sti.part,.none>i{color:var(--muted)}
+.lnk{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:currentColor}
+.ctable.cov{min-width:560px}.cov tbody th,.heat tbody th{text-transform:none;font-family:var(--font-body);font-size:13.5px;color:var(--ink);letter-spacing:0}
+.tick{color:var(--c);font-size:16px}.tick.alt{font-size:13px}
+tr.cur th,tr.cur td{background:var(--surface-2)}
+.mini .node .t{font-size:31px}
+.win{height:150px}
+.win .bar{justify-content:flex-start;gap:4px;background:var(--surface-2)}
+.win .bar i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.6}
+.win .bar span{margin-left:5px;font-size:10px}
+.ph-in{grid-template-columns:170px minmax(0,1fr)}
+/* what if */
+.res{display:flex;gap:12px;border-radius:10px;padding:11px 14px;margin-top:12px;border:1.5px solid var(--line)}
+.res>i{font-size:19px;line-height:1.2}
+.res b{font-family:var(--font-display);font-size:17px}.res p{margin:3px 0 0;font-size:14.5px}
+.res .rl{margin-left:9px;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.res.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 7%,var(--surface))}.res.no{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.heat td{padding:4px}
+.hc{width:100%;border:1px solid transparent;border-radius:7px;padding:6px 8px;cursor:pointer;font-size:13px;text-align:left;background:var(--surface-2)}
+.hc.ok{background:color-mix(in srgb,var(--good) 15%,var(--surface))}.hc.no{background:color-mix(in srgb,var(--warn) 15%,var(--surface))}
+.hc:hover,.hc.sel{border-color:var(--ink)}
+/* try it */
+.big{font-family:var(--font-mono);font-size:40px;font-weight:600;letter-spacing:.04em;margin:0!important;line-height:1.2}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.tlabel{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.meter{height:6px;border-radius:3px;background:var(--surface-2);margin:5px 0 7px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.codes{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.codes li{display:flex;justify-content:space-between;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:14px}
+.codes li.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--surface));font-weight:600}
+.cks{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14px}
+.cks li{display:grid;grid-template-columns:18px minmax(0,1fr);overflow-wrap:anywhere}
+pre.code{margin:0 0 8px;padding:9px 11px;border-radius:8px;background:var(--surface-2);font-family:var(--font-mono);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hexs,.jwt{font-family:var(--font-mono);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.jwt .j1{color:var(--k4)}.jwt .j2{color:var(--k1)}.jwt .j3{color:var(--k3)}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font-family:var(--font-mono);font-size:13px;padding:8px 11px;margin-bottom:10px;resize:vertical}
+select{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:5px 8px;max-width:100%}
+code.same{background:color-mix(in srgb,var(--warn) 22%,transparent);border-radius:3px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:12px}
+.wcell{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;font-size:13px}
+.wcell b{font-family:var(--font-mono);font-size:17px}.wcell small{color:var(--muted)}
+.wcell.new{border:2px solid var(--accent)}
+@media (max-width:760px){.proofs,.slots{grid-template-columns:minmax(0,1fr)}.slot{min-height:0}.pf-r:first-of-type{margin-top:0}}
+@media (max-width:520px){.ph-in{grid-template-columns:minmax(0,1fr)}.mock{width:150px}}
+
+/* eight tabs in the middle group */
+.tab-group{flex:12 1 800px}
+.tab-group .tab{min-width:100px;flex-basis:100px;padding-inline:9px}
+.tab-group .tab b{font-size:15px}
+@media (max-width:820px){.tab-group{flex-basis:300px}}
+
+/* one-time codes, questions, redirect map, what everyone knows */
+.proof.tick .arrow{stroke-dasharray:6 4}
+.trail[style*="--ink"]{stroke-dasharray:6 4;stroke-linecap:butt}.rmap .trail{stroke-dasharray:none}.rmap .fr .trail{stroke-dasharray:9 7;stroke-linecap:butt}
+.pov{container-type:inline-size}@container (max-width:340px){.ph-in{grid-template-columns:minmax(0,1fr)}.ph-in .mock{height:128px}}
+.kc.tk{border-style:dashed}.kc.tk::before{background:none;border:1.5px dashed var(--c)}
+.asks{display:grid;gap:8px}
+.ask{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.ask b i{font-style:normal;font-family:var(--font-mono);color:var(--muted);margin-right:7px}
+.ask span{display:flex;flex-wrap:wrap;gap:6px}
+.twoc p{margin:0;font-size:13.5px;color:var(--muted)}.twoc em{font-size:13.5px}
+.rmap .node .t{font-size:18px}.rmap .node .s{font-size:13px}.rmap .frame-lbl{font-size:13px}
+.rmap .node:not(.on){opacity:.5}
+.rmap .link.front{stroke-dasharray:9 7}.rmap .link.hot{stroke:var(--accent)}
+.ln{display:inline-block;width:34px;border-top:3px solid var(--accent);vertical-align:middle;margin-right:4px}.ln.front{border-top-style:dashed}
+.req{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.reqline{margin:0 0 8px;font-family:var(--font-mono);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.scroll-x > .rmap.nar{min-width:0}
+.ctable.ptab{min-width:560px}.ptab tbody th{text-transform:none;letter-spacing:0;color:var(--ink);width:auto}.ptab td code{overflow-wrap:anywhere}.ptab .kc{margin-top:4px}.ptab thead th{font-size:14px;border-bottom-width:1.5px}
+@media (max-width:720px){.ctable.ptab{min-width:0}.ptab thead{display:none}.ptab tr{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}.ptab tbody th,.ptab td{border:0;padding:0}}
+/* phones: a compact bar, the steps scroll sideways */
+@media (max-width:720px){.rail-in{gap:7px}.rail .groups{width:100%}.rail .gbtn{flex:1 1 auto;padding:5px 8px;font-size:13px;align-items:center}.rail .gbtn small,.rail .counter{display:none}.rail .steps{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rail .sbtn{flex:none}.rail .ctrl{width:100%}.rail #anim{flex:1;min-width:0}.rail .btn{padding:0 10px}}
+.route li.now{font-weight:600}.route small{font-family:var(--font-mono);font-size:11px;color:var(--muted);font-weight:400}
+.pov h4{margin:0 0 5px;font-family:var(--font-mono);font-weight:500;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.knows{list-style:none;margin:0;padding:0;font-size:13.5px;display:grid;gap:3px}
+.knows li{display:grid;grid-template-columns:18px minmax(0,1fr)}.knows i{font-style:normal;color:var(--good)}.knows .now{font-weight:600}
+.knows .never{color:var(--muted)}.knows .never i{color:var(--warn)}
+.heat td.tx{padding:9px 10px}
+.urlin{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-family:var(--font-mono);font-size:13px;padding:9px 11px}
+.xml{margin-top:12px;display:grid;gap:5px;font-size:12.5px}.xml code{overflow-wrap:anywhere}
+.xn{margin-left:18px;border:1px solid var(--line);border-left-width:4px;border-radius:8px;padding:7px 10px}.xn small{display:block;color:var(--muted)}
+.xn.ok{border-left-color:var(--good)}.xn.no{border-left-color:var(--warn)}
+
+footer{color:var(--muted);font-size:12.5px;padding-block:0 32px}
+footer a{color:inherit}
+footer p{max-width:90ch;margin:0 0 6px}
+@media (max-width:720px){.tab{max-width:none}.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top wrap">
+  <a class="home-link" href="../" hidden style="display:inline-block;margin-bottom:10px;font-family:var(--font-mono);font-size:12.5px;color:var(--accent);text-decoration:none">&larr; All topics</a>
+  <p class="eyebrow">OAuth, OpenID Connect, SAML, API keys</p>
+  <h1>Sign In With…<span class="tk" aria-hidden="true"><i></i><i></i><i></i></span></h1>
+  <p class="lede">What if another site has already checked who you are, and simply vouches for you? Then a signed note replaces the login. See what such notes say, follow them from site to site, and find out which single check stops each attack.</p>
+</header>
+
+<nav class="views wrap" role="tablist" aria-label="Visualisation" id="tabs"></nav>
+<p class="viewdesc wrap" id="viewdesc"></p>
+
+<div class="rail">
+  <div class="wrap rail-in">
+    <div class="groups" id="groups" role="group" aria-label="Part"></div>
+    <div class="steps" id="steps"></div>
+    <div class="ctrl">
+      <button class="btn" id="prev" type="button" aria-label="Previous" title="Previous (←)">&#8592;</button>
+      <button class="btn" id="anim" type="button" aria-pressed="false" title="Pause the animations (space)">Pause animation</button>
+      <button class="btn" id="next" type="button" aria-label="Next" title="Next (→)">&#8594;</button>
+      <span class="counter" id="counter"></span>
+      <button class="btn" id="auto" type="button" aria-pressed="false" title="Move on automatically, looping">Auto-advance<span class="adv-bar"></span></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap work">
+  <section class="viz" id="viz" aria-live="polite"></section>
+  <aside class="notes" id="notes"></aside>
+</main>
+
+<footer class="wrap">
+  <p>Checked in December 2026 against <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a> (OAuth 2.0), <a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636</a> (PKCE), <a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a> (OAuth security), <a href="https://www.rfc-editor.org/rfc/rfc8628">RFC 8628</a> (device login), <a href="https://www.rfc-editor.org/rfc/rfc9449">RFC 9449</a> (DPoP), the <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/">OAuth 2.1 draft</a>, version 18, <a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect Core 1.0</a>, the <a href="https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf">SAML 2.0 profiles</a>, <a href="https://pages.nist.gov/800-63-4/sp800-63c.html">NIST SP 800-63C-4</a> and the <a href="https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html">OWASP cheat sheet on SAML</a>.</p>
+  <p>Simplified: each step shows only the main messages, and real products differ. All names, addresses, codes and keys are made up or taken from the examples in the standards. Nothing you do on this page is sent anywhere.</p>
+</footer>
+<script>
+/* ============================================================
+   DATA MODEL
+   KIND: what an arrow can carry. Three kinds of note plus the one-time code that is swapped for them. Each keeps its look everywhere on the page.
+   ACTS: two parts, with a person and without one. Each has its own phases and points of view.
+   ROUTES: the ways to do it. c = column → [box, caption]; a missing column means this way has no such box.
+   CELLS: CELLS[route][phase] = {k: summary, m: messages, one text per point of view, w: browser window [host, title, line], l: request line}.
+     A message is [from, to, label, kind] or [column, "=", note].
+   HOPS: the same ways as real requests, for the redirect map.
+   ============================================================ */
+const KIND={
+ who:{n:"Who you are",c:"var(--k4)",ic:"card"},
+ may:{n:"What's allowed",c:"var(--k2)",ic:"key"},
+ self:{n:"Which program it is",c:"var(--k1)",ic:"gear"},
+ tick:{n:"One-time code",c:"var(--ink)",ic:"ticket"}
+};
+const KID=["who","may","self"];
+/* High level: the three kinds of note, and what happens when they get mixed up. st = stations, sc = what travels between them [text, kind] */
+const NOTES=[
+ {id:"who",title:"This is Alex…",line:"A note that says who you are.",day:"The bar looks at your ID card. Nobody there phones the town hall.",online:"\"Sign in with…\", company login",names:"ID token (OpenID Connect), assertion (SAML)",
+  st:[["person","You"],["desk","id.example"],["shop","shop.example"]],sc:[["your passkey",null],["\"this is Alex\"","who"]],stop:"The shop never sees your passkey or password. It gets only the note.",
+  text:["A login service has already checked who you are, with the proofs from the first page. Instead of checking again, the shop asks the login service for a note.","The note is signed, so nobody can forge or change it. And it says who it's for: a note for the shop is no use anywhere else."],
+  bad:"A note written for someone else is passed on, or the shop doesn't read it carefully enough.",remember:"The shop doesn't check you. It checks the note.",
+  tr:[["Does the shop get my Google or Apple password?","No. You type it, or use your passkey, only at the login service. That's the whole point. But do check the address before you type."],["I'm logged in without being asked anything","You were still logged in at the login service from earlier. It recognises your browser and writes the note at once. That's called single sign-on."]]},
+ {id:"may",title:"May see the photos…",line:"A note that says what someone may do for you.",day:"You give the car park a key that starts the car but doesn't open the boot.",online:"\"Connect your calendar\", signing in on a TV",names:"access token, refresh token (OAuth 2.0)",
+  st:[["person","You"],["desk","id.example"],["shop","prints.example"]],sc:[["\"yes, the photos\"",null],["\"may see the photos\"","may"]],stop:"The print shop can fetch your photos, but it can't read your mail or change your password.",
+  text:["A print shop wants to fetch your photos from another website. In the past you would have given it your password, and with it everything else.","Now you tell the login service what you allow. The print shop gets a key that fits only this door, runs out by itself and can be taken back."],
+  bad:"The key is copied, or you allow more than you wanted because you didn't read the question.",remember:"This note doesn't say who you are. It says what its holder may do.",
+  tr:[["An app wants to \"read and delete all your mail\"","That's the key it's asking for. If it seems too much for what the app does, say no. Nothing is allowed before you agree."],["I changed my password, but the app still works","The app has its own key and never knew your password. Many services cancel such keys when you change the password, but not all. Look for \"connected apps\" in your account."]]},
+ {id:"self",title:"It's me, the program…",line:"A note that says which program is calling.",day:"The cleaning company has its own key and signs with its own name, not yours.",online:"API keys, nightly jobs, servers talking to servers",names:"API key, client secret, signed statement",
+  st:[["robot","The program"],["desk","id.example"],["shop","photos.example"]],sc:[["its own proof","self"],["\"may see the photos\"","may"]],stop:"No person is there. The program has to prove itself.",
+  text:["At three in the morning a backup job runs. Nobody is there to touch a sensor or click \"Allow\". So the program needs a proof of its own.","A program can't remember or hide anything as well as a person holding a phone. Its secret is in a file somewhere, and files get copied. That's why the best secret is one that doesn't have to be stored at all."],
+  bad:"The key ends up in published code, in a log or in a chat message. Whoever finds it is the program.",remember:"Programs need their own proof, not a borrowed person.",
+  tr:[["Can't the job simply use my account?","It works until you change your password, go on holiday or leave the company. And in the log it looks as if you did everything yourself."],["Someone wants my API key to help me","Treat it like a password. Whoever has it can do everything the key allows, and the bill comes to you."]]},
+ {id:"mix",title:"Don't mix them up",line:"Each note answers only one question.",day:"A cinema ticket gets you into the cinema. It doesn't prove your age.",online:"Many real security holes come from this mix-up",
+  st:[["robot","game.example"],["desk","another app's note"],["shop","shop.example"]],sc:[["\"may see the photos\"","may"],["\"so you must be Alex\"","who"]],stop:"The mistake: a permission is taken as proof of who is there.",
+  text:["The permission to see Alex's photos says nothing about who is holding it. If a shop accepts it as a login, every app that Alex has ever given a permission can log in as Alex.","That's why there are two standards. OAuth hands out permissions. OpenID Connect is built on top and adds the note about who you are."],
+  bad:"The app asks \"is it genuine?\" but not \"what is it for, and was it made for me?\".",remember:"Always ask two questions: what does this note say, and who is it for?",
+  tr:[["Is \"Sign in with…\" OAuth or OpenID Connect?","Usually OpenID Connect. It uses the same steps as OAuth, so people often mix up the names. The difference is the extra note: the ID token."],["Why does the login ask for access to my contacts?","Then the app wants two notes at once: who you are, and permission for your contacts. You can often sign in without agreeing to the second."]]}
+];
+/* Where you meet them: [name, kinds, remark] */
+const WAYS=[
+ ["\"Sign in with…\" button",["who"],"websites and apps"],["Company login",["who"],"one login for all work apps"],["ID token",["who"],"OpenID Connect"],["Assertion",["who"],"SAML"],
+ ["\"Connect your calendar\"",["may"],"one app uses another"],["Code on the TV screen",["may"],"you confirm on your phone"],["Access token",["may"],"short-lived key"],["Refresh token",["may"],"gets new access tokens"],
+ ["API key",["self"],"one long secret"],["Client secret",["self"],"an app's own password"],["Signed statement",["self"],"from a cloud platform"],["Nightly job",["self","may"],"proves itself, gets a key"],["Mail app",["who","may"],"knows you and reads your mail"]
+];
+const MIXES=[["A shop logs you in with an ID token","who","who's there?",1,"Made for exactly this, and made out to this shop."],["A shop logs you in with an access token","may","who's there?",0,"It says what's allowed, not who is holding it."],["A photo API accepts an access token","may","what's allowed?",1,"Made for this API, with exactly the rights you agreed to."],["A photo API accepts an ID token","who","what's allowed?",0,"It's addressed to the app and contains no permission."],["A whole team shares one API key","self","which program?",0,"Nobody can tell who did what, and changing it hurts everyone."]];
+
+/* Which one fits? Three questions; each answer narrows it down. */
+const ASK=[
+ {id:"p",q:"Is a person there?",o:[["yes","Yes, in front of a screen"],["no","No, a program runs alone"]]},
+ {id:"n",q:"What do you need to know?",when:{p:"yes"},o:[["who","Who the person is"],["may","Permission to use their data"]]},
+ {id:"w",q:"Whose users are they?",when:{p:"yes",n:"who"},o:[["own","My own, with accounts at my site"],["pub","Anyone, with an account elsewhere"],["firm","Staff of a company"]]},
+ {id:"b",q:"Can you type easily on the device?",when:{p:"yes",n:"may"},o:[["yes","Yes, it has a proper browser"],["no","No, it's a TV or a command line"]]},
+ {id:"h",q:"Where does the program run?",when:{p:"no"},o:[["cloud","On a platform that vouches for it"],["own","On my own server"],["simple","Anywhere, and the API knows only keys"]]}
+];
+const FITS={
+ own:{n:"None of these",r:null,k:[],t:"If people have an account at your own site and nobody else is involved, an ordinary login and a session are enough.",f:"This is what the first page is about."},
+ pub:{n:"OpenID Connect",r:"oidc",k:["who"],t:"The login service has already checked the person and gives you a signed note made out to your app.",f:"Not plain OAuth: it hands out permissions and doesn't tell you who's there."},
+ firm:{n:"OpenID Connect or SAML",r:"saml",k:["who"],t:"The company's login service decides who gets in. For something new, choose OpenID Connect. Many company apps still expect SAML, so you often need both.",f:"No separate passwords: when someone leaves, one switched-off account is enough."},
+ may:{n:"OAuth 2.0 with PKCE",r:"oauth",k:["may"],t:"You get a key that fits only what the person agreed to.",f:"Never ask for the person's password for the other service."},
+ dev:{n:"OAuth 2.0 device login",r:"dev",k:["may"],t:"The device shows a short code, and the person confirms on their phone.",f:"Only where there's really no browser: this way is easier to abuse."},
+ cloud:{n:"Signed statement from the platform",r:"wl",k:["self","may"],t:"The platform confirms which program is running, and you swap that for an access token. There's no secret that could leak.",f:"No API key: it would be one more secret that someone has to look after."},
+ server:{n:"OAuth 2.0 client credentials",r:"cc",k:["self","may"],t:"The program shows its own ID and secret at the login service and gets a short-lived access token for the API.",f:"Better than the secret itself: a signature with the program's own key."},
+ simple:{n:"API key",r:"key",k:["self"],t:"Simple and common. Give the key as few rights as possible, keep it in a secret store and change it regularly.",f:"If the API also offers short-lived tokens, take those."}
+};
+const PRESETS=[["Shop login",{p:"yes",n:"who",w:"pub"},"A shop wants to offer a \"Sign in with…\" button."],["Company app",{p:"yes",n:"who",w:"firm"},"A travel booking tool is to be used by a company's staff."],["Print my photos",{p:"yes",n:"may",b:"yes"},"A print shop wants to fetch photos from another website."],["TV app",{p:"yes",n:"may",b:"no"},"A TV app wants to play the films you've bought."],["Cloud job",{p:"no",h:"cloud"},"A build job in the cloud wants to publish a new version."],["Nightly backup",{p:"no",h:"own"},"A program on your own server copies photos every night."],["Weather data",{p:"no",h:"simple"},"A small script fetches the weather from a public API."],["My own site",{p:"yes",n:"who",w:"own"},"People have an account at your site, and that's all."]];
+function fit(a){
+ if(a.p==="no")return a.h?{cloud:"cloud",own:"server",simple:"simple"}[a.h]:null;
+ if(a.p!=="yes")return null;
+ if(a.n==="who")return a.w||null;
+ if(a.n==="may")return a.b?{yes:"may",no:"dev"}[a.b]:null;
+ return null;
+}
+
+const ACTS={
+ people:{id:"people",name:"With a person",short:"four ways",cols:["u","b","s","i","p"],
+  sides:{you:["You",["u","b"],"u"],app:["The app",["s"],"s"],desk:["Login service",["i"],"i"]},phases:[
+  {short:"Agree",name:"Agree beforehand",q:"How do the app and the login service know each other?",t:"Nobody trusts strangers. Long before you click anything, the app is registered with the login service. Among other things they agree on the address that answers may be sent to.",d:"With OpenID Connect the app fetches the login service's public keys from a known address. With SAML the two exchange a file with certificates and addresses."},
+  {short:"Send off",name:"Send off",q:"How do you get to the login service?",t:"The app doesn't ask for your password. It sends your browser to the login service, with a note about who's asking and what for. This detour is called a redirect.",d:"A TV can't send you anywhere, so it shows you a code to type in elsewhere."},
+  {short:"Prove",name:"Prove and agree",q:"Is it you, and is this all right with you?",t:"Now you're at the login service. Here you prove who you are, with a passkey for example. The app isn't involved and learns nothing about how you do it.",d:"With OAuth you're asked what the app may do. In a company nobody asks you: the company has already decided."},
+  {short:"Come back",name:"Come back",q:"How does the answer get to the app?",t:"The browser takes you back to the address agreed beforehand. What it carries passes through your device, so it could be seen or copied there.",d:"OAuth and OpenID Connect send only a one-time code through the browser. SAML sends the whole signed note. A TV gets nothing sent and has to keep asking."},
+  {short:"Check",name:"Swap and check",q:"Is the answer genuine, and is it for me?",t:"Now the app has to look closely. Most of the known security holes come from checks that somebody left out in this step.",d:"OAuth and OpenID Connect swap the code for the real tokens, directly from server to server. With SAML there's nothing to swap, so everything depends on checking the signature properly."},
+  {short:"Use",name:"Use it",q:"What does the app do with it?",t:"With a note about who you are, the app starts a session of its own. With a permission, it fetches your data from the other service.",d:"After signing in, the note has done its job. An access token is used again and again until it runs out."},
+  {short:"End",name:"Log out or take back",q:"Is it over everywhere?",t:"Now there are several places where you're logged in: the app, the login service and perhaps other apps. Logging out in one place doesn't automatically end the others.",d:"A sign-in is ended by logging out. A permission stays until you take it back, even if you're logged out everywhere."}]},
+ machines:{id:"machines",name:"Without a person",short:"three ways",cols:["v","j","x","i","p","d"],
+  sides:{job:["The program",["v","j"],"j"],api:["The API",["p","d"],"p"]},phases:[
+  {short:"Set up",name:"Set up",q:"How does anyone know this program?",t:"A person sets this up once. Here it's decided what the program may do later, and whether there will be a secret that somebody has to protect.",d:"An API key and a client secret have to be copied to the program. With a signed statement you store only a rule: \"trust this platform for this job\"."},
+  {short:"Get a token",name:"Get a token",q:"Does it need a permission first?",t:"Two of the three ways first swap the program's own proof for a short-lived access token. The long-lived proof then never travels to the API.",d:"The API key skips this step. That makes it simple, and it's also the reason it's so valuable to thieves."},
+  {short:"Use",name:"Use it",q:"What goes along with every request?",t:"The program calls the API and shows what it has.",d:"The API key is the secret itself, sent every time. An access token is only a short-lived stand-in."},
+  {short:"Check",name:"Check it",q:"Who is calling, and may they?",t:"The API checks whether what it was shown is genuine and what's allowed with it.",d:"A key has to be looked up in a list. A signed token can be checked with a public key, without asking anybody."},
+  {short:"Replace",name:"Replace it",q:"What happens when it's old or has leaked?",t:"Every secret has to be replaced one day, regularly or in a hurry. How hard that is decides whether anyone really does it.",d:"Keys and secrets have to be swapped by hand or by a tool. With a signed statement there's nothing to swap, because nothing is stored."}]}
+};
+const AID=Object.keys(ACTS);
+const R=(id,act,name,full,kinds,c)=>({id,act,name,full,kinds,c,color:"var(--accent)"});
+const U=["You","alex"],B=["Browser","on your laptop"],ID=["id.example","login service"];
+const ROUTES=Object.fromEntries([
+ R("oidc","people","OpenID Connect","\"Sign in with…\"",["who"],{u:U,b:B,s:["shop.example","wants to know you"],i:ID}),
+ R("oauth","people","OAuth 2.0","one app uses another",["may"],{u:U,b:B,s:["prints.example","wants your photos"],i:ID,p:["photos.example","has your photos"]}),
+ R("saml","people","SAML 2.0","company login",["who"],{u:U,b:B,s:["travel.example","travel booking"],i:["login.firm.example","company login"]}),
+ R("dev","people","Device login","TV or command line",["may"],{u:U,b:["Browser","on your phone"],s:["TV app","in the living room"],i:ID,p:["films.example","has your films"]}),
+ R("key","machines","API key","one long-lived secret",["self"],{v:["Admin","sets it up"],j:["Backup job","runs at night"],p:["photos.example","API"],d:["Key list","hashes, rights"]}),
+ R("cc","machines","Client credentials","ID and secret for a token",["self","may"],{v:["Admin","sets it up"],j:["Backup job","runs at night"],i:["id.example","issues tokens"],p:["photos.example","API"]}),
+ R("wl","machines","Signed statement","the platform vouches",["self","may"],{v:["Admin","sets it up"],j:["Backup job","in the cloud"],x:["cloud.example","the platform"],i:["id.example","issues tokens"],p:["photos.example","API"]})
+].map(r=>[r.id,r]));
+const ROF=a=>Object.keys(ROUTES).filter(r=>ROUTES[r].act===a);
+const CELLS={
+/* ---------------- WITH A PERSON ---------------- */
+oidc:[
+ {k:"Register the shop",m:[["s","i","name + return address"],["i","s","client ID + secret","self"],["s","i","your public keys, please"],["i","s","public keys"]],u:"You don't notice any of this. It happened long before your visit.",s:"Gets an ID and a secret of its own. It also fetches the public keys it will use to check signatures.",i:"Notes which address it may send answers to. It won't send anything anywhere else.",w:["shop.example","Shop","not logged in"]},
+ {k:"To the login service",m:[["u","b","Sign in with id.example"],["b","s","start the login"],["s","=","make up state, nonce, PKCE secret"],["s","b","go to id.example + request"],["b","i","request: openid + challenge"]],u:"You click the button and suddenly you're on another website. Look at the address: this is where you'll prove who you are.",s:"Remembers three random values, so that later it can tell whether the answer belongs to this login.",i:"Sees which app is asking and what it wants. The word \"openid\" means: tell me who this is.",w:["id.example","Log in","to go to shop.example"]},
+ {k:"Show your proof",m:[["i","b","who are you?"],["u","b","finger, face or PIN"],["b","i","signature of your passkey"],["i","=","that's alex"],["i","b","share name and email?"],["u","b","yes"],["b","i","yes"]],u:"You log in here, not at the shop. If you're already logged in, this step is skipped.",s:"Sees nothing of this and doesn't know whether you used a password or a passkey.",i:"Checks who you are. This is the login from the first page.",w:["id.example","shop.example asks for","your name and email"]},
+ {k:"Back with a code",m:[["i","=","make a one-time code"],["i","b","back to shop.example + code","tick"],["b","s","code + state","tick"],["s","=","my state from before? yes"]],u:"You're back at the shop. For a moment a long code is in the address bar.",s:"Compares the state. If it doesn't fit, someone has slipped in a login that wasn't started here.",i:"Sends the code only to the address agreed beforehand. It should be valid for ten minutes at most, and it works only once.",w:["shop.example","One moment…","…/cb?code=Spl…"]},
+ {k:"Swap the code for the note",m:[["s","i","code","tick"],["s","i","PKCE secret + client secret","self"],["i","=","fits the challenge? yes"],["i","s","ID token: this is alex","who"],["s","=","signature? sender? for me?"],["s","=","my nonce? not expired?"]],u:"Takes a fraction of a second. None of it passes through your browser.",s:"Now holds the note and checks every line of it. A genuine signature alone isn't enough.",i:"Checks that the one swapping the code is the one who started the login.",w:["shop.example","One moment…","signing you in"]},
+ {k:"The shop's own session",m:[["s","=","id.example + 24-819 = Alex"],["s","b","its own session cookie"],["b","u","Hello, Alex!"]],u:"You're in. From now on it's an ordinary session, as on the first page.",s:"Recognises you by sender plus ID, not by your email address. An address can change or be given to someone else.",i:"Isn't needed any more.",w:["shop.example","Hello, Alex!","3 open orders"]},
+ {k:"Log out, but where?",m:[["u","b","log out"],["b","s","log out"],["s","=","delete my session"],["s","b","at id.example as well?"],["b","i","log out"]],u:"If you log out only at the shop, one click on \"Sign in with…\" lets you in again without asking. That matters on shared computers.",s:"Ends its own session. Whether it also ends the one at the login service is up to the shop.",i:"Can tell the other apps that you're gone, if they support it.",w:["shop.example","Goodbye!","logged out here"]}],
+oauth:[
+ {k:"Register the print shop",m:[["s","i","name + return address"],["i","s","client ID + secret","self"],["i","p","my public keys"]],u:"You don't notice any of this.",s:"Is registered as an app that may ask for photos. Asking doesn't mean getting.",i:"Knows the print shop and the list of rights that exist, for example \"read photos\" and \"delete photos\".",w:["prints.example","Photo prints","from 9 cents"]},
+ {k:"Ask for the photos",m:[["u","b","print my photos"],["b","s","connect photos.example"],["s","=","make up state, PKCE secret"],["s","b","go to id.example + request"],["b","i","request: read photos"]],u:"You want to print photos that are stored elsewhere. The print shop sends you to the login service instead of asking for your password.",s:"Asks for as little as possible: reading, not deleting. This list of wishes is called the scope.",i:"Sees who wants what. The word \"openid\" is missing, so nobody has asked who you are.",w:["id.example","Log in","to go on to prints.example"]},
+ {k:"Allow it",m:[["i","b","who are you?"],["b","i","signature of your passkey"],["i","b","prints.example: see your photos?"],["u","b","allow"],["b","i","allow"]],u:"You're asked what the print shop may do. This is the only moment when you can say no, so read it.",s:"Waits. It can't influence what's shown to you here.",i:"Notes what you've agreed to. You can take it back at any time.",w:["id.example","prints.example wants to","see your photos"]},
+ {k:"Back with a code",m:[["i","=","make a one-time code"],["i","b","back to prints.example + code","tick"],["b","s","code + state","tick"],["s","=","my state from before? yes"]],u:"You're back at the print shop.",s:"Has a code, but no permission yet.",i:"Deliberately sends only a code through the browser, not the key itself.",w:["prints.example","One moment…","…/cb?code=Spl…"]},
+ {k:"Swap the code for the key",m:[["s","i","code","tick"],["s","i","PKCE secret + client secret","self"],["i","=","fits the challenge? yes"],["i","s","access token: read photos","may"],["i","s","refresh token","may"]],u:"You notice nothing.",s:"Gets a short-lived key for the photos and a long-lived one for getting new keys. It shouldn't look inside: they're made for the API.",i:"Writes down who the key is for, what it opens and when it runs out.",w:["prints.example","One moment…","loading your photos"]},
+ {k:"Fetch the photos",m:[["s","p","GET /photos + access token","may"],["p","=","genuine? for me? may read?"],["p","s","your photos"],["s","b","choose your pictures"]],u:"You see your photos at the print shop and choose the ones you want.",s:"Shows the key with every request. If it has run out, the print shop gets a new one with the refresh token.",i:"Isn't asked, if the API can check the signature itself.",w:["prints.example","Your photos","choose 10 pictures"]},
+ {k:"Take it back",m:[["u","b","remove prints.example"],["b","i","remove"],["i","=","refresh token is void"],["s","i","refresh token","may"],["i","s","no"]],u:"Under \"connected apps\" you remove the print shop. Simply logging out there isn't enough.",s:"Gets no new keys. A key it already has may still work for a few minutes.",i:"Cancels the permission. Now and then it's worth looking at what has piled up there.",w:["id.example","Connected apps","prints.example removed"]}],
+saml:[
+ {k:"Exchange certificates",m:[["s","i","my name + return address"],["i","s","certificate with public key"]],u:"You don't notice any of this. Two administrators have set it up.",s:"Stores the company's certificate. From now on it believes everything that's signed with the matching key.",i:"Stores which address answers for the travel tool go to. This information is called metadata.",w:["travel.example","Travel booking","not logged in"]},
+ {k:"To the company login",m:[["u","b","open travel.example"],["b","s","GET /"],["s","=","make a request, number _a7c1"],["s","b","go to the company login"],["b","i","request _a7c1"]],u:"You open the travel tool and end up at your company's login page.",s:"Remembers the number of its request, so that it can recognise the answer.",i:"Reads the request: a small XML text, packed into the address.",w:["login.firm.example","Company login","to go to travel.example"]},
+ {k:"Company login",m:[["i","b","who are you?"],["b","i","signature of your passkey"],["i","=","alex, sales, may travel"]],u:"You log in as you do every morning. Nobody asks for your consent: your company has decided that you may use the tool.",s:"Sees nothing of this.",i:"Checks who you are and whether you may use this app at all.",w:["login.firm.example","Good morning","log in"]},
+ {k:"Back with the note itself",m:[["i","=","write and sign: this is alex"],["i","b","page with the signed answer","who"],["b","s","POST the signed answer","who"]],u:"A blank page flashes up. It contains a form that sends itself.",s:"Gets the complete note straight from your browser. There's no code and no second conversation.",i:"Signs the note, because it passes through your browser and could be changed there.",w:["travel.example","One moment…","sending the form"]},
+ {k:"Check the signature",m:[["s","=","signed by the company?"],["s","=","which part exactly is signed?"],["s","=","answer to _a7c1? for me? in time?"],["s","=","seen before? note its number"]],u:"You notice nothing.",s:"Has to find out alone whether everything is right. It must use only the part that's really signed, and accept each note only once.",i:"Isn't involved any more.",w:["travel.example","One moment…","signing you in"]},
+ {k:"The tool's own session",m:[["s","=","alex, role from the note: sales"],["s","b","its own session cookie"],["b","u","Hello, Alex!"]],u:"You're in, and you've never had a password for this tool.",s:"Often takes name, department and role from the note and creates your account at the first login.",i:"Isn't needed any more.",w:["travel.example","Hello, Alex!","book a trip"]},
+ {k:"Log out everywhere",m:[["u","b","log out"],["b","s","log out"],["s","b","signed logout request"],["b","i","signed logout request"],["i","b","on to the other apps too"]],u:"With luck you're logged out everywhere. In practice an app often doesn't take part, so close the browser on shared computers.",s:"Ends its session and tells the company login.",i:"Goes through all apps you've used today. This is called single logout.",w:["login.firm.example","Logged out","from 3 of 3 apps"]}],
+dev:[
+ {k:"Register the TV app",m:[["s","i","name of the app"],["i","s","client ID, no secret"]],u:"You've installed the app on your TV.",s:"Gets only an ID. A secret in an app that anyone can install wouldn't stay secret.",i:"Knows the app, but can't be sure that it's really the one that's calling.",w:["phone","Nothing yet","the TV is on"]},
+ {k:"A code on the screen",m:[["u","s","sign in"],["s","i","I need a code"],["i","s","device code for asking","tick"],["i","s","short code WDJB-MJHT","tick"],["s","u","id.example/tv: WDJB-MJHT"]],u:"The TV shows an address and a short code. Nobody has to type a password with the remote control.",s:"Gets two codes: a short one to show you, and a long one to ask with.",i:"Has given out two codes that belong together, and doesn't yet know who will come.",w:["phone","Look at the TV","WDJB-MJHT"]},
+ {k:"Confirm on the phone",m:[["u","b","open id.example/tv"],["b","i","WDJB-MJHT"],["i","b","who are you?"],["b","i","signature of your passkey"],["i","b","connect a TV?"],["u","b","yes, that's mine"],["b","i","yes"]],u:"You type in the code and log in on your phone. Say yes only if the code is from your own TV.",s:"Waits and keeps showing the code.",i:"Links the short code with your account. It can't see whether you're really sitting in front of this TV.",w:["id.example","Connect a TV?","watch your films"]},
+ {k:"Keep asking",m:[["s","i","device code: done yet?","tick"],["i","s","not yet"],["s","=","wait 5 seconds"],["s","i","device code: done yet?","tick"]],u:"The TV seems to be doing nothing.",s:"Asks every few seconds, because nobody can send anything to a TV.",i:"Answers \"not yet\" until you've agreed or the code runs out.",w:["id.example","Done","look at your TV"]},
+ {k:"The TV gets its key",m:[["i","=","alex has agreed"],["i","s","access token: watch films","may"],["i","s","refresh token","may"]],u:"The TV switches to the start page by itself.",s:"Gets the key directly as the answer to its question. There was no return through a browser, so no check against state either.",i:"Hands out the key to whoever has the long code.",w:["id.example","Done","look at your TV"]},
+ {k:"Watch films",m:[["s","p","GET /films + access token","may"],["p","=","genuine? for me? may watch?"],["p","s","your films"],["s","u","film night"]],u:"You see your films.",s:"Works from now on like any other OAuth app.",i:"Is needed only when the key has to be renewed.",w:["phone","Not needed","enjoy the film"]},
+ {k:"Disconnect the TV",m:[["u","b","remove the TV"],["b","i","remove"],["i","=","refresh token is void"],["s","i","refresh token","may"],["i","s","no"]],u:"Do this before you sell the TV or leave a holiday flat.",s:"Shows the sign-in screen again.",i:"Cancels the permission of this one device. The others stay connected.",w:["id.example","My devices","TV removed"]}],
+/* ---------------- WITHOUT A PERSON ---------------- */
+key:[
+ {k:"Create a key",m:[["v","p","a key for the backup job"],["p","d","hash of the key, may read"],["p","v","the key, shown once","self"],["v","j","into the secret store","self"]],j:"Somebody copies the key by hand. From then on it's in one more place.",p:"Stores only a hash, as with a password. The key itself is shown just once.",l:"Key created: backup-job, read only"},
+ {k:"Nothing to get",m:[["j","=","the key is all it needs"]],j:"No detour. That's why API keys are so popular.",p:"Sees nothing of this.",l:"(no request)"},
+ {k:"Send the key along",m:[["j","p","GET /photos + key","self"]],j:"Sends the secret itself with every single request.",p:"The key belongs in a header, never in the address: addresses end up in logs.",l:"GET /photos\nX-Api-Key: 9f2c…e81a"},
+ {k:"Look it up",m:[["p","d","whose key is this?"],["d","p","backup job, may read"],["p","j","photos"]],j:"Gets its photos.",p:"Knows only that someone has the key. Whether it's really the backup job can't be seen.",l:"9f2c…  → backup-job  read  200 OK"},
+ {k:"Swap it by hand",m:[["v","p","a second key, please"],["p","v","new key","self"],["v","j","replace it","self"],["v","p","delete the old one"],["p","d","old key is void"]],j:"For a short time both keys work, so that nothing breaks during the swap.",p:"Should let you have two keys at the same time. Otherwise nobody dares to change them.",l:"Key 9f2c… deleted, 41b7… active"}],
+cc:[
+ {k:"Register the job",m:[["v","i","register the backup job"],["i","v","client ID + secret","self"],["v","j","into the secret store","self"]],j:"There's a long-lived secret here too, but it's shown only to the login service.",p:"Has nothing to do with it. New programs don't have to be set up at every API.",l:"Client registered: backup-job, scope photos.read"},
+ {k:"Swap the secret for a token",m:[["j","i","client ID + secret","self"],["i","=","known? may read photos"],["i","j","access token, 10 minutes","may"]],j:"Introduces itself and gets a key for a few minutes. There's no refresh token: if it needs a new key, it simply asks again.",p:"Sees nothing of this.",l:"POST /token\ngrant_type=client_credentials&scope=photos.read"},
+ {k:"Send the token along",m:[["j","p","GET /photos + access token","may"]],j:"Sends only the short-lived token. The secret stays with the job and the login service.",p:"Gets a token like the ones used by apps with people.",l:"GET /photos\nAuthorization: Bearer eyJ…"},
+ {k:"Check the signature",m:[["p","=","signature? for me? expired?"],["p","=","photos.read? then read only"],["p","j","photos"]],j:"Gets its photos.",p:"Checks the token by itself. It says which program this is and what it may do.",l:"sub=backup-job  scope=photos.read  200 OK"},
+ {k:"Swap the secret",m:[["v","i","a second secret, please"],["i","v","new secret","self"],["v","j","replace it","self"],["v","i","delete the old one"]],j:"The token renews itself every few minutes. The secret has to be swapped by hand or by a tool.",p:"Notices nothing. That's an advantage over an API key.",l:"Secret for backup-job replaced"}],
+wl:[
+ {k:"Store a rule, not a secret",m:[["v","i","trust cloud.example for this job"],["i","x","your public keys, please"],["x","i","public keys"]],j:"Gets nothing at all. There's no secret that could end up in a file.",p:"Has nothing to do with it.",l:"Rule: cloud.example / team-7 / backup-job → photos.read"},
+ {k:"Swap a statement for a token",m:[["j","x","who am I?"],["x","j","signed: this is backup-job","self"],["j","i","the signed statement","self"],["i","=","signature? rule for this job?"],["i","j","access token, 10 minutes","may"]],j:"Asks its platform for a signed statement. The platform knows for sure, because it started the job itself.",p:"Sees nothing of this.",l:"POST /token\ngrant_type=…:jwt-bearer&assertion=eyJ…"},
+ {k:"Send the token along",m:[["j","p","GET /photos + access token","may"]],j:"No different from client credentials.",p:"Can't tell how the program got its token, and doesn't need to.",l:"GET /photos\nAuthorization: Bearer eyJ…"},
+ {k:"Check the signature",m:[["p","=","signature? for me? expired?"],["p","=","photos.read? then read only"],["p","j","photos"]],j:"Gets its photos.",p:"The same check as with client credentials.",l:"sub=backup-job  scope=photos.read  200 OK"},
+ {k:"Nothing to swap",m:[["j","x","who am I?"],["x","j","a fresh statement","self"],["x","=","changes its own keys now and then"]],j:"The statement is only valid for a short time, and the platform issues new ones by itself.",p:"Notices nothing.",l:"(nothing to do)"}]
+};
+/* What app (s) and login service (i) learn: [from phase, text]; no = what they don't get */
+const KNOW={
+ oidc:{s:[[0,"the public keys of id.example"],[4,"your ID there: 24-819"],[4,"name and email, if you agreed"]],sno:"your password or passkey",i:[[1,"that someone wants to go to shop.example"],[2,"that it's you, and when"]],ino:"what you buy there"},
+ oauth:{s:[[4,"a key to your photos, for reading"],[5,"the photos themselves"]],sno:"your password, or anything you didn't allow",i:[[1,"that prints.example is asking for photos"],[2,"what you've allowed"]],ino:"which pictures you print"},
+ saml:{s:[[0,"the company's certificate"],[4,"name, email and department"]],sno:"your company password",i:[[1,"that someone is opening travel.example"],[2,"that it's you, and when"]],ino:"where you're travelling"},
+ dev:{s:[[1,"a code to show and a code to ask with"],[4,"a key to your films"]],sno:"your password",i:[[1,"that some TV wants to sign in"],[2,"that you've agreed to it"]],ino:"whether the TV is really yours"}
+};
+const XH={people:["Answers the question","Travels through the browser","Strong point","Weak point","Around since"],machines:["If a copy leaks","Strong point","Weak point","Good for"]};
+const XTRA={
+ oidc:["Who is this?","Only a one-time code","One login for many apps, easy to check","If the login service fails, all the apps fail too","2014"],
+ oauth:["What may this app do?","Only a one-time code","Limited rights without a password, can be taken back","People agree without reading","2012"],
+ saml:["Who is this, and which role?","The whole signed note","Supported by very many company apps","XML signatures are hard to check properly","2005"],
+ dev:["What may this device do?","A short code that you type in","Works without a keyboard and browser","The code can come from someone else's device","2019"],
+ key:["Works until somebody notices and deletes it","Simple, works everywhere","The secret itself travels with every request","Small scripts, public data, when nothing else is offered"],
+ cc:["Token: useless after a few minutes. Secret: works until it's replaced","The API never sees the secret","There's still a secret to look after","Programs on your own servers"],
+ wl:["Statement and token soon run out by themselves","No stored secret at all","Works only where a platform can vouch","Cloud jobs and build pipelines"]
+};
+const MAP={u:["You",95,250],b:["Browser",310,90],s:["App",560,250],i:["Login",560,90],p:["API",830,250],v:["Admin",310,90],j:["Job",310,250],x:["Cloud",95,250],d:["Keys",985,90]};
+const MAPN={dev:{s:"TV",b:"Phone"},cc:{i:"Tokens"},wl:{i:"Tokens"}};
+
+/* Redirect map: the real requests of the four ways. path = boxes the request passes; back = directly, without the browser.
+   p = [name, value, meaning, kind]. */
+const HOPS={
+oidc:[
+ {n:"Off to the login",path:["s","b","i"],line:"GET https://id.example/authorize?…",t:"The shop answers your click with \"302: go there\". Your browser opens the address, with everything in it.",
+  p:[["response_type","code","Please send a code, not the note itself."],["client_id","shop-7d1","Which app is asking. Not a secret."],["redirect_uri","https://shop.example/cb","Where the answer should go. Must match the registered address exactly."],["scope","openid email","\"openid\" makes it a sign-in: tell me who this is."],["state","x3Kq…","Random. Comes back unchanged and shows that the login was started here."],["nonce","n7Lw…","Random. Will be inside the ID token, so that an old one can't be used again."],["code_challenge","E9Melhoa…","SHA-256 of the PKCE secret. The secret itself stays with the shop."],["code_challenge_method","S256","How the challenge was calculated."]]},
+ {n:"You log in",path:["b","i"],line:"POST https://id.example/login",t:"This part is between you and the login service. No standard says what it has to look like.",
+  p:[["your proof","passkey or password","Goes only to id.example. The shop never gets to see it."]]},
+ {n:"Back with a code",path:["i","b","s"],line:"GET https://shop.example/cb?…",t:"Again a redirect. Everything here is in the address bar and the browser history for a moment.",
+  p:[["code","SplxlOBe…","The one-time code. Useless without the PKCE secret.","tick"],["state","x3Kq…","The same value as before? If not, stop here."],["iss","https://id.example","Who is answering. Helps if an app uses several login services."]]},
+ {n:"Swap the code",path:["s","i"],back:1,line:"POST https://id.example/token",t:"Now the shop's server talks to the login service directly. Your browser sees nothing of this.",
+  p:[["grant_type","authorization_code","I have a code and want to swap it."],["code","SplxlOBe…","The code from the address bar.","tick"],["code_verifier","dBjftJeZ…","The PKCE secret. Proves that the shop also started this login.","self"],["client_id + secret","shop-7d1 + …","The shop's own login.","self"],["redirect_uri","https://shop.example/cb","The same address once more. OAuth 2.1 will drop this."]]},
+ {n:"The note arrives",path:["i","s"],back:1,line:"200 OK, application/json",t:"The answer to the previous request. The ID token has three parts and is signed.",
+  p:[["id_token","eyJhbGciOi…","The note: this is Alex, for shop-7d1, from id.example.","who"],["access_token","2YotnFZF…","A permission, here for fetching name and email.","may"],["token_type","Bearer","Whoever has it may use it, so keep it safe."],["expires_in","600","The access token is valid for 10 minutes."]]},
+ {n:"You're in",path:["s","b"],line:"302 Found, Location: /",t:"The shop has checked the note. From here on it's an ordinary session.",
+  p:[["Set-Cookie","__Host-id=7f3a…","The shop's own cookie. It has nothing to do with id.example any more."]]}],
+oauth:[
+ {n:"Ask for the photos",path:["s","b","i"],line:"GET https://id.example/authorize?…",t:"Looks almost like a sign-in. The difference is in the scope.",
+  p:[["response_type","code","Please send a code."],["client_id","prints-22","Which app is asking."],["redirect_uri","https://prints.example/cb","Where the answer should go."],["scope","photos.read","What it wants to do. No \"openid\", so it's not a sign-in."],["state","k8Rd…","Random. Shows that this was started here."],["code_challenge","E9Melhoa…","SHA-256 of the PKCE secret."],["code_challenge_method","S256","How the challenge was calculated."]]},
+ {n:"You agree",path:["b","i"],line:"POST https://id.example/consent",t:"You log in and see what the print shop is asking for. You can say no.",
+  p:[["your proof","passkey or password","Goes only to id.example."],["decision","allow photos.read","Exactly this is written into the token, and no more."]]},
+ {n:"Back with a code",path:["i","b","s"],line:"GET https://prints.example/cb?…",t:"If you'd said no, there would be error=access_denied here instead of a code.",
+  p:[["code","SplxlOBe…","The one-time code.","tick"],["state","k8Rd…","The same value as before? If not, stop here."],["iss","https://id.example","Who is answering."]]},
+ {n:"Swap the code",path:["s","i"],back:1,line:"POST https://id.example/token",t:"Directly from server to server.",
+  p:[["grant_type","authorization_code","I have a code and want to swap it."],["code","SplxlOBe…","The code from the address bar.","tick"],["code_verifier","dBjftJeZ…","The PKCE secret.","self"],["client_id + secret","prints-22 + …","The print shop's own login.","self"]]},
+ {n:"The key arrives",path:["i","s"],back:1,line:"200 OK, application/json",t:"No ID token: nobody asked who you are.",
+  p:[["access_token","2YotnFZF…","The key to the photos.","may"],["refresh_token","tGzv3JOk…","For getting new keys later, without you.","may"],["scope","photos.read","What you really agreed to. Can be less than was asked for."],["expires_in","600","Valid for 10 minutes."]]},
+ {n:"Fetch the photos",path:["s","p"],back:1,line:"GET https://photos.example/albums",t:"Only now does the third party join in: the API that has your photos.",
+  p:[["Authorization","Bearer 2YotnFZF…","The key goes into a header, never into the address.","may"]]}],
+saml:[
+ {n:"Off to the company",path:["s","b","i"],line:"GET https://login.firm.example/sso?…",t:"Here too the request travels in the address, as compressed XML.",
+  p:[["SAMLRequest","fZJNT8Mw…","The request: number _a7c1, from travel.example. Packed with DEFLATE and base64."],["RelayState","/trips/42","Comes back unchanged. The tool uses it to find the page you wanted."]]},
+ {n:"You log in",path:["b","i"],line:"POST https://login.firm.example/login",t:"The usual company login, often with a second proof.",
+  p:[["your proof","passkey or password","Goes only to the company login."]]},
+ {n:"Back with the note",path:["i","b","s"],line:"POST https://travel.example/acs",t:"Not a redirect but a form that sends itself: the note is too long for an address. It passes through your browser in full.",
+  p:[["SAMLResponse","PHNhbWxw…","The signed note itself, as base64. Anyone who can see it can read it.","who"],["RelayState","/trips/42","Unchanged from before."]]},
+ {n:"You're in",path:["s","b"],line:"302 Found, Location: /trips/42",t:"There was no direct conversation between the tool and the company login. The tool relies entirely on the signature.",
+  p:[["Set-Cookie","__Host-id=c04e…","The tool's own cookie."]]}],
+dev:[
+ {n:"The TV wants a code",path:["s","i"],back:1,line:"POST https://id.example/device",t:"No browser is involved. The TV calls the login service directly.",
+  p:[["client_id","tv-app-3","Which app is asking. There's no secret."],["scope","films.watch","What it wants to do."]]},
+ {n:"Two codes",path:["i","s"],back:1,line:"200 OK, application/json",t:"One code is for you, the other is for the TV.",
+  p:[["user_code","WDJB-MJHT","Short, for reading and typing.","tick"],["device_code","GmRhmhcx…","Long. The TV asks with it.","tick"],["verification_uri","https://id.example/tv","Where you should go."],["interval","5","Wait at least 5 seconds between questions."],["expires_in","900","After 15 minutes it's all over."]]},
+ {n:"You confirm",path:["b","i"],line:"POST https://id.example/tv",t:"On your phone, in an ordinary browser. The link between phone and TV is only the short code.",
+  p:[["user_code","WDJB-MJHT","The code from the TV, or from someone who wants to trick you.","tick"],["your proof","passkey or password","Goes only to id.example."]]},
+ {n:"Done yet?",path:["s","i"],back:1,line:"POST https://id.example/token",t:"The TV asks this again and again. Until you've agreed, the answer is \"authorization_pending\".",
+  p:[["grant_type","urn:ietf:params:oauth:grant-type:device_code","I'm asking about a device login."],["device_code","GmRhmhcx…","The long code.","tick"],["client_id","tv-app-3","Which app is asking."]]},
+ {n:"The key arrives",path:["i","s"],back:1,line:"200 OK, application/json",t:"The first \"yes\" after many times \"not yet\".",
+  p:[["access_token","2YotnFZF…","The key to your films.","may"],["refresh_token","tGzv3JOk…","So that you don't have to type a code every evening.","may"]]},
+ {n:"Watch films",path:["s","p"],back:1,line:"GET https://films.example/mine",t:"From here on it's like any other OAuth app.",
+  p:[["Authorization","Bearer 2YotnFZF…","The key in the header.","may"]]}]
+};
+/* What if…? Each attack against a careless and a careful app. st: ok (holds), part (partly), no (fails). */
+const A_T=["t","Attacker","somewhere else"],A_S=["s","shop.example","the app"],A_I=["i","id.example","login service"];
+const ATT=[
+ {id:"code",name:"A stolen code",on:"OAuth, OpenID Connect",q:"The one-time code passes through the browser. Someone gets a copy, for example through another app on the phone or from a log file.",hint:"The code is deliberately only a claim ticket. The question is whether the ticket alone is enough.",chk:"PKCE",
+  actors:[A_S,A_T,A_I],
+  r:{weak:["no","The ticket is enough","This app has no secret, as is usual on phones. Whoever is first to show the code gets the tokens.",[["s","i","request without a challenge"],["i","t","a copy of the code","tick"],["t","i","the code","tick"],["i","t","access token for alex","may"]]],
+   good:["ok","The second half is missing","The login service has noted the challenge. Only the app that started the login knows the secret that goes with it.",[["s","i","request + challenge"],["i","t","a copy of the code","tick"],["t","i","the code, without PKCE secret","tick"],["i","=","doesn't fit: refuse"]]]},
+  fix:"PKCE for every app, even those with a secret of their own. The current security guide (RFC 9700) demands it for apps without a secret and recommends it for all others."},
+ {id:"slip",name:"Someone else's login",on:"OAuth, OpenID Connect, SAML",q:"An attacker starts a login with their own account, stops just before the end, and gets your browser to open the last link.",hint:"Sounds harmless: you're in their account, not they in yours. But then you enter your card or upload your files there.",chk:"state, PKCE or nonce",
+  actors:[A_T,["b","Your browser","in good faith"],A_S],
+  r:{weak:["no","You're logged in as someone else","The app swaps every code it gets. You don't notice that the wrong name is at the top.",[["t","b","link with the attacker's code","tick"],["b","s","the code","tick"],["s","=","swapped: this is mallory"],["s","b","session for mallory"]]],
+   good:["ok","This login wasn't started here","The app gave your browser a random value at the start. The attacker's link contains a different one, or none.",[["t","b","link with the attacker's code","tick"],["b","s","code + unknown state","tick"],["s","=","not started in this browser"],["s","b","please start again"]]]},
+  fix:"Tie every answer to the browser that asked. With SAML the number of the request does the same job, but only if the app accepts no answers it didn't ask for."},
+ {id:"swap",name:"A token from another app",on:"OAuth used as a login",q:"You sign in to a harmless-looking game with id.example. The game keeps your token and shows it to the shop.",hint:"The token is genuine and it's about you. It just wasn't made for the shop.",chk:"aud: who is it for?",
+  actors:[["g","game.example","dishonest"],A_S,A_I],
+  r:{weak:["no","The game logs in as you","The shop asks only whose token it is. It takes a permission as proof of who is there.",[["g","s","alex's access token","may"],["s","i","whose token is this?"],["i","s","alex"],["s","g","session for alex"]]],
+   good:["ok","Not made for me","The shop accepts only ID tokens, and only those with its own ID in the \"aud\" line.",[["g","s","alex's ID token for the game","who"],["s","=","genuine, but for game-55"],["s","g","refused"]]]},
+  fix:"Use OpenID Connect for signing in, never a bare access token. And check who the note is made out to, every time."},
+ {id:"wrap",name:"A forged SAML note",on:"SAML",q:"Mallory works at the company and gets a genuine, signed note that says \"this is Mallory\". Then Mallory adds a second, unsigned one that says \"this is Alex\".",hint:"Known as signature wrapping. The signature isn't broken: the app checks one part of the document and reads another.",chk:"read only what's signed",
+  actors:[["t","Mallory","a colleague"],["s","travel.example","the app"]],
+  r:{weak:["no","The wrong note is read","The app finds a valid signature somewhere in the document. Then it takes the name from the first note it sees.",[["t","=","own note, signed: this is mallory"],["t","=","second note, unsigned: this is alex"],["t","s","both in one document","who"],["s","=","valid signature found"],["s","=","first note says: alex"],["s","t","session for alex"]]],
+   good:["ok","Only the signed part counts","The app allows exactly one note and reads only from the part that the signature covers.",[["t","s","both in one document","who"],["s","=","two notes? not allowed"],["s","t","refused"]]]},
+  fix:"Never write your own SAML check. Use a well-maintained library, keep it up to date, and have it reject anything that looks unusual."},
+ {id:"mail",name:"The same email address",on:"OpenID Connect, SAML",q:"The shop recognises customers by their email address. Another login service lets anyone enter any address without checking it.",hint:"An email address is a contact detail, not an identity. It can be unverified, change, or be given to a new person.",chk:"iss + sub",
+  actors:[A_T,["i","other-id.example","careless login service"],A_S],
+  r:{weak:["no","Same address, same customer?","The shop finds an account with this address and opens it.",[["t","i","my address is alex@mail.example"],["i","s","ID token: alex@mail.example","who"],["s","=","I know that address"],["s","t","session for alex"]]],
+   good:["ok","A new customer","The shop goes by sender plus ID. This combination is new, so there's only an empty account.",[["t","i","my address is alex@mail.example"],["i","s","ID token: alex@mail.example","who"],["s","=","other-id.example + 77? unknown"],["s","t","new, empty account"]]]},
+  fix:"Only \"iss\" and \"sub\" together identify a person reliably. Accounts should be linked only after the owner has logged in to both."},
+ {id:"trap",name:"A trap with a real login",on:"Device login, OAuth consent",lab:{no:"fails",part:"partly"},q:"A message says: enter this code at id.example to join the meeting. The address is genuine. The code belongs to the attacker's device.",hint:"There's no fake page here. That's why not even a passkey helps: you really are logging in at the right place.",chk:"a clear question, and you",
+  actors:[A_T,["u","You","in good faith"],A_I],
+  r:{weak:["no","You open the door yourself","The login service asks only \"Continue?\". You confirm, and a stranger's device gets a key to your account.",[["t","i","I'm a TV, a code please"],["i","t","WDJB-MJHT","tick"],["t","u","\"enter this to join\"","tick"],["u","i","the code + your passkey"],["i","t","access token for alex","may"]]],
+   good:["part","At least you're warned","The login service says clearly what is being connected and where. A company can also switch this kind of login off. But in the end it depends on whether you read it.",[["t","u","\"enter this to join\"","tick"],["u","i","the code","tick"],["i","u","connect a TV in another country?"],["u","=","I haven't got a TV there: no"]]]},
+  fix:"Enter a device code only if you started it yourself and the device is in front of you. Read permission screens as if they were contracts."},
+ {id:"key",name:"A key in public code",on:"API keys, client secrets",lab:{no:"fails",ok:"holds"},q:"A developer publishes a project and forgets that the API key is in one of the files.",hint:"Programs search public code for keys around the clock. Deleting the file afterwards doesn't help, because the old version stays in the history.",chk:"no stored secret",
+  actors:[["v","Developer","publishes code"],A_T,["p","photos.example","API"]],
+  r:{weak:["no","Whoever finds it is the program","The key is valid without a time limit and for everything. The API can't tell the thief from the real job.",[["v","t","public code with the key","self"],["t","p","GET /photos + key","self"],["p","t","all photos"],["p","=","until someone notices"]]],
+   good:["ok","There's nothing in it to find","The job proves itself with a statement from its platform. In the code there's only a rule, and the rule is no secret.",[["v","t","public code, no key in it"],["t","p","GET /photos"],["p","t","refused"]]]},
+  fix:"If a key has leaked: cancel it first, then clean up. Otherwise: few rights, a short life, a secret store, and an automatic search for keys before publishing."},
+ {id:"idp",name:"The login service falls",on:"All of them",lab:{no:"fails",part:"partly"},q:"One login opens all doors. What if someone gets into exactly this account, or the service itself has a problem?",hint:"That's the price of convenience: everything depends on one place. That place usually takes better care than a small shop could.",chk:"protect this one account",
+  actors:[A_T,A_I,A_S],
+  r:{weak:["no","One account opens everything","The account at the login service is protected only by a password. Whoever has it also gets into all connected apps.",[["t","i","alex + stolen password"],["i","s","ID token: this is alex","who"],["s","t","session for alex"],["t","=","and so on, app after app"]]],
+   good:["part","The account holds, the dependence stays","A passkey keeps the thief out. But if the login service itself is down or broken into, no app can help.",[["t","i","alex + stolen password"],["i","t","your passkey, please"],["t","=","doesn't have it"],["s","=","still depends on id.example"]]]},
+  fix:"Protect this account better than any other: with a passkey, with backup codes, and with an eye on the list of connected apps."}
+];
+const STL={ok:"holds",part:"partly",no:"fails"},STI={ok:"✓",part:"~",no:"✕"},VAR={weak:"Careless",good:"Careful"};
+
+/* Concepts: [term, meaning, kind or "" ] */
+const CONCEPTS=[
+ {label:"The roles",q:"Who is who?",intro:"The three standards use different names for the same people. Once you've sorted that out, half the confusion is gone.",terms:[
+  ["Login service","Checks who you are and writes the notes. Our word for the next three.",""],["Identity provider (IdP)","The login service in SAML and in everyday technical talk.",""],["OpenID provider (OP)","The login service in OpenID Connect.",""],["Authorisation server","The login service in OAuth. Strictly speaking it only hands out permissions.",""],["Relying party, service provider","The app that relies on the note. OpenID Connect says relying party, SAML says service provider.",""],["Client","The app in OAuth. It can be a website, a phone app or a program without people.",""],["Resource server","The API that has the data and checks the access token.",""],["Resource owner","You: the person whose data it is.",""]]},
+ {label:"The notes",q:"What gets passed around?",intro:"They all look like long strings of characters. What counts is what they say and who they're meant for.",terms:[
+  ["ID token","Signed note about who you are, for exactly one app. Always a JWT.","who"],["Assertion","The same in SAML, written in XML.","who"],["Access token","Key for an API. The app that carries it shouldn't read it.","may"],["Refresh token","Gets new access tokens. Goes only to the login service, never to the API.","may"],["Authorisation code","One-time code that passes through the browser and is then swapped.","tick"],["Client secret","The app's own password at the login service.","self"],["API key","A long random string that stands for a program or a project.","self"],["Bearer token","Whoever bears it may use it, like a banknote. Most access tokens are of this kind.","may"]]},
+ {label:"In the request",q:"What do the words in the address mean?",intro:"Look at the address bar the next time you click \"Sign in with…\". You'll find most of these there.",terms:[
+  ["Redirect","The website tells your browser: go on to this address. That's how you get there and back.",""],["redirect_uri","The return address. It has to match the registered one exactly.",""],["scope","The list of rights the app is asking for, for example \"openid email\".",""],["state","A random value that comes back unchanged. Ties the answer to your browser.",""],["nonce","A random value that ends up inside the ID token. Ties the note to this one login.",""],["PKCE","The app sends a hash first and the secret behind it later. Pronounced \"pixy\".","self"],["Consent","Your yes on the page that lists what the app wants.",""],["Metadata","A file with addresses and public keys, so that both sides can be set up without typing.",""]]},
+ {label:"What's in the note",q:"What does an app have to check?",intro:"A genuine signature only shows who wrote the note. These lines say whether it applies here and now.",terms:[
+  ["iss (issuer)","Who wrote it. Must be the login service you expected.","who"],["sub (subject)","Who it's about: an ID that never changes and is never reused at this login service.","who"],["aud (audience)","Who it's for. If your app isn't listed, throw it away.","who"],["exp (expires)","Until when it's valid.",""],["Claim","One statement in the note, for example the name.","who"],["email_verified","Whether the login service has checked the email address.","who"],["NameID","The person's name or ID in a SAML note.","who"],["InResponseTo","The number of the request that a SAML note answers.","who"]]},
+ {label:"Programs",q:"What do programs without people use?",intro:"The rule of thumb: the shorter something is valid and the fewer places it's stored, the better.",terms:[
+  ["Machine identity","The account of a program, also called a service account or workload identity.","self"],["Client credentials","OAuth without a person: the program logs in itself and gets an access token.","self"],["Workload identity federation","A cloud platform vouches for its program, so no secret has to be stored.","self"],["mTLS","Both sides show a certificate when connecting, not just the website.","self"],["DPoP","The program signs every request with its own key. A stolen token alone is then useless.","self"],["Secret store","A protected place for keys and passwords that programs fetch them from.","self"],["Rotation","Replacing secrets regularly, before someone finds an old one.","self"],["Least privilege","Give only the rights that are really needed.","may"]]},
+ {label:"In everyday life",q:"What else will you hear?",intro:"These words appear in settings, contracts and sales talks.",terms:[
+  ["Single sign-on (SSO)","Log in once, use many apps.","who"],["Single logout","Log out once, be out everywhere. Works less often than you'd think.",""],["Federation","Several organisations accept each other's logins, for example universities.","who"],["Social login","Signing in to a shop with your account at a large provider.","who"],["Connected apps","The list of apps you've given a permission. Worth a look once a year.","may"],["Provisioning (SCIM)","Creating and deleting accounts in all apps automatically, for example when someone leaves.",""],["Account linking","Joining two logins to one account. Only safe after logging in to both.","who"],["Signing in with your work account","Your employer can see when you use which app, and can block it.",""]]}
+];
+
+/* Deep internals */
+const DG={oa:{name:"OAuth",short:"PKCE, 2.1, browser apps"},id:{name:"OpenID and SAML",short:"what's in the note"},tk:{name:"Tokens and keys",short:"DPoP, mTLS, workloads"}};
+const DEEPT={
+oa:[
+ {title:"How PKCE is calculated",c:"self",sum:"The example from the standard, RFC 7636, appendix B.",kind:"table",cols:["Step","Who","Value"],
+  rows:[["1 Make up a secret","The app","32 random bytes"],["2 Write it as text (code_verifier)","The app","dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"],["3 SHA-256, then base64url (code_challenge)","The app","E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"],["4 Send the challenge","Through the browser","with code_challenge_method=S256"],["5 Send the secret","Directly to /token","with the code"],["6 Calculate step 3 again","The login service","the same? then hand over the tokens"]],
+  facts:["RFC 7636","43 to 128 characters","S256, not plain"],text:["The challenge may be seen by anyone, because nobody can calculate back from a hash to the secret.","The secret is new for each login. That's the difference from a client secret, which is the same for years and in phone apps is the same for everyone.","The login service must also refuse the opposite case: a secret arrives, but there was no challenge in the request. Otherwise attackers could simply leave it out."],say:"PKCE ties the code to the app that asked for it, without the app needing a permanent secret."},
+ {title:"What OAuth 2.1 changes",c:"may",sum:"Hardly anything new, but the dangerous parts are gone. In December 2026 it was still a draft (version 18).",kind:"table",cols:["Topic","OAuth 2.0 (2012)","OAuth 2.1 (draft)"],
+  rows:[["PKCE","Separate standard, added in 2015","Part of the normal flow"],["Return address","Some room for interpretation","Must match character by character"],["Implicit grant: token straight through the browser","Allowed","Removed"],["Password grant: the app asks for your password","Allowed","Removed"],["Access token in the address (?access_token=)","Allowed, discouraged","Removed"],["Refresh tokens of apps without a secret","No special rule","Bound to the app, or valid only once"]],
+  facts:["draft-ietf-oauth-v2-1-18","11 December 2026","RFC 9700: the same advice, already in force"],text:["You don't have to wait for 2.1. The security guide RFC 9700 from 2025 already says almost the same, and anyone who follows it is prepared.","Old instructions on the web still show the implicit grant. It was made for browsers that couldn't send requests to other websites. That's long past."],say:"OAuth 2.1 is OAuth 2.0 plus everything that was learned from the attacks."},
+ {title:"Where a browser app keeps its tokens",c:"may",sum:"Three patterns from RFC 10017, the safest first.",kind:"table",cols:["Pattern","Who holds the tokens","What the browser has","What malicious code in the page can do"],
+  rows:[["Backend for frontend (BFF)","The app's own server","Only a session cookie","Act while the page is open, but take no tokens away"],["Token-mediating backend","Server keeps the refresh token","The access token","Steal the access token"],["Browser alone","The browser","All tokens","Steal all of them, or get new ones"]],
+  facts:["RFC 10017","BFF recommended for sensitive data","HttpOnly cookie"],text:["The question behind it: what happens if foreign code gets into the page (XSS)? No pattern prevents that, but with a BFF there's nothing in the browser that could be used elsewhere.","Whether a token is in localStorage or in a variable makes less difference than many think: malicious code in the page can simply start a login of its own."],say:"The best place for a token in the browser is not in the browser."},
+ {title:"Several login services",c:"tick",sum:"The mix-up attack: an app gets confused about who it is talking to.",kind:"seq",actors:[["u","Your browser","in good faith"],["s","shop.example","knows two services"],["h","honest-id.example","genuine"],["e","evil-id.example","attacker's"]],
+  rows:[["u","s","sign in with evil-id"],["s","u","go to evil-id"],["u","e","request"],["e","u","on to honest-id"],["u","h","request, login"],["h","u","code from honest-id","tick"],["u","s","code from honest-id","tick"],["s","=","I was waiting for evil-id…"],["s","e","the honest code","tick"]],
+  facts:["RFC 9700, 4.4","RFC 9207: iss parameter"],text:["The app thinks it's dealing with the dishonest service and gives it the code from the honest one.","The remedy is one extra word in the answer: \"iss\" says who issued the code. If it isn't the service the app sent you to, it stops.","An app with only one login service can't get mixed up."],say:"With more than one login service, the answer has to say who it comes from."},
+ {title:"How a program finds the login service",c:"may",sum:"No manual setup: the API itself says who hands out the tokens.",kind:"seq",actors:[["j","Program","knows only the API"],["p","photos.example","API"],["i","id.example","login service"]],
+  rows:[["j","p","GET /photos, without a token"],["p","j","401 + resource_metadata address"],["j","p","GET …/oauth-protected-resource"],["p","j","ask id.example"],["j","i","GET …/oauth-authorization-server"],["i","j","addresses, PKCE yes/no, methods"],["j","i","now the normal login"]],
+  facts:["RFC 9728 (API metadata)","RFC 8414 (login service metadata)",".well-known"],text:["Both files are at fixed addresses below /.well-known/. This way a program can work with an API that its developers didn't know.","This matters most where programs connect to services on their own, for example AI assistants with tools.","Care is needed here: the program should check that the names in the files match the addresses it asked."],say:"The API names its login service, and the login service describes itself."}],
+id:[
+ {title:"Inside an ID token",c:"who",sum:"A signed JWT. The names are short because it has to be sent often.",kind:"table",cols:["Line","Example","What the app does with it"],
+  rows:[["iss","https://id.example","Must be exactly the expected login service"],["sub","24-819","Together with iss: the only reliable ID of the person"],["aud","shop-7d1","Must contain the app's own ID"],["exp, iat","1798300000, …","Not expired, not too old"],["nonce","n7Lw…","Must be the value from the request"],["auth_time","1798298800","When you really logged in, if the app wants to know"],["acr, amr","\"phr\", [\"hwk\"]","How you logged in, for example with a hardware key"],["email, email_verified","alex@mail.example, true","For contact, not as an ID"]],
+  facts:["OpenID Connect Core 1.0","JWT, RFC 7519","iss + sub, never the email"],text:["The signature is checked with the login service's public key. It publishes its keys at a fixed address and changes them now and then, so apps should fetch them again if they meet an unknown one.","If the app gets the token directly from the login service over HTTPS, the standard allows it to rely on the connection instead of the signature. Checking it anyway does no harm.","Whatever the app fetches afterwards from the userinfo address must have the same sub. Otherwise it's about someone else."],say:"The signature says who wrote it; iss, aud, exp and nonce say whether it applies to me, here, now."},
+ {title:"Inside a SAML answer",c:"who",sum:"XML, usually signed inside the document itself.",kind:"table",cols:["Element","What it says","Like in OpenID Connect"],
+  rows:[["Issuer","Who wrote it","iss"],["Signature","Covers one element, named by its ID","the third part of the JWT"],["Subject / NameID","Who it's about","sub"],["SubjectConfirmationData","Where it may be delivered (Recipient), until when, and for which request (InResponseTo)","redirect_uri, exp, nonce"],["Conditions / AudienceRestriction","Period of validity, and who it's for","exp, aud"],["AuthnStatement","When and how you logged in, session number","auth_time, acr, sid"],["AttributeStatement","Name, email, department, roles","other claims"]],
+  facts:["SAML 2.0, OASIS, March 2005","HTTP-POST binding","urn:oasis:names:tc:SAML:2.0"],text:["In a JWT the signature is attached at the end and covers everything before it. In XML it's inside the document and points to the part it covers. This is what makes wrapping attacks possible.","If the note comes through the browser as a form, the assertion must be signed. The app must also remember the numbers of notes it has seen until they expire, so that none is used twice."],say:"SAML says the same things as an ID token, but in a format that's much easier to misread."},
+ {title:"SAML or OpenID Connect?",c:"who",sum:"Both answer the same question. They come from different times.",kind:"table",cols:["","SAML 2.0","OpenID Connect"],
+  rows:[["Year","2005","2014"],["Format","XML with XML signatures","JSON, JWT"],["Way back","Signed note through the browser","Code through the browser, note directly"],["Phone apps","Awkward","Made for them"],["Permission for APIs","Not included","Included, because it's built on OAuth"],["Setting up","Exchange certificates and metadata","Client ID, everything else at a fixed address"],["Typical mistake","Signature checked, wrong part read","aud or nonce not checked"]],
+  facts:["both: single sign-on","many login services speak both"],text:["For a new app, OpenID Connect is almost always the better choice. SAML is still around because thousands of company programs use it and it works.","If you sell software to companies, sooner or later you'll be asked for SAML. A ready-made login service in between can translate."],say:"New: OpenID Connect. Existing company software: SAML."},
+ {title:"When the login service starts",c:"who",sum:"In many companies people click on a tile in a portal. Then the answer comes without a question.",kind:"seq",actors:[["b","Browser","company portal"],["i","login.firm.example","company login"],["s","travel.example","the app"]],
+  rows:[["b","i","click on the \"Travel\" tile"],["i","b","signed answer, no InResponseTo","who"],["b","s","POST the signed answer","who"],["s","=","I never asked for this…"],["s","b","better: start your own request"],["b","i","request _b902"],["i","b","signed answer to _b902","who"],["b","s","POST the signed answer","who"]],
+  facts:["unsolicited response","IdP-initiated","NIST FAL2: must begin at the app"],text:["The app can't tell whether you clicked on the tile or whether someone slipped their own answer to your browser.","The safe variant: the app takes the unexpected answer only as a hint and immediately starts a request of its own. You notice nothing, because you're already logged in.","The US guidelines (SP 800-63C-4) require from the second level on that the process begins at the app."],say:"An answer nobody asked for should at most be a reason to ask."},
+ {title:"Five ways to log out",c:"who",sum:"\"Log out\" can mean very different things.",kind:"table",cols:["What ends","How","What remains"],
+  rows:[["Only the app's session","The app deletes its cookie and session","Login service and other apps"],["App and login service","The app sends you to the login service's logout address","Other apps, unless they're told"],["All apps, server to server","Back-channel logout: the login service sends each app a signed logout token","Apps that don't support it"],["All apps, through the browser","SAML single logout: from app to app","Often stops where one app doesn't answer"],["Permissions","Revoke the refresh token","Access tokens until they expire"]],
+  facts:["OpenID Back-Channel Logout","SAML Single Logout Profile","RFC 7009 (revocation)"],text:["Notifying server to server is more reliable, because it works even if your browser is closed.","For the app this means that it has to be able to find and end a session from outside. With a pure signed token in the cookie that's hard."],say:"Every session has to be ended where it was created."}],
+tk:[
+ {title:"Two kinds of access token",c:"may",sum:"The app shouldn't care which kind it gets. For the API it makes a big difference.",kind:"table",cols:["","Signed (JWT)","Random (opaque)"],
+  rows:[["Looks like","eyJ… with two dots","2YotnFZFEjr1zCsicMWpAA"],["The API checks it","Itself, with the public key","By asking the login service (introspection)"],["Cancelled early?","The API notices only when it expires","The API notices at the next question"],["Readable","Yes, by anyone who has it","No, it means nothing by itself"],["Standard","RFC 9068, typ: at+jwt","RFC 7662"],["Must be checked","iss, aud, exp, signature, typ, scope","active: true, aud, scope"]],
+  facts:["typ keeps ID and access tokens apart","Revocation: RFC 7009"],text:["The type \"at+jwt\" in the header has a purpose: an API that insists on it can't mistake an ID token for an access token.","A common mixture: random tokens outside, signed ones inside. A gateway at the entrance translates."],say:"Signed tokens save asking, random tokens can be cancelled at once."},
+ {title:"A token that only works for its owner",c:"self",sum:"DPoP: the program signs every request with its own key.",kind:"seq",actors:[["j","Program","holds a key pair"],["i","id.example","login service"],["p","photos.example","API"]],
+  rows:[["j","=","make a key pair"],["j","i","token request + DPoP proof","self"],["i","j","access token, cnf: jkt = my key","may"],["j","=","sign: GET, /photos, now, number"],["j","p","access token","may"],["j","p","DPoP proof for this request","self"],["p","=","same key as in the token? fresh?"],["p","j","photos"]],
+  facts:["RFC 9449","htm, htu, iat, jti, ath","cnf.jkt = fingerprint of the key"],text:["A proof is a tiny JWT: which method, which address, when, a unique number and a hash of the access token. It's no use for any other request.","A thief who has only copied the token can't do anything with it. If they're sitting inside the program itself, DPoP doesn't help.","mTLS does the same one floor down: there the token contains the fingerprint of the certificate used for the connection (RFC 8705, x5t#S256)."],say:"A bearer token is cash; a bound token is a card with a PIN."},
+ {title:"How an app proves itself",c:"self",sum:"From \"not at all\" to \"with a key of its own\".",kind:"table",cols:["Method","What is sent","Suitable for"],
+  rows:[["none","Only the client ID, plus PKCE","Phone, TV and pure browser apps"],["client_secret_basic","ID and secret in a header","Servers, simple"],["client_secret_post","ID and secret in the request body","Servers that can't do it otherwise"],["private_key_jwt","A short-lived note, signed with the app's private key","Servers, recommended"],["tls_client_auth","A certificate when connecting (mTLS)","Servers in strictly controlled networks"]],
+  facts:["RFC 9700 recommends asymmetric methods","RFC 7523, RFC 8705"],text:["An app that anyone can download can't keep a secret. That's why it doesn't get one, and is called a public client.","With the last two methods the login service stores only a public key. If its database leaks, nobody can pretend to be the app. It's the same idea as a passkey."],say:"A shared secret can be stolen in two places, a private key only in one."},
+ {title:"A job without a secret",c:"self",sum:"Workload identity federation, for example for a build job in the cloud.",kind:"seq",actors:[["j","Job","runs for minutes"],["x","cloud.example","platform"],["i","id.example","login service"],["p","photos.example","API"]],
+  rows:[["j","x","statement for id.example, please"],["x","j","JWT: sub = team-7/backup-job","self"],["j","i","jwt-bearer + the JWT","self"],["i","x","your public keys (cached)"],["i","=","iss known? aud = me? sub allowed?"],["i","j","access token, 10 minutes","may"],["j","p","request + access token","may"]],
+  facts:["RFC 7523 (JWT as a grant)","also possible: RFC 8693 (token exchange)","OpenID Connect format"],text:["The platform is the login service for its programs. It doesn't have to ask who the job is, because it started it.","The most dangerous mistake is a rule that's too generous. \"Any job from cloud.example\" would include the jobs of all its other customers. The sub has to be checked down to the project."],say:"The secret is replaced by a rule: trust this platform, for exactly this job."},
+ {title:"Passing a request on",c:"may",sum:"An app calls API 1, which needs API 2. Which token goes along?",kind:"table",cols:["Way","What API 2 sees","Assessment"],
+  rows:[["Pass the same token on","A token made for API 1","Wrong: aud doesn't fit, and it's too powerful"],["API 1 uses its own token","Only API 1, not Alex","All right for tasks without a person"],["Token exchange: \"act for\"","Alex, with API 1 acting (act)","Best: both are visible in the log"],["Token exchange: \"pretend to be\"","Only Alex","API 1 disappears from the log"]],
+  facts:["RFC 8693","sub = Alex, act = API 1","delegation or impersonation"],text:["API 1 goes to the login service, shows the token it got and asks for a new one: for API 2, with fewer rights.","This way each token opens only one door. If one is stolen, the damage stays small.","The same question comes up with AI assistants that act for people: the log should show both who asked and who acted."],say:"Get a new, smaller token for each door instead of passing the big one on."}]
+};
+
+/* ============================================================
+   HELPERS + ANIMATION ENGINE (shared with the other mini projects)
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+function S(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ANIM={paused:false};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+class Flow{
+  constructor(layer,items,{label=true,vbw=1000,onActive=null}={}){
+    this.items=items;this.vbw=vbw;this.last=-2;this.onActive=onActive;
+    let t=0;items.forEach(it=>{let L=0,seg=[];for(let i=1;i<it.pts.length;i++){const d=Math.hypot(it.pts[i][0]-it.pts[i-1][0],it.pts[i][1]-it.pts[i-1][1]);seg.push(d);L+=d;}
+      it.seg=seg;it.len=L;it.dur=Math.max(1600,Math.min(4200,L*4.2));it.start=t;t+=it.dur+450;});
+    this.total=t+1800;
+    this.trails=items.map(it=>S("polyline",{class:"trail",style:it.c?`--c:${it.c}`:"",points:it.pts.map(p=>p.join(",")).join(" ")},layer));
+    this.dot=S("circle",{class:"pkt",r:7,cx:-50,cy:-50},layer);
+    if(label){this.pill=S("g",{class:"pill"},layer);this.pr=S("rect",{rx:5,height:20},this.pill);this.pt=S("text",{y:14,x:7},this.pill);}
+  }
+  at(it,f){let d=f*it.len;for(let i=0;i<it.seg.length;i++){if(d<=it.seg[i]||i===it.seg.length-1){const r=it.seg[i]?Math.min(1,d/it.seg[i]):1,a=it.pts[i],b=it.pts[i+1];return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r];}d-=it.seg[i];}return it.pts[0];}
+  start(){
+    if(!this.items.length)return;
+    if(reduced){this.trails.forEach(t=>t.classList.add("act"));this.dot.remove();if(this.pill)this.pill.remove();return;}
+    let last=performance.now(),el=0;
+    const loop=now=>{
+      if(!ANIM.paused)el+=now-last;last=now;
+      const tt=el%this.total;let idx=-1;
+      this.items.forEach((it,i)=>{if(tt>=it.start&&tt<it.start+it.dur)idx=i;});
+      if(idx!==this.last){this.trails.forEach((t,i)=>t.classList.toggle("act",i===idx));this.dot.setAttribute("style",idx>=0&&this.items[idx].c?`--c:${this.items[idx].c}`:"");this.onActive&&this.onActive(idx);this.last=idx;}
+      if(idx<0){this.dot.setAttribute("cx",-50);if(this.pill)this.pill.setAttribute("transform","translate(-999,-999)");}
+      else{const it=this.items[idx],f=(tt-it.start)/it.dur,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,[x,y]=this.at(it,e);
+        this.dot.setAttribute("cx",x);this.dot.setAttribute("cy",y);
+        if(this.pill){if(this.pt.textContent!==it.label)this.pt.textContent=it.label;const w=it.label.length*6.7+14;this.pr.setAttribute("width",w);
+          const px=Math.max(4,Math.min(this.vbw-w-4,x-w/2)),py=Math.max(2,y-34);this.pill.setAttribute("transform",`translate(${px},${py})`);}}
+      this.raf=requestAnimationFrame(loop);
+    };
+    this.raf=requestAnimationFrame(loop);
+  }
+  stop(){cancelAnimationFrame(this.raf);}
+}
+/* Animated sequence diagram: actors [[id,label,sub]], rows [from,to,label,kind] or [lane,"=",note]. kind = what a message carries. */
+function seqDiagram(A,rows,aria,lane=150,min=.85){
+  const n=A.length,W=Math.max(380,n*lane),LW=(W-20)/n,X=i=>10+LW*(i+.5),xi=id=>X(A.findIndex(a=>a[0]===id));
+  const H=58+rows.length*36+6;
+  const box=document.createElement("div");box.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":aria,style:`min-width:${Math.round(W*min)}px`},box);
+  A.forEach((a,i)=>{S("text",{class:"lane-h",x:X(i),y:18,"text-anchor":"middle"},svg,a[1]);S("text",{class:"lane-s",x:X(i),y:33,"text-anchor":"middle"},svg,a[2]);S("line",{class:"lifeline",x1:X(i),x2:X(i),y1:42,y2:H-2},svg);});
+  const items=[];
+  rows.forEach((r,ri)=>{const y=70+ri*36,k=r[3]&&KIND[r[3]],q=S("g",k?{style:`--c:${k.c}`,class:"proof "+r[3]}:{},svg);
+    if(r[1]==="="){const x=xi(r[0]),w=Math.min(W-12,r[2].length*6.4+18),cx=Math.max(6+w/2,Math.min(W-6-w/2,x));const g=S("g",{class:"snote"},svg);S("rect",{x:cx-w/2,y:y-15,width:w,height:22,rx:5},g);S("text",{x:cx,y:y,"text-anchor":"middle"},g,r[2]);}
+    else{const x1=xi(r[0]),x2=xi(r[1]),dir=x2>x1?1:-1;
+      S("line",{class:"arrow",x1,y1:y,x2:x2-dir*7,y2:y},q);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},q);
+      const lw=r[2].length*6.3,cx=Math.max(6+lw/2,Math.min(W-6-lw/2,(x1+x2)/2));
+      S("text",{class:"alabel",x:cx,y:y-7,"text-anchor":"middle"},q,r[2]);items.push({pts:[[x1,y],[x2,y]],label:r[2],c:k&&k.c});}
+  });
+  const layer=S("g",{},svg);
+  return {box,flow:new Flow(layer,items,{label:false,vbw:W})};
+}
+/* Cycles a highlight through a list of elements (respects Pause); click jumps. */
+function cycler(els,show,ms=3400){let idx=0,t=null;const go=i=>{idx=i;els.forEach((e,j)=>e.classList.toggle("on",j===i));show(i);};
+  els.forEach((e,i)=>e.addEventListener("click",()=>go(i)));go(0);
+  const tick=()=>{if(!ANIM.paused)go((idx+1)%els.length);t=setTimeout(tick,ms);};if(!reduced)t=setTimeout(tick,ms);
+  return {stop(){clearTimeout(t);}};}
+const head=(host,title,hint)=>{const h=document.createElement("div");h.className="viz-head";h.innerHTML=`<h2>${title}</h2><span class="hint">${hint}</span>`;host.appendChild(h);};
+
+const P=a=>a.map(t=>`<p>${esc(t)}</p>`).join("");
+const kc=(k,t)=>`<span class="kc${k==="tick"?" tk":""}" style="--c:${KIND[k].c}">${esc(t||KIND[k].n)}</span>`;
+const kinds=a=>a.map(k=>kc(k)).join("");
+const colsOf=R=>ACTS[R.act].cols.filter(k=>R.c[k]);
+/* One phase of one route as lanes with arrows. side: only what this side takes part in, or "all". */
+function lanes(R,i,cols,side){
+  let ms=CELLS[R.id][i].m;const box=R.c,sd=ACTS[R.act].sides[side];
+  if(sd){ms=ms.filter(m=>sd[1].includes(m[0])||m[1]!=="="&&sd[1].includes(m[1]));if(!ms.length)ms=[[sd[1].find(k=>box[k]),"=","takes no part in this"]];}
+  const n=cols.length,lw=n>5?136:n>4?152:n>3?176:200,W=n*lw+16,X=k=>8+lw*(cols.indexOf(k)+.5),bw=Math.min(lw-12,150),RH=42,H=66+ms.length*RH+8;
+  const used=new Set(ms.flatMap(m=>m[1]==="="?[m[0]]:[m[0],m[1]]));
+  const d=document.createElement("div");d.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`${ACTS[R.act].name}, ${R.name}: ${ms.map(m=>m[2]).join("; ")}`,style:`min-width:${Math.round(W*.76)}px;max-width:${Math.round(W*1.18)}px`},d);
+  cols.forEach(k=>{const b=box[k],on=used.has(k),g=S("g",{class:"node lbox "+(b?(on?"on":"off"):"none"),transform:`translate(${X(k)-bw/2},4)`},svg);
+    if(!b){S("text",{class:"s",x:bw/2,y:27,"text-anchor":"middle"},g,"–");return;}
+    S("line",{class:"lifeline",x1:bw/2,x2:bw/2,y1:48,y2:H-8},g);S("rect",{width:bw,height:46,rx:8},g);
+    S("text",{class:"t",x:bw/2,y:20,"text-anchor":"middle"},g,b[0]);S("text",{class:"s",x:bw/2,y:36,"text-anchor":"middle"},g,b[1]);});
+  const items=[];
+  ms.forEach((m,j)=>{const y=82+j*RH,g=S("g",m[3]?{style:`--c:${KIND[m[3]].c}`,class:"proof "+m[3]}:{},svg);
+    if(m[1]==="="){const w=m[2].length*6.4+18,cx=Math.max(6+w/2,Math.min(W-6-w/2,X(m[0])));g.setAttribute("class","snote");S("rect",{x:cx-w/2,y:y-14,width:w,height:22,rx:5},g);S("text",{x:cx,y:y+1,"text-anchor":"middle"},g,m[2]);return;}
+    const x1=X(m[0]),x2=X(m[1]),dir=x2>x1?1:-1,mid=(w)=>Math.max(6+w/2,Math.min(W-6-w/2,(x1+x2)/2));
+    S("line",{class:"arrow",x1,y1:y,x2:x2-dir*7,y2:y},g);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},g);
+    S("text",{class:"alabel",x:mid(m[2].length*6.3),y:y-7,"text-anchor":"middle"},g,m[2]);
+    if(m[3]){const t=KIND[m[3]].n.toLowerCase();S("text",{class:"klabel",x:mid(t.length*5.8),y:y+13,"text-anchor":"middle"},g,t);}
+    items.push({pts:[[x1,y],[x2,y]],label:"",c:m[3]&&KIND[m[3]].c});});
+  return {box:d,flow:new Flow(S("g",{},svg),items,{label:false,vbw:W})};
+}
+const LEGEND=`<p class="airkey">What the arrows carry: ${Object.keys(KIND).map(k=>kc(k)).join(" ")}</p>`;
+const sideOf=act=>ACTS[act].sides[state.side[act]]?state.side[act]:"all";
+const sideSwitch=act=>`<div class="groups seg3" role="group" aria-label="Point of view">${[...Object.entries(ACTS[act].sides).map(([k,s])=>[k,s[0]]),["all","All"]].map(([k,l])=>`<button type="button" class="gbtn${sideOf(act)===k?" on":""}" data-side="${k}" aria-pressed="${sideOf(act)===k}">${l}</button>`).join("")}</div>`;
+/* Re-renders after a click inside the diagram and gives the focus back to the same button. */
+function again(sel){render();const b=document.querySelector(sel);b&&b.focus({preventScroll:true});}
+function onSide(host,act){host.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{state.side[act]=b.dataset.side;store.set("si-side-"+act,b.dataset.side);again(`[data-side="${b.dataset.side}"]`);});}
+
+/* ============================================================
+   VIEW · HIGH LEVEL (the three kinds of note)
+   ============================================================ */
+const ICONS={
+ card:g=>{S("rect",{x:-18,y:-13,width:36,height:26,rx:4},g);S("circle",{cx:-8,cy:-3,r:4},g);S("path",{d:"M-14 8 A6.5 6.5 0 0 1 -2 8 M4 -5 H13 M4 1 H13 M4 7 H10"},g);},
+ key:g=>{S("circle",{cx:-8,cy:0,r:8},g);S("circle",{class:"fillc",cx:-8,cy:0,r:2.4},g);S("path",{d:"M0 0 H18 V7 M11 0 V6"},g);},
+ gear:g=>{S("rect",{x:-12,y:-12,width:24,height:24,rx:4},g);S("path",{d:"M-5 -12 V-18 M5 -12 V-18 M-5 12 V18 M5 12 V18 M-12 -5 H-18 M-12 5 H-18 M12 -5 H18 M12 5 H18 M-5 -3 L-1 1 L-5 5 M1 5 H6"},g);},
+ person:g=>{S("circle",{cx:0,cy:-8,r:7},g);S("path",{d:"M-14 16 A14 14 0 0 1 14 16 Z"},g);},
+ robot:g=>{S("rect",{x:-12,y:-12,width:24,height:24,rx:4},g);S("path",{d:"M-5 -12 V-18 M5 -12 V-18 M-5 12 V18 M5 12 V18 M-12 0 H-18 M12 0 H18 M-5 -3 L-1 1 L-5 5 M1 5 H6"},g);},
+ desk:g=>{S("path",{d:"M0 -18 L14 -12 V0 C14 9 7 15 0 18 C-7 15 -14 9 -14 0 V-12 Z M-6 0 L-1.5 5 L7 -5"},g);},
+ shop:g=>{S("path",{d:"M-16 -6 L-12 -16 H12 L16 -6 Z M-13 -6 V16 H13 V-6 M-4 16 V4 H4 V16"},g);}
+};
+const icon=(k,c,s=44)=>{const d=document.createElement("div"),v=S("svg",{viewBox:"-22 -22 44 44",width:s,height:s,"aria-hidden":"true",style:`--c:${c}`},d);ICONS[k](S("g",{class:"ico"},v));return d.innerHTML;};
+const HighView={
+  label:"High level",short:"Three kinds of note",groups:null,
+  desc:"What if another site has already checked who you are, and simply vouches for you? Then a signed note is all that's needed. There are three kinds.",
+  steps(){return NOTES.map(p=>p.title.replace("…",""));},
+  render(host){
+    const p=NOTES[state.i],mix=p.id==="mix",c=mix?"var(--accent)":KIND[p.id].c;host.style.setProperty("--c",c);
+    head(host,"Someone vouches for you. What does the note say?","There are three kinds of note");
+    host.insertAdjacentHTML("beforeend",`<div class="proofs">${NOTES.slice(0,3).map((q,i)=>`<button type="button" class="pf${mix?" both":i===state.i?" on":""}" data-pf="${i}" aria-pressed="${i===state.i}" style="--c:${KIND[q.id].c}">${icon(KIND[q.id].ic,KIND[q.id].c)}<b>${esc(q.title)}</b><span class="pf-l">${esc(q.line)}</span><span class="pf-r"><i>Everyday life</i>${esc(q.day)}</span><span class="pf-r"><i>Online</i>${esc(q.online)}</span></button>`).join("")}</div>`);
+    host.querySelectorAll("[data-pf]").forEach(b=>b.onclick=()=>{go(+b.dataset.pf);const x=document.querySelector(`[data-pf="${b.dataset.pf}"]`);x&&x.focus({preventScroll:true});});
+    host.insertAdjacentHTML("beforeend",`<h3 class="sub">${mix?"What goes wrong here?":"Who tells whom?"}</h3>`);
+    const box=document.createElement("div");box.className="scroll-x scene";host.appendChild(box);
+    const svg=S("svg",{viewBox:"0 34 1000 118",role:"img","aria-label":`${p.st.map(s=>s[1]).join(", then ")}. First: ${p.sc[0][0]}. Then: ${p.sc[1][0]}. ${p.stop}`},box);
+    const col=k=>k?KIND[k].c:"var(--muted)",XS=[110,500,890];
+    S("line",{class:"link",x1:110,x2:890,y1:80,y2:80},svg);const layer=S("g",{},svg);
+    p.st.forEach(([ic,l],j)=>{const g=S("g",{class:"station past",transform:`translate(${XS[j]},80)`,style:"--c:var(--ink)"},svg);S("circle",{class:"st-bg",r:34},g);ICONS[ic](S("g",{class:"ico"},g));S("text",{class:"st-l",y:58,"text-anchor":"middle"},g,l);});
+    p.sc.forEach(([t,k],j)=>S("text",{class:"sayit",x:[305,695][j],y:58,"text-anchor":"middle",style:`fill:${col(k)}`},svg,t));
+    this.flows=[[148,462],[538,852]].map(([a,b],j)=>{const g=S("g",{style:`--c:${col(p.sc[j][1])}`},layer);return new Flow(g,[{pts:[[a,80],[b,80]],label:""}],{label:false,vbw:1000});});this.flows.forEach(f=>f.start());
+    host.insertAdjacentHTML("beforeend",`<p class="stopline">${esc(p.stop)}</p>`);
+    if(mix)host.insertAdjacentHTML("beforeend",`<h3 class="sub">Does the note answer the question?</h3><div class="twos">${MIXES.map(m=>`<div class="twoc${m[3]?"":" bad"}"><b>${esc(m[0])}</b><span>${kc(m[1])}<em>for "${esc(m[2])}"</em></span><small>${m[3]?"✓ fits":"✕ doesn't fit"}</small><p>${esc(m[4])}</p></div>`).join("")}</div>`);
+    else host.insertAdjacentHTML("beforeend",`<h3 class="sub">Where do you meet this kind?</h3><p class="subtext">Everything that uses the note "${esc(KIND[p.id].n.toLowerCase())}" is highlighted.</p><div class="ways">${WAYS.map(w=>`<div class="way${w[1].includes(p.id)?" on":""}"><b>${esc(w[0])}</b><small>${esc(w[2])}</small><span>${w[1].map(k=>`<i class="dot" style="--c:${KIND[k].c}" title="${esc(KIND[k].n)}"></i>`).join("")}</span></div>`).join("")}</div><p class="airkey">${KID.map(k=>`<i class="dot" style="--c:${KIND[k].c}"></i> ${esc(KIND[k].n.toLowerCase())}`).join(" &nbsp; ")}</p>`);
+    host.insertAdjacentHTML("beforeend",`<h3 class="sub">You may have wondered</h3><div class="trouble">${p.tr.map((t,i)=>`<button type="button" class="tbtn${state.tr===i?" on":""}" data-tr="${i}" aria-pressed="${state.tr===i}">${esc(t[0])}</button>`).join("")}</div>`);
+    host.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const i=+b.dataset.tr;state.tr=state.tr===i?null:i;again(`[data-tr="${i}"]`);});
+    if(state.tr!=null)host.insertAdjacentHTML("beforeend",`<div class="tres info">${esc(p.tr[state.tr][1])}</div>`);
+  },
+  notes(n){const p=NOTES[state.i];n.style.setProperty("--c",p.id==="mix"?"var(--accent)":KIND[p.id].c);
+    return `<p class="kicker">High level</p><h2>${esc(p.title)}</h2><p class="sum">${esc(p.line)}</p>${P(p.text)}
+      ${p.names?`<h3>What experts call it</h3><p>${esc(p.names)}</p>`:""}<h3>What can go wrong</h3><p>${esc(p.bad)}</p>
+      <div class="say"><h3>Remember</h3><p>${esc(p.remember)}</p></div>
+      <p class="small">How the login service checks you in the first place is the subject of the first page, <a href="../proving-its-you/">Proving It's You</a>. Next here: <a href="#fits">Which one fits?</a> or <a href="#map">the redirect map</a>.</p>`;},
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
+};
+
+/* ============================================================
+   VIEW · WHICH ONE FITS?
+   ============================================================ */
+const FitView={
+  label:"Which fits?",short:"Three questions",groups:null,
+  desc:"Answer up to three questions, or pick an example, and see which method fits and which note it uses.",
+  steps(){return PRESETS.map(b=>b[0]);},
+  render(host){
+    const a=state.custom||PRESETS[state.i][1],f=FITS[fit(a)];host.style.setProperty("--c","var(--accent)");
+    const qs=ASK.filter(q=>!q.when||Object.entries(q.when).every(([k,v])=>a[k]===v));
+    head(host,state.custom?"Your own case":esc(PRESETS[state.i][0]),"Change the answers and see what happens");
+    host.insertAdjacentHTML("beforeend",`<p class="hl-summary">${state.custom?"Answer the questions from top to bottom.":esc(PRESETS[state.i][2])}</p><div class="asks">${qs.map((q,j)=>`<div class="ask" role="group" aria-label="${esc(q.q)}"><b><i>${j+1}</i>${esc(q.q)}</b><span>${q.o.map(([v,t])=>`<button type="button" class="pbtn${a[q.id]===v?" on":""}" data-q="${q.id}" data-v="${v}" aria-pressed="${a[q.id]===v}">${esc(t)}</button>`).join("")}</span></div>`).join("")}</div>
+      <div class="vd ${f?"v2":"v1"}" aria-live="polite"><b>${f?esc(f.n):"One more answer, please"}</b><span>${f?esc(f.t):"The next question is waiting above."}</span></div>
+      <h3 class="sub">Which notes does it use?</h3><div class="slots">${KID.map(k=>{const on=f&&f.k.includes(k);return `<section class="slot${on?" full":""}" style="--c:${KIND[k].c}">${icon(KIND[k].ic,KIND[k].c,34)}<h3>${esc(KIND[k].n)}</h3><p class="${on?"":"empty"}">${on?esc({who:"a signed note about the person",may:"a key with limited rights",self:"the program's own proof"}[k]):"not needed"}</p></section>`;}).join("")}</div>
+      ${f&&f.r?`<p class="airkey"><button type="button" class="pbtn" id="see">Show ${esc(ROUTES[f.r].name)} step by step →</button></p>`:f?`<p class="airkey">Continue with <a href="../proving-its-you/">Proving It's You</a>.</p>`:""}
+      <h3 class="sub">All examples at a glance</h3><div class="scroll-x"><table class="ctable cov"><thead><tr><th></th>${KID.map(k=>`<th scope="col" style="--c:${KIND[k].c}">${esc(KIND[k].n)}</th>`).join("")}<th scope="col">What fits</th></tr></thead><tbody>${PRESETS.map((b,j)=>{const w=FITS[fit(b[1])];return `<tr${!state.custom&&j===state.i?' class="cur"':""}><th scope="row"><button type="button" class="lnk" data-b="${j}">${esc(b[0])}</button></th>${KID.map(k=>`<td style="--c:${KIND[k].c}">${w.k.includes(k)?'<b class="tick">✓</b>':""}</td>`).join("")}<td>${esc(w.n)}</td></tr>`;}).join("")}</tbody></table></div>`);
+    host.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const o={},q=b.dataset.q;for(const x of ASK){if(x.id===q){o[q]=b.dataset.v;break;}if(a[x.id]&&qs.includes(x))o[x.id]=a[x.id];}state.custom=o;again(`[data-q="${q}"][data-v="${b.dataset.v}"]`);});
+    host.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>go(+b.dataset.b));
+    const see=host.querySelector("#see");if(see)see.onclick=()=>{const r=ROUTES[f.r];state.r[r.act]=r.id;state.g.act=r.act;setView("follow",true);document.getElementById("tabs").scrollIntoView({block:"start"});};
+  },
+  notes(n){const a=state.custom||PRESETS[state.i][1],f=FITS[fit(a)];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Which one fits?${state.custom?" · your own":""}</p><h2>${f?esc(f.n):"Not decided yet"}</h2>${f?`<p class="sum">${esc(f.t)}</p><h3>Good to know</h3><p>${esc(f.f)}</p>`:`<p class="sum">Each answer narrows it down.</p>`}
+      <div class="say"><h3>The most important question</h3><p>Do you want to know who someone is, or be allowed to do something? The first is OpenID Connect or SAML, the second is OAuth.</p></div>
+      <p class="small">Simplified: real projects often combine several of these. A mail app, for example, wants to know who you are and to read your mail.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · REDIRECT MAP (who sends the browser where)
+   ============================================================ */
+const MP={b:[170,190],s:[520,80],i:[520,300],p:[850,80]};
+/* On narrow screens the map is drawn upright, so that nothing has to be scrolled. */
+const NARROW=matchMedia("(max-width:720px)");NARROW.addEventListener("change",()=>{if(state.view==="map")render();});
+const MapView={
+  label:"Redirect map",short:"Who sends you where?",groups:"map",
+  desc:"The real requests behind the click. Dashed lines pass through your browser, solid lines go directly from one to the other.",
+  steps(){return HOPS[state.g.map].map(h=>h.n);},
+  render(host){
+    const r=state.g.map,R=ROUTES[r],H=HOPS[r],h=H[state.i],bk=!!h.back,nar=NARROW.matches;host.style.setProperty("--c","var(--accent)");
+    head(host,`${state.i+1}. ${esc(h.n)}`,bk?"directly, without your browser":"through your browser");
+    const box=document.createElement("div");box.className="scroll-x";host.appendChild(box);
+    const svg=S("svg",{viewBox:nar?"0 0 520 384":"0 0 1000 380",class:"rmap"+(nar?" nar":""),role:"img","aria-label":`${h.n}: ${h.path.map(k=>R.c[k][0]).join(" to ")}, ${bk?"directly":"through the browser"}`},box);
+    S("rect",{class:"frame",...(nar?{x:3,y:172,width:224,height:100}:{x:20,y:112,width:300,height:156}),rx:14},svg);S("text",{class:"frame-lbl",x:nar?3:34,y:nar?294:102},svg,"passes through your hands");
+    const nx=nar?{b:[115,222],s:[403,50],i:[403,340],p:[115,50]}:R.c.p?MP:{b:[170,190],s:[760,80],i:[760,300]},pairs=new Map(),key=(a,b)=>[a,b].sort().join("");
+    H.forEach((x,j)=>x.path.slice(1).forEach((k,q)=>{const a=x.path[q],id=key(a,k);if(!pairs.has(id))pairs.set(id,[a,k,!!x.back]);}));
+    const hot=new Set(h.path.slice(1).map((k,q)=>key(h.path[q],k)));
+    pairs.forEach(([a,b,back],id)=>S("line",{class:"link"+(hot.has(id)?" hot":"")+(back?"":" front"),x1:nx[a][0],y1:nx[a][1],x2:nx[b][0],y2:nx[b][1]},svg));
+    const mk=h.p.map(x=>x[3]).filter(Boolean),c=mk.length?KIND[mk[mk.length-1]].c:"var(--accent)";
+    const layer=S("g",{class:bk?"":"fr"},svg);
+    ["b","s","i","p"].filter(k=>R.c[k]).forEach(k=>{const [x,y]=nx[k],on=h.path.includes(k),g=S("g",{class:"node"+(on?" on":""),transform:`translate(${x-105},${y-32})`},svg);S("rect",{width:210,height:64,rx:10},g);S("text",{class:"t",x:105,y:28,"text-anchor":"middle"},g,R.c[k][0]);S("text",{class:"s",x:105,y:47,"text-anchor":"middle"},g,R.c[k][1]);});
+    const cut=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],f=Math.min(Math.abs(dx)?114/Math.abs(dx):9,Math.abs(dy)?40/Math.abs(dy):9);return [a[0]+dx*f,a[1]+dy*f];};
+    const items=h.path.slice(1).map((k,q)=>{const a=nx[h.path[q]],b=nx[k];return {pts:[cut(a,b),cut(b,a)],label:"",c};});
+    this.flow=new Flow(layer,items,{label:false,vbw:nar?520:1000});this.flow.start();
+    host.insertAdjacentHTML("beforeend",`<p class="airkey"><span class="ln front"></span> through your browser: visible to you, and to anyone who can see or change it there &nbsp; <span class="ln"></span> directly, without your browser</p>
+      <div class="req"><p class="reqline${bk?"":" front"}">${esc(h.line)}</p><div class="scroll-x"><table class="ctable ptab"><thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">What it's for</th></tr></thead><tbody>${h.p.map(x=>`<tr><th scope="row">${esc(x[0])}</th><td><code>${esc(x[1])}</code></td><td>${esc(x[2])}${x[3]?`<br>${kc(x[3])}`:""}</td></tr>`).join("")}</tbody></table></div></div>`);
+  },
+  notes(n){const r=state.g.map,R=ROUTES[r],H=HOPS[r],h=H[state.i],f=H.filter(x=>!x.back).length;n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Redirect map · ${esc(R.name)}</p><h2>${esc(h.n)}</h2><p class="sum">${esc(h.t)}</p>
+      <h3>The whole route</h3><ol class="route">${H.map((x,j)=>`<li${j===state.i?' class="now"':""}>${esc(x.n)} <small>${x.back?"direct":"browser"}</small></li>`).join("")}</ol>
+      <div class="say"><h3>Why the detour?</h3><p>${esc({oidc:"The app must never see your password, and the note shouldn't pass through the browser. So the browser carries only a code, and the note comes directly.",oauth:"You have to be asked, so your browser is needed. The key itself doesn't go through it.",saml:"SAML has no direct conversation at all. The whole note passes through your browser, so its signature is all the protection there is.",dev:"The TV has no browser. So it talks to the login service directly, and you bring in your phone."}[r])}</p></div>
+      <p class="small">${f} of ${H.length} steps pass through your browser. All values are shortened examples.</p>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · STEP BY STEP (one way, seen by one side or by all)
+   ============================================================ */
+function miniMap(R,i){
+  const nm=k=>(MAPN[R.id]&&MAPN[R.id][k])||MAP[k][0],on=new Set(),hot=new Set(),pairs=new Map();
+  CELLS[R.id].forEach((c,j)=>c.m.forEach(m=>{if(m[1]==="="){if(j===i)on.add(m[0]);return;}const id=[m[0],m[1]].sort().join("");pairs.set(id,[m[0],m[1]]);if(j===i){hot.add(id);on.add(m[0]);on.add(m[1]);}}));
+  const box=document.createElement("div"),svg=S("svg",{viewBox:"10 45 1065 250",class:"mini",role:"img","aria-label":`Taking part now: ${[...on].map(nm).join(", ")}`},box);
+  pairs.forEach(([a,b],id)=>S("line",{class:"link"+(hot.has(id)?" hot":""),x1:MAP[a][1],y1:MAP[a][2],x2:MAP[b][1],y2:MAP[b][2]},svg));
+  colsOf(R).forEach(k=>{const [,x,y]=MAP[k],g=S("g",{class:"node"+(on.has(k)?" on":""),transform:`translate(${x-80},${y-32})`},svg);S("rect",{width:160,height:64,rx:9},g);S("text",{class:"t",x:80,y:43,"text-anchor":"middle"},g,nm(k));});
+  return box.innerHTML;
+}
+const mock=w=>`<div class="mock win" aria-label="The browser window"><div class="bar"><i></i><i></i><i></i><span>${esc(w[0])}</span></div><div class="scr"><strong>${esc(w[1])}</strong><span>${esc(w[2])}</span></div></div>`;
+const knows=(k,i,no)=>`<ul class="knows">${k.filter(x=>x[0]<=i).map(x=>`<li${x[0]===i?' class="now"':""}><i>✓</i>${esc(x[1])}</li>`).join("")}<li class="never"><i>✕</i>${esc(no)}</li></ul>`;
+const FollowView={
+  label:"Step by step",short:"From every side",groups:"act",keep:true,
+  desc:"Follow one way from start to finish. Switch between you, the app and the login service, and see what each of them learns.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,R=ROUTES[state.r[act]],c=CELLS[R.id][i],s=sideOf(act),K=KNOW[R.id],see=k=>s==="all"||s===k;host.style.setProperty("--c",R.color);
+    head(host,esc(c.k),`${esc(A.name)} · ${esc(R.name)}`);
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Way"><span>Way:</span>${ROF(act).map(r=>`<button type="button" class="pbtn${r===R.id?" on":""}" data-r="${r}" aria-pressed="${r===R.id}">${esc(ROUTES[r].name)}</button>`).join("")}</div>${sideSwitch(act)}</div>`);
+    host.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{state.r[act]=b.dataset.r;store.set("si-r-"+act,b.dataset.r);again(`[data-r="${b.dataset.r}"]`);});onSide(host,act);
+    const d=lanes(R,i,colsOf(R),s);host.appendChild(d.box);d.flow.start();this.flow=d.flow;
+    const pov=(h,t,x="")=>`<section class="pov"><h3>${h}</h3><p>${esc(t)}</p>${x}</section>`;
+    host.insertAdjacentHTML("beforeend",LEGEND+(act==="people"?`<div class="two">${see("you")?`<section class="pov"><h3>You</h3><div class="ph-in">${mock(c.w)}<p>${esc(c.u)}</p></div></section>`:""}${see("app")?pov("The app",c.s,`<h4>What it knows by now</h4>${knows(K.s,i,K.sno)}`):""}${see("desk")?pov("The login service",c.i,`<h4>What it knows by now</h4>${knows(K.i,i,K.ino)}`):""}</div>`
+      :`<div class="two">${see("job")?pov("The program",c.j):""}${see("api")?pov("The API",c.p):""}</div><p class="tlabel" style="margin-top:14px">What you'd see in the log or in the settings</p><pre class="code">${esc(c.l)}</pre>`));
+  },
+  notes(n){const act=state.g.act,A=ACTS[act],p=A.phases[state.i],R=ROUTES[state.r[act]];n.style.setProperty("--c",R.color);
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of ${A.phases.length}</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p>
+      <h3>This way uses the note</h3><p class="kcs">${kinds(R.kinds)}</p><h3>Who's involved now</h3><div class="minibox">${miniMap(R,state.i)}</div>
+      <div class="say"><h3>What's different elsewhere?</h3><p>${esc(p.d)}</p></div>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · SIDE BY SIDE (2 to 4 ways stacked, the same roles in the same column)
+   ============================================================ */
+const SideView={
+  label:"Side by side",short:"2 to 4 ways, stacked",groups:"act",keep:true,
+  desc:"The same step in two to four ways. Boxes with the same job stand under each other; a dash means there's no such box here.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,p=A.phases[i],ids=ROF(act),sel=ids.filter(r=>state.pick[act].includes(r)),s=sideOf(act),mx=Math.min(4,ids.length);
+    host.style.setProperty("--c","var(--accent)");head(host,`${esc(A.name)}: ${esc(p.name.toLowerCase())}`,esc(p.q));
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Ways to compare"><span>Compare:</span>${ids.map(r=>`<button type="button" class="pbtn${sel.includes(r)?" on":""}" data-pick="${r}" aria-pressed="${sel.includes(r)}">${esc(ROUTES[r].name)}</button>`).join("")}<small>choose 2 to ${mx}</small></div>${sideSwitch(act)}</div>`);
+    host.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const r=b.dataset.pick,has=sel.includes(r);if(has&&sel.length<=2||!has&&sel.length>=mx)return;state.pick[act]=has?sel.filter(x=>x!==r):[...sel,r];store.set("si-pick-"+act,state.pick[act].join(","));again(`[data-pick="${r}"]`);});onSide(host,act);
+    const cols=A.cols.filter(k=>sel.some(r=>ROUTES[r].c[k])),stack=document.createElement("div");stack.className="stack";host.appendChild(stack);
+    this.flows=sel.map(r=>{const R=ROUTES[r],c=CELLS[r][i],card=document.createElement("div");card.className="pcard";card.style.setProperty("--c",R.color);
+      card.innerHTML=`<div class="pc-head"><b>${esc(R.name)}</b>${kinds(R.kinds)}<em>${esc(c.k)}</em></div>`;
+      const d=lanes(R,i,cols,s);card.appendChild(d.box);d.flow.start();
+      card.insertAdjacentHTML("beforeend",`<div class="two">${Object.entries(A.sides).filter(([k])=>s==="all"||s===k).map(([,x])=>`<p class="pc-text"><b>${esc(x[0])}.</b> ${esc(c[x[2]])}</p>`).join("")}</div>`);
+      stack.appendChild(card);return d.flow;});
+    host.insertAdjacentHTML("beforeend",LEGEND);
+  },
+  notes(n){const A=ACTS[state.g.act],p=A.phases[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of ${A.phases.length}</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p><div class="say"><h3>What's different?</h3><p>${esc(p.d)}</p></div>
+      <h3>Try this</h3><p>${esc(A.id==="people"?"Compare OpenID Connect with SAML at step 4. In one case only a dashed code comes through the browser, in the other the whole note.":"Look at step 3. With an API key the secret itself goes along, in the other two only a short-lived permission.")}</p>`;},
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
+};
+
+/* ============================================================
+   VIEW · WHAT IF…? (each attack against a careless and a careful app)
+   ============================================================ */
+const WhatView={
+  label:"What if…?",short:"Attacks, and the one check",groups:null,
+  desc:"Eight ways to cheat, each against a careless and a careful version. Usually a single check makes the difference.",
+  steps(){return ATT.map(a=>a.name);},
+  render(host){
+    const a=ATT[state.i],v=state.v,[st,h,t,rows]=a.r[v];host.style.setProperty("--c","var(--ink)");
+    head(host,esc(a.name),esc(a.on));host.insertAdjacentHTML("beforeend",`<p class="hl-summary">${esc(a.q)}</p><div class="toolbar"><div class="pathsel" role="group" aria-label="Version"><span>Built:</span>${Object.keys(VAR).map(k=>`<button type="button" class="pbtn${k===v?" on":""}" data-w="${k}" aria-pressed="${k===v}"><i class="sti ${a.r[k][0]}">${STI[a.r[k][0]]}</i> ${VAR[k]}</button>`).join("")}</div></div>`);
+    host.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{state.v=b.dataset.w;again(`[data-w="${b.dataset.w}"]`);});
+    const d=seqDiagram(a.actors,rows,`${a.name}, ${VAR[v]}: ${STL[st]}. ${h}`,a.actors.length<3?340:250,.76);host.appendChild(d.box);d.flow.start();this.flow=d.flow;
+    host.insertAdjacentHTML("beforeend",`<div class="res ${st}"><i>${STI[st]}</i><div><b>${esc(h)}</b><span class="rl">${STL[st]}</span><p>${esc(t)}</p></div></div>
+      <h3 class="sub">All at a glance</h3><div class="scroll-x"><table class="ctable heat"><thead><tr><th></th><th scope="col">Concerns</th><th scope="col">Careless</th><th scope="col">Careful</th><th scope="col">What makes the difference</th></tr></thead><tbody>${ATT.map((x,j)=>`<tr${j===state.i?' class="cur"':""}><th scope="row"><button type="button" class="lnk" data-a="${j}">${esc(x.name)}</button></th><td class="tx">${esc(x.on)}</td>${Object.keys(VAR).map(k=>`<td><button type="button" class="hc ${x.r[k][0]}${j===state.i&&k===v?" sel":""}" data-a="${j}" data-k="${k}">${STI[x.r[k][0]]} ${STL[x.r[k][0]]}</button></td>`).join("")}<td class="tx">${esc(x.chk)}</td></tr>`).join("")}</tbody></table></div>`);
+    host.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.k)state.v=b.dataset.k;go(+b.dataset.a);const x=document.querySelector(`.lnk[data-a="${state.i}"]`);x&&x.focus({preventScroll:true});document.getElementById("viz").scrollIntoView({block:"nearest"});});
+  },
+  notes(n){const a=ATT[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">What if…? · ${state.i+1} of ${ATT.length}</p><h2>${esc(a.name)}</h2><p class="sum">${esc(a.hint)}</p><div class="say"><h3>What helps</h3><p>${esc(a.fix)}</p></div>
+      <h3>The pattern behind it</h3><p>A note can be genuine and still be wrong here: made for someone else, asked for by someone else, or read in the wrong place. Genuine isn't enough. It has to fit.</p>
+      <p class="small">Attacks on the login itself, such as fake login pages, are on the first page: <a href="../proving-its-you/#whatif">What if…?</a></p>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · TRY IT (real calculations with made-up accounts, all in this browser)
+   ============================================================ */
+const enc=new TextEncoder(),b64=b=>btoa(typeof b==="string"?String.fromCharCode(...enc.encode(b)):String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n)),SC=()=>globalThis.crypto&&crypto.subtle;
+const sha=t=>SC().digest("SHA-256",enc.encode(t)),EC={name:"ECDSA",namedCurve:"P-256"},SG={name:"ECDSA",hash:"SHA-256"};
+const ck=(ok,t,d)=>`<li class="${ok?"ok":"no"}"><i>${ok?"✓":"✕"}</i><span><b>${esc(t)}</b> ${esc(d)}</span></li>`;
+/* ok = the outcome is right: the real one gets in, or a wrong one is turned away */
+const resBox=(ok,h,t)=>`<div class="res ${ok?"ok":"no"}"><i>${ok?"✓":"✕"}</i><div><b>${esc(h)}</b><p>${esc(t)}</p></div></div>`;
+const choose=(Q,l)=>`<div class="pathsel" role="group" aria-label="${l}">${Q.map(([k,t])=>`<button type="button" class="pbtn" data-q="${k}">${esc(t)}</button>`).join("")}</div>`;
+const mark=(h,k)=>h.querySelectorAll("[data-q]").forEach(b=>{b.classList.toggle("on",b.dataset.q===k);b.setAttribute("aria-pressed",b.dataset.q===k);});
+const REG="https://shop.example/cb";
+const RULES=[
+ ["Compares every character","What the standards demand today.",u=>u===REG],
+ ["Checks only the beginning","Must start with https://shop.example",u=>u.startsWith("https://shop.example")],
+ ["Allows all subdomains","https, and shop.example or anything.shop.example",u=>{try{const x=new URL(u);return x.protocol==="https:"&&(x.hostname==="shop.example"||x.hostname.endsWith(".shop.example"));}catch(e){return false;}}]
+];
+const TRY=[
+ {id:"pkce",name:"PKCE",title:"Why a stolen code is useless",sum:"Play the app and the thief. The secret and its hash are really calculated.",
+  text:["The app sends only the hash (the challenge) through the browser. Later it shows the secret itself, directly to the login service.","The thief sees everything that passes through the browser: the challenge and the code. To calculate the secret from the challenge, they would have to reverse SHA-256.","Change a single character of the secret and watch the hash become completely different."],say:"Whoever swaps the code must know what only the app that asked can know.",
+  run(h,dead){
+    let ver=b64(rnd(32)),chal="",code=b64(rnd(12)),n=0,who="app";const Q=[["app","The app swaps the code"],["thief","A thief swaps the code"],["guess","The thief shows the challenge instead"]];
+    h.innerHTML=`<div class="two"><section class="pov"><h3>Stays with the app</h3><label class="tlabel" for="pv">PKCE secret (code_verifier)</label><textarea id="pv" rows="2" spellcheck="false"></textarea><button type="button" class="pbtn" id="pn">New secret</button> <button type="button" class="pbtn" id="px">Example from the standard</button></section>
+      <section class="pov"><h3>Passes through the browser</h3><p class="tlabel">code_challenge = SHA-256 of the secret</p><p class="hexs" id="pc"></p><p class="tlabel">The one-time code</p><p class="hexs" id="pk"></p></section></div><h3 class="sub">Who is swapping the code?</h3>${choose(Q,"Who is swapping")}<div id="po" aria-live="polite"></div>`;
+    const q=s=>h.querySelector(s);
+    const show=async()=>{const me=++n,c=b64(await sha(ver));if(dead()||me!==n)return;chal=c;q("#pc").textContent=chal;q("#pk").textContent=code;
+      const sent=who==="app"?ver:who==="guess"?chal:"",calc=sent?b64(await sha(sent)):"";if(dead()||me!==n)return;const ok=calc===chal,len=ver.length>=43&&ver.length<=128&&/^[A-Za-z0-9\-._~]+$/.test(ver);mark(h,who);
+      q("#po").innerHTML=`<pre class="code">POST /token\ncode=${esc(code)}\ncode_verifier=${esc(sent||"(I don't know it)")}</pre><ol class="cks">${ck(true,"The code","is genuine and hasn't been used.")}${who==="app"?ck(len,"The secret",len?"has a permitted length and only permitted characters.":"needs 43 to 128 characters: letters, digits and - . _ ~"):""}${ck(ok,"The hash of the secret",sent?(ok?"fits the challenge.":`is ${calc.slice(0,10)}…, not ${chal.slice(0,10)}…`):"can't be checked, because the secret is missing.")}</ol>`+resBox((ok&&(who!=="app"||len))===(who==="app"),ok&&(who!=="app"||len)?"Here are your tokens":"Refused",ok&&(who!=="app"||len)?"Whoever is asking also started the login.":who==="app"?"The secret doesn't follow the rules of the standard.":"The code alone isn't enough.");};
+    q("#pv").value=ver;q("#pv").oninput=e=>{ver=e.target.value.trim();show();};q("#pn").onclick=()=>{ver=q("#pv").value=b64(rnd(32));code=b64(rnd(12));show();};q("#px").onclick=()=>{ver=q("#pv").value="dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";show();};
+    h.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{who=b.dataset.q;show();});show();return ()=>{};
+  }},
+ {id:"note",name:"Check a note",title:"Genuine, but does it fit?",sum:"Six ID tokens arrive at the shop. All but one are really signed with the right key. Which ones may in?",
+  text:["The careless shop checks only the signature. It lets in almost everything, because almost everything is genuine.","The careful shop also asks: who wrote it, who is it for, is it still valid, and is it the answer to my question?"],say:"A valid signature is the beginning of the check, not the end.",
+  run(h,dead){
+    const Q=[["good","The right note"],["aud","For another app"],["iss","From another service"],["exp","Expired"],["nonce","Used before"],["edit","Name changed afterwards"]];let kp,n=0;
+    h.innerHTML=`${choose(Q,"Note")}<div id="no" aria-live="polite"></div>`;
+    const go=async k=>{const me=++n;mark(h,k);const now=Math.floor(Date.now()/1000),nonce=b64(rnd(9)),C={iss:k==="iss"?"https://evil-id.example":"https://id.example",sub:"24-819",aud:k==="aud"?"game-55":"shop-7d1",exp:now+(k==="exp"?-3600:600),nonce:k==="nonce"?b64(rnd(9)):nonce,name:"Alex"};
+      const H=b64(JSON.stringify({alg:"ES256",typ:"JWT"})),orig=b64(JSON.stringify(C)),sig=await SC().sign(SG,kp.privateKey,enc.encode(H+"."+orig));if(k==="edit")C.name="Sam";const body=H+"."+b64(JSON.stringify(C)),fits=await SC().verify(SG,kp.publicKey,sig,enc.encode(body));if(dead()||me!==n)return;
+      const t=[[fits,"Signature",fits?"fits the content.":"doesn't fit: something was changed."],[C.iss==="https://id.example","iss",C.iss==="https://id.example"?"is the service I sent you to.":"is evil-id.example. I asked id.example."],[C.aud==="shop-7d1","aud",C.aud==="shop-7d1"?"is me, shop-7d1.":"is game-55. That's not me."],[C.exp>now,"exp",C.exp>now?"is still in the future.":"was an hour ago."],[C.nonce===nonce,"nonce",C.nonce===nonce?"is the one from my request.":`is unknown to me. I sent ${nonce.slice(0,6)}….`]],ok=t.every(x=>x[0]);
+      h.querySelector("#no").innerHTML=`<div class="two"><section class="pov"><h3>What the note says</h3><pre class="code">${esc(JSON.stringify(C,null,1))}</pre><p class="tlabel">Signature</p><p class="hexs">${b64(sig)}</p></section><section class="pov"><h3>The careful shop's checks</h3><ol class="cks">${t.map(x=>ck(...x)).join("")}</ol></section></div><div class="two">${resBox(fits===ok,`Careless shop: ${fits?"come in, "+C.name:"refused"}`,fits&&!ok?"The signature is right, that's enough for me. That's the mistake.":fits?"The signature is right.":"The signature doesn't fit.")}${resBox(true,`Careful shop: ${ok?"come in, "+C.name:"refused"}`,ok?"Genuine, and it fits.":t.find(x=>!x[0])[1]+" "+t.find(x=>!x[0])[2])}</div>`;};
+    h.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>go(b.dataset.q));
+    (async()=>{kp=await SC().generateKey(EC,false,["sign","verify"]);if(!dead())go("good");})();return ()=>{};
+  }},
+ {id:"addr",name:"Return address",title:"Where may the code be sent?",sum:"The shop has registered https://shop.example/cb. An attacker tries to have the code sent somewhere else.",
+  text:["Three login services compare the address in different ways. Only the strictest is safe.","The second one overlooks that an address can go on after \"shop.example\": shop.example.thief.example belongs to thief.example.","The third one trusts all subdomains. If one of them is old and forgotten, someone else may be able to take it over."],say:"Comparing addresses means: exactly the same, or no.",
+  run(h){
+    const Q=[["https://shop.example/cb","The registered one"],["https://thief.example/cb","The thief's own"],["https://shop.example.thief.example/cb","Look-alike"],["https://old.shop.example/cb","Forgotten subdomain"],["https://shop.example/go?to=https://thief.example","Forwarding page"],["http://shop.example/cb","Without encryption"]];
+    h.innerHTML=`${choose(Q,"Address")}<label class="tlabel" for="ru" style="margin-top:12px">redirect_uri, or type your own</label><input id="ru" type="text" class="urlin" spellcheck="false" autocomplete="off"><div id="ro" aria-live="polite"></div>`;
+    const inp=h.querySelector("#ru"),show=()=>{const u=inp.value.trim();mark(h,u);let host="";try{host=new URL(u).hostname;}catch(e){}
+      h.querySelector("#ro").innerHTML=`<p class="subtext" style="margin-top:8px">${host?`The code would go to <b>${esc(host)}</b>.`:"This isn't a complete address."}</p>${RULES.map(([n,d,f])=>{const y=f(u),bad=y&&u!==REG;return `<div class="res ${bad?"no":"ok"}"><i>${bad?"✕":"✓"}</i><div><b>${esc(n)}: ${y?"sends the code":"refuses"}</b><p>${esc(d)}${bad?" This address was never registered.":""}</p></div></div>`;}).join("")}`;};
+    inp.oninput=show;h.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{inp.value=b.dataset.q;show();});inp.value=REG;show();return ()=>{};
+  }},
+ {id:"wrap",name:"Two notes in one",title:"The right signature, the wrong note",sum:"A small XML document with a real signature. Mallory wants to be taken for Alex.",
+  text:["The signature covers only the element with the ID that it names. That's normal in SAML.","The careless app looks for a valid signature and then reads the first note in the document. The careful app reads only the note that the signature covers, and refuses documents with more than one.","This is a model: real SAML has more elements, namespaces and its own way of signing. The mistake is the same."],say:"Check and read the same element, not just the same document.",
+  run(h,dead){
+    const Q=[["orig","Mallory's genuine note"],["edit","Change the name"],["wrap","Add a second note"]];let kp,sig,n=0;const note=(id,name)=>`<Assertion ID="${id}"><NameID>${name}</NameID></Assertion>`,X=s=>new DOMParser().parseFromString(s,"application/xml"),out=e=>new XMLSerializer().serializeToString(e);
+    const un=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+    h.innerHTML=`${choose(Q,"Document")}<div id="wo" aria-live="polite"></div>`;
+    const go=async k=>{const me=++n;mark(h,k);const good=note("_m1",k==="edit"?"alex":"mallory"),parts=[...(k==="wrap"?[note("_x9","alex")]:[]),good],doc=X(`<Response>${parts.join("")}<Signature><Reference URI="#_m1"/><SignatureValue>${sig}</SignatureValue></Signature></Response>`);
+      const all=[...doc.getElementsByTagName("Assertion")],ref=doc.querySelector("Reference").getAttribute("URI").slice(1),el=all.find(a=>a.getAttribute("ID")===ref),fits=await SC().verify(SG,kp.publicKey,un(doc.querySelector("SignatureValue").textContent),enc.encode(out(el)));if(dead()||me!==n)return;
+      const nm=a=>a.querySelector("NameID").textContent,cl=fits?nm(all[0]):"",ca=fits&&all.length===1?nm(el):"",cap=s=>s[0].toUpperCase()+s.slice(1);
+      h.querySelector("#wo").innerHTML=`<div class="xml" role="group" aria-label="The document"><code>&lt;Response&gt;</code>${all.map(a=>{const c=a===el;return `<div class="xn ${c&&fits?"ok":"no"}"><code>${esc(out(a))}</code><small>${c?(fits?"✓ covered by the signature":"✕ doesn't fit the signature"):"✕ not signed"}</small></div>`;}).join("")}<div class="xn"><code>&lt;Signature&gt; for #${esc(ref)}: ${esc(sig.slice(0,28))}…</code></div><code>&lt;/Response&gt;</code></div>
+       <div class="two">${resBox(!fits||cl==="mallory",`Careless app: ${cl?"come in, "+cap(cl):"refused"}`,!fits?"The signature doesn't fit the content.":cl==="alex"?"There's a valid signature, and the first note says alex. That's the mistake.":"There's a valid signature, and the first note says mallory.")}${resBox(true,`Careful app: ${ca?"come in, "+cap(ca):"refused"}`,!fits?"The signature doesn't fit the content.":all.length>1?"Two notes in one document? I don't accept that.":"One note, and it's exactly the one that's signed.")}</div>`;};
+    h.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>go(b.dataset.q));
+    (async()=>{kp=await SC().generateKey(EC,false,["sign","verify"]);sig=b64(await SC().sign(SG,kp.privateKey,enc.encode(out(X(`<r>${note("_m1","mallory")}</r>`).querySelector("Assertion")))));if(!dead())go("orig");})();return ()=>{};
+  }}
+];
+const TryView={
+  label:"Try it",short:"Real codes and signatures",groups:null,live:true,
+  desc:"Real calculations with made-up accounts. Everything happens in your browser, and nothing is sent anywhere.",
+  steps(){return TRY.map(t=>t.name);},
+  render(host){const t=TRY[state.i];host.style.setProperty("--c","var(--accent)");head(host,esc(t.title),"Calculated live, nothing is sent");host.insertAdjacentHTML("beforeend",`<p class="hl-summary">${esc(t.sum)}</p>`);
+    const d=document.createElement("div");host.appendChild(d);const me=this.me={};
+    if(!SC()){d.innerHTML=`<div class="tres">Your browser only offers its cryptography on secure pages. Open the page over https to try this.</div>`;this.off=null;return;}
+    this.off=t.run(d,()=>this.me!==me);},
+  notes(n){const t=TRY[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Try it</p><h2>${esc(t.title)}</h2><p class="sum">${esc(t.sum)}</p>${P(t.text)}<div class="say"><h3>In one sentence</h3><p>${esc(t.say)}</p></div><p class="small">Everything here is calculated on your device and forgotten when you leave.</p>`;},
+  stop(){this.me=null;this.off&&this.off();this.off=null;}
+};
+
+/* ============================================================
+   VIEW · CONCEPTS
+   ============================================================ */
+const ConceptView={
+  label:"Concepts",short:"The words, explained",groups:null,
+  desc:`${CONCEPTS.reduce((a,c)=>a+c.terms.length,0)} terms you'll keep meeting, one or two plain sentences each. The colour shows which kind of note they belong to.`,
+  steps(){return CONCEPTS.map(c=>c.label);},
+  render(host){const c=CONCEPTS[state.i];head(host,esc(c.label),esc(c.q));
+    host.insertAdjacentHTML("beforeend",`<div class="terms">${c.terms.map(([t,m,k])=>`<div class="term" style="--c:${k?KIND[k].c:"var(--line)"}"><b>${esc(t)}</b><p>${esc(m)}</p>${k?`<small>${esc(KIND[k].n)}</small>`:""}</div>`).join("")}</div>`);},
+  notes(n){const c=CONCEPTS[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Concepts · ${state.i+1} of ${CONCEPTS.length}</p><h2>${esc(c.label)}</h2><p class="sum">${esc(c.q)}</p><p>${esc(c.intro)}</p>
+      <div class="say"><h3>All in one breath</h3><p>You prove who you are in one place. That place writes a note: who you are, or what an app may do. Whoever gets the note checks who wrote it, who it's for and whether it's still valid.</p></div>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · COMPARE
+   ============================================================ */
+const VERDICT={people:"OpenID Connect and SAML say who you are, OAuth and the device login say what an app may do. Most of them send only a one-time code through the browser; SAML sends the whole note.",machines:"The less that has to be stored and the shorter it's valid, the better: a signed statement beats a client secret, and a client secret beats an API key."};
+const CompareView={
+  label:"Compare",short:"All ways in one table",groups:"act",
+  desc:"All ways next to each other, step by step, with their strong and weak points.",
+  steps(){return null;},
+  render(host){const A=ACTS[state.g.act],ids=ROF(A.id);host.style.setProperty("--c","var(--accent)");head(host,`${esc(A.name)}: all ways at a glance`,"Columns are ways, rows are steps");
+    const row=(h,f)=>`<tr><th scope="row">${esc(h)}</th>${ids.map(r=>`<td>${f(r)}</td>`).join("")}</tr>`;
+    host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable" style="min-width:${ids.length*190}px"><thead><tr><th></th>${ids.map(r=>`<th scope="col">${esc(ROUTES[r].name)}<small>${esc(ROUTES[r].full)}</small></th>`).join("")}</tr></thead><tbody>${row("Kind of note",r=>`<div class="kcs">${kinds(ROUTES[r].kinds)}</div>`)}${A.phases.map((p,i)=>row(`${i+1} ${p.short}`,r=>esc(CELLS[r][i].k))).join("")}${XH[A.id].map((h,k)=>row(h,r=>esc(XTRA[r][k]))).join("")}</tbody></table></div><div class="verdict"><b>In short.</b> ${esc(VERDICT[A.id])}</div>`);},
+  notes(n){const A=ACTS[state.g.act];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Compare · ${esc(A.name)}</p><h2>What changes, step by step?</h2><p class="sum">${esc(VERDICT[A.id])}</p><ul>${A.phases.map(p=>`<li><b>${esc(p.name)}:</b> ${esc(p.d)}</li>`).join("")}</ul><div class="say"><h3>${A.id==="people"?"Which one should I build?":"Which one should I use?"}</h3><p>${esc(A.id==="people"?"For signing in: OpenID Connect, and SAML as well if companies ask for it. For access to data: OAuth with PKCE. Use a ready-made library, never your own.":"Where a platform can vouch: no secret at all. Otherwise client credentials. An API key only if nothing else is offered.")}</p></div>`;},
+  stop(){}
+};
+
+/* ============================================================
+   DEPTH 3 · DEEP INTERNALS
+   ============================================================ */
+const DeepView={
+  label:"Deep internals",short:"PKCE, tokens, DPoP",groups:"deep",
+  desc:"The next zoom level: how PKCE is calculated, what OAuth 2.1 changes, what's inside an ID token and a SAML answer, bound tokens and jobs without secrets, with the names used in the specifications.",
+  steps(){return DEEPT[state.g.deep].map(t=>t.title);},
+  render(host){
+    const t=DEEPT[state.g.deep][state.i];host.style.setProperty("--c","var(--accent)");this.h=null;
+    head(host,esc(t.title),esc(t.sum));
+    if(t.kind==="seq"){const d=seqDiagram(t.actors,t.rows,t.title,t.actors.length>3?225:280,.76);host.appendChild(d.box);d.flow.start();this.h=d.flow;}
+    else host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable"><thead><tr>${t.cols.map(c=>`<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th scope="row" style="text-transform:none">${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+  },
+  notes(n){const t=DEEPT[state.g.deep][state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Deep internals · ${esc(DG[state.g.deep].name)}</p><h2>${esc(t.title)}</h2><p class="sum">${esc(t.sum)}</p>
+      <div class="facts">${t.facts.map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>${P(t.text)}
+      <div class="say"><h3>In one sentence</h3><p>${esc(t.say)}</p></div>`;},
+  stop(){this.h&&this.h.stop();}
+};
+
+/* ============================================================
+   APP SHELL
+   GS: the sets of groups. A view names the set it uses ("act", "map" or "deep"), or null for none.
+   ============================================================ */
+const VIEWS={overview:HighView,fits:FitView,map:MapView,follow:FollowView,side:SideView,whatif:WhatView,try:TryView,concepts:ConceptView,compare:CompareView,deep:DeepView};
+const GS={act:AID,map:Object.keys(HOPS),deep:Object.keys(DG)},GI={...ACTS,...DG,...Object.fromEntries(Object.keys(HOPS).map(r=>[r,{name:ROUTES[r].name,short:ROUTES[r].full}]))};
+const state={view:"overview",g:{act:"people",map:"oidc",deep:"oa"},i:0,side:{people:"all",machines:"all"},v:"weak",tr:null,custom:null,r:{people:"oidc",machines:"cc"},pick:{people:["oidc","saml"],machines:["key","wl"]},playing:false,timer:null};
+let active=null;
+function buildTabs(){
+  const t=document.getElementById("tabs");
+  const tab=k=>`<button class="tab" role="tab" type="button" id="tab-${k}" data-view="${k}" aria-selected="false"><b>${VIEWS[k].label}</b><span>${VIEWS[k].short}</span></button>`;
+  t.innerHTML=tab("overview")+`<div class="tab-group" role="group" aria-label="Interview depth"><span class="tg-label">Interview</span>${["fits","map","follow","side","whatif","try","concepts","compare"].map(tab).join("")}</div>`+tab("deep");
+  t.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view,true);});
+}
+function steps(){return VIEWS[state.view].steps();}
+function renderRail(){
+  const set=VIEWS[state.view].groups,gEl=document.getElementById("groups"),sEl=document.getElementById("steps"),st=steps();
+  gEl.hidden=!set;
+  gEl.innerHTML=set?GS[set].map(g=>`<button type="button" class="gbtn${g===state.g[set]?" on":""}" data-group="${g}" aria-pressed="${g===state.g[set]}">${esc(GI[g].name)}<small>${esc(GI[g].short)}</small></button>`).join(""):"";
+  sEl.innerHTML=st?st.map((s,i)=>`<button type="button" class="sbtn${i===state.i?" on":""}" data-step="${i}" aria-pressed="${i===state.i}"><i>${i+1}</i>${esc(s)}</button>`).join(""):"";
+  const cur=sEl.querySelector(".on");if(cur&&sEl.scrollWidth>sEl.clientWidth)sEl.scrollLeft=cur.offsetLeft-sEl.offsetLeft-(sEl.clientWidth-cur.offsetWidth)/2;
+  const gt=set?`group ${GS[set].indexOf(state.g[set])+1}/${GS[set].length}`:"";
+  document.getElementById("counter").textContent=[st?`${state.i+1} / ${st.length}`:"",gt].filter(Boolean).join(" · ");
+}
+function render(){
+  if(active)active.stop();
+  const host=document.getElementById("viz");host.innerHTML="";
+  active=VIEWS[state.view];host.setAttribute("aria-live",active.live?"off":"polite");active.render(host);
+  const n=document.getElementById("notes");n.innerHTML=active.notes(n);n.scrollTop=0;
+  renderRail();["act","map","deep"].forEach(k=>store.set("si-"+k,state.g[k]));
+}
+function go(i){state.tr=null;state.custom=null;const st=steps();state.i=st?Math.max(0,Math.min(st.length-1,i)):0;render();if(state.playing)schedule();}
+/* Views with keep:true stay on the same step when you pick another part; the arrows start it from the beginning. */
+function setGroup(g,i){const V=VIEWS[state.view];state.g[V.groups]=g;if(i!=null||!V.keep){state.i=i??0;}const st=steps();if(st&&state.i>=st.length)state.i=st.length-1;render();if(state.playing)schedule();}
+function stepBy(d){
+  const set=VIEWS[state.view].groups,st=steps();
+  if(st&&state.i+d>=0&&state.i+d<st.length){go(state.i+d);return;}
+  if(!set){go((state.i+d+st.length)%st.length);return;}
+  const ids=GS[set],ng=ids[(ids.indexOf(state.g[set])+d+ids.length)%ids.length];state.g[set]=ng;const ns=steps();setGroup(ng,d>0||!ns?0:ns.length-1);
+}
+function setView(v,push){
+  if(!VIEWS[v])v="overview";
+  if(v!==state.view){state.i=0;state.tr=null;state.custom=null;}
+  state.view=v;
+  document.querySelectorAll(".tab[data-view]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.view===v)));
+  document.getElementById("viewdesc").textContent=VIEWS[v].desc;
+  if(push&&location.hash!=="#"+v){try{history.replaceState(null,"","#"+v);}catch(e){location.hash=v;}}
+  render();if(state.playing)schedule();
+}
+function schedule(){
+  clearTimeout(state.timer);
+  const d=state.view==="overview"?26000:state.view==="side"||state.view==="follow"?18000:12000,b=document.getElementById("auto");
+  b.style.setProperty("--adv",d+"ms");b.classList.remove("on");void b.offsetWidth;b.classList.add("on");
+  state.timer=setTimeout(()=>stepBy(1),d);
+}
+function togglePlay(on){state.playing=on??!state.playing;const b=document.getElementById("auto");b.classList.toggle("on",state.playing);b.setAttribute("aria-pressed",String(state.playing));if(state.playing)schedule();else clearTimeout(state.timer);}
+function toggleAnim(p){
+  ANIM.paused=p??!ANIM.paused;document.documentElement.classList.toggle("anim-paused",ANIM.paused);
+  const b=document.getElementById("anim");b.textContent=ANIM.paused?"Play animation":"Pause animation";b.setAttribute("aria-pressed",String(ANIM.paused));
+  b.title=ANIM.paused?"Resume the animations (space)":"Pause the animations (space)";store.set("si-paused",ANIM.paused?"1":"0");
+}
+
+buildTabs();
+document.getElementById("groups").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b)setGroup(b.dataset.group);});
+document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(b){go(+b.dataset.step);}});
+document.getElementById("prev").onclick=()=>stepBy(-1);
+document.getElementById("next").onclick=()=>stepBy(1);
+document.getElementById("anim").onclick=()=>toggleAnim();
+document.getElementById("auto").onclick=()=>togglePlay();
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea,select,summary"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();stepBy(1);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();stepBy(-1);}
+  else if(e.key===" "&&!e.target.closest("button,[role=button]")){e.preventDefault();toggleAnim();}
+});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==state.view)setView(v,false);});
+["act","map","deep"].forEach(k=>{const g=store.get("si-"+k);if(GS[k].includes(g))state.g[k]=g;});
+AID.forEach(a=>{const s=store.get("si-side-"+a);if(s&&(s==="all"||ACTS[a].sides[s]))state.side[a]=s;const r=store.get("si-r-"+a),p=(store.get("si-pick-"+a)||"").split(",").filter(x=>ROF(a).includes(x));if(ROF(a).includes(r))state.r[a]=r;if(p.length>1)state.pick[a]=p;});
+setView(VIEWS[location.hash.slice(1)]?location.hash.slice(1):"overview",false);
+toggleAnim(store.get("si-paused")==="1");
+</script>
+<script>
+/* Back link to the collection: only on GitHub Pages or a local copy, not on the single published page. */
+(function(){var h=location.hostname;if(location.protocol==="file:"||/\.github\.io$/.test(h)||h==="localhost"){var a=document.querySelector(".home-link");if(a)a.hidden=false;}})();
+</script>

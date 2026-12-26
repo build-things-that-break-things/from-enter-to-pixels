@@ -17,6 +17,7 @@ _Last updated: December 2026._
 | [What your phone does](phone-activities/) | High level · Interview · Deep internals | Page 2 of 3. Message flows checked against 3GPP specifications, December 2026 |
 | [Staying connected](staying-connected/) | High level · Interview · Deep internals | Page 3 of 3. Checked against 3GPP specifications, December 2026. Outage figures from regulators and operators; only the Optus figures could not be read in an official original |
 | [Proving it's you](proving-its-you/) | High level · Interview · Deep internals | Page 1 of 2 on authentication. Based on NIST SP 800-63B-4 and WebAuthn Level 3, checked December 2026 |
+| [Sign in with…](sign-in-with/) | High level · Interview · Deep internals | Page 2 of 2 on authentication. Based on the OAuth RFCs, OpenID Connect Core 1.0 and SAML 2.0, checked December 2026 |
 
 ## Next up
 
@@ -63,7 +64,7 @@ How a site knows who you are, how it remembers you, and how one site can vouch f
 | Page | Question | Compares | Status |
 |---|---|---|---|
 | 1. Proving it's you | What happens when you log in, and how does the site remember you? | Password, + text code, + app code, + push, passkey. Server session, signed token, device-bound session | Built |
-| 2. Sign in with… | What happens when one site vouches for you to another? | OAuth 2.0 with PKCE, OpenID Connect, SAML, API keys and machine logins | Planned |
+| 2. Sign in with… | What happens when one site vouches for you to another? | With a person: OpenID Connect, OAuth 2.0 with PKCE, SAML, device login. Without: API key, client credentials, signed statement | Built |
 
 **Page 1: Proving it's you**
 - **The opening and backbone:** three kinds of proof. Who you are, what you know, what you have. Each keeps its colour on the whole page, so you can see in every diagram which proof is being used.
@@ -72,11 +73,11 @@ How a site knows who you are, how it remembers you, and how one site can vouch f
 - **Try it** uses the browser's own cryptography with made-up accounts. No real password fields.
 
 **Page 2: Sign in with…**
-- **Opening:** what if another site has already checked all three proofs and simply vouches for you?
-- Keeps the layout of page 1 and adds a **redirect map** showing who sends the browser where.
-- **What if…?** a stolen code, a swapped token, a forged SAML signature, a leaked API key.
-- **Deep internals ideas:** PKCE, ID token checks, SAML XML signatures, sender-constrained tokens.
-- OAuth 2.1 was still a draft in December 2026 (version 18). Teach 2.0 and mark what 2.1 changes.
+- **The opening and backbone:** three kinds of note. Who you are, what's allowed, which program it is. Each keeps its colour; a one-time code is a dashed neutral line. (Teal was ruled out: next to magenta it can't be told apart with red-green colour blindness.)
+- **With a person:** agree · send off · prove · come back · check · use · end. **Without a person:** set up · get a token · use · check · replace.
+- **Views:** High level · Which fits?, Redirect map, Step by step (You · The app · Login service · All), Side by side, What if…?, Try it, Concepts, Compare · Deep internals.
+- **What if…?** shows each attack against a careless and a careful app, because usually one check makes the difference.
+- OAuth 2.1 was still a draft in December 2026 (version 18). The page teaches 2.0 and marks what 2.1 changes. Look again when it's published.
 
 **Left out:** Kerberos and Windows logins, which would need a page of their own. Credential stuffing, CSRF and XSS are linked to Web attacks instead of repeated.
 
