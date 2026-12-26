@@ -15,6 +15,7 @@ Each topic lives in its own subfolder, with a single-file `index.html` you can o
 | How LLMs work | [`how-llms-work/`](how-llms-work/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/how-llms-work/) | How are large language models made and trained, and what is different when you use one? | High level, Interview and Deep internals depths |
 | Mobile networks | [`mobile-networks/`](mobile-networks/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/mobile-networks/) | What sits between your phone and the rest of the world, and what changed from 2G to 5G? | High level, Interview and Deep internals depths. Part 1 of 3 |
 | What your phone does | [`phone-activities/`](phone-activities/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/phone-activities/) | What happens when your phone signs in, sends a text, makes a call or loads a page, on 2G to 5G? | High level, Interview and Deep internals depths. Phone or operator point of view. Part 2 of 3 |
+| Staying connected | [`staying-connected/`](staying-connected/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/staying-connected/) | What happens to your call when you move, lose the signal, or part of the network fails? | High level, Interview and Deep internals depths. Drive simulator and fault map. Part 3 of 3 |
 
 ## Shared conventions
 

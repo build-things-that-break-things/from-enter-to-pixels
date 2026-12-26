@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Staying Connected</title>
+<meta name="description" content="What happens when you move between towers, lose the signal, or part of a mobile network fails: handover, reconnection and failover on 2G to 5G, with a drive simulator and a map of what breaks.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one shared cursor (group + step) drives interchangeable views. Header, grouped view tabs, a sticky rail (group picker, steps, controls), then diagram left and notes right; stacks on narrow screens.
+   s6, s2, s1 mark the three events; k1–k5 mark the generations and cases, and the towers in the simulator. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --surface-2:#E3E9EE; --ink:#122130; --muted:#55687B; --line:#C6D1DB; --accent:#0B6A8E; --warn:#B4231B; --good:#2E7D32;
+  --k1:#2155D0; --k2:#BA6608; --k3:#08826F; --k4:#C02467; --k5:#7445D6;
+  --s1:#B4231B; --s2:#BA6608; --s3:#8A7A00; --s4:#4A8510; --s5:#08826F; --s6:#2155D0; --s7:#7445D6;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans","Helvetica Neue",Arial,system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+code{font-family:var(--font-mono);font-size:.92em}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{padding-block:28px 10px}
+.eyebrow{margin:0 0 6px;font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.02;margin:0;letter-spacing:-.02em}
+h1 .tk{display:inline-flex;gap:.09em;margin-left:.24em;align-items:flex-end;height:.66em}
+h1 .tk i{width:.13em;border-radius:.03em;background:var(--accent)}
+h1 .tk i:nth-child(1){height:28%}h1 .tk i:nth-child(2){height:52%}h1 .tk i:nth-child(3){height:76%}
+h1 .tk i:last-child{height:100%;animation:blink 1.8s steps(2,jump-none) infinite}
+@keyframes blink{from{opacity:1}to{opacity:.2}}
+.lede{margin:12px 0 0;color:var(--muted);max-width:72ch}
+
+.views{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-block:14px 8px}
+.views > .tab{margin-top:17px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:9px 14px;cursor:pointer;text-align:left;min-width:140px;flex:1 1 140px;max-width:250px}
+.tab b{font-family:var(--font-display);font-weight:700;font-size:16px}
+.tab span{font-size:12.5px;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.tab[disabled]{cursor:not-allowed;border-style:dashed;opacity:.65}
+.tab-group{position:relative;display:flex;flex-wrap:wrap;gap:8px;flex:5 1 640px;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:15.5px 8px 8px}
+.tab-group .tab{flex:1 1 120px}
+.tg-label{position:absolute;top:-9px;left:14px;padding:0 6px;background:var(--bg);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tab-group:has(.tab[aria-selected="true"]){border-color:var(--ink)}
+.tab-group:has(.tab[aria-selected="true"]) .tg-label{color:var(--ink);font-weight:600}
+.viewdesc{color:var(--muted);font-size:14px;margin-block:2px 12px}
+
+.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+.rail-in{display:flex;gap:10px 14px;align-items:center;padding-block:10px;flex-wrap:wrap}
+.groups{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.gbtn{border:0;background:none;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:13.5px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.gbtn small{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.gbtn.on{background:var(--ink);color:var(--bg)}
+.gbtn.on small{color:var(--bg);opacity:.75}
+.steps{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
+.sbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
+.sbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted);margin-right:5px}
+.sbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.sbtn.on i{color:var(--accent)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;height:36px;min-width:36px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+#anim{min-width:150px}
+#anim[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#auto{position:relative;overflow:hidden}
+#auto.on{border-color:var(--ink);font-weight:600}
+.adv-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent)}
+#auto.on .adv-bar{animation:adv var(--adv,12s) linear forwards}
+@keyframes adv{to{width:100%}}
+.anim-paused *:not(.adv-bar){animation-play-state:paused!important}
+.counter{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding-block:18px 40px;align-items:start}
+@media (max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}}
+.viz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.viz-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.viz-head h2{font-family:var(--font-display);font-size:19px;margin:0;font-weight:700;text-wrap:balance}
+.viz-head .hint{font-size:13px;color:var(--muted)}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll-x > svg{display:block;min-width:720px;width:100%;height:auto}
+h3.sub{font-family:var(--font-display);font-size:17px;margin:22px 0 4px}
+p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
+
+/* svg shared */
+.link{stroke:var(--line);stroke-width:2;fill:none}
+.link.hot{stroke:var(--c);stroke-width:3}
+.trail{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;opacity:.22}
+.trail.act{opacity:1}
+.pkt{fill:var(--c);stroke:var(--surface);stroke-width:2}
+.pill rect{fill:var(--ink)}
+.pill text{fill:var(--bg);font-family:var(--font-mono);font-size:11px}
+.lane-h{fill:var(--ink);font-weight:600;font-size:12.5px;font-family:var(--font-body)}
+.lane-s{fill:var(--muted);font-size:10px;font-family:var(--font-mono)}
+.lifeline{stroke:var(--line);stroke-dasharray:3 4}
+.arrow{stroke:var(--c);stroke-width:1.8}
+.arrowhead{fill:var(--c)}
+.alabel{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.snote rect{fill:color-mix(in srgb,var(--c) 14%,var(--surface));stroke:var(--c)}
+.snote text{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px}
+
+/* graphs (deep internals) */
+.frame{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.frame-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.link-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.node .t{fill:var(--ink);font-weight:600;font-size:13.5px;font-family:var(--font-body)}
+.node .s{fill:var(--muted);font-size:10.5px;font-family:var(--font-mono)}
+.node.dim{opacity:.45}
+.node.on rect{stroke:var(--c);stroke-width:2.5;fill:color-mix(in srgb,var(--c) 10%,var(--surface))}
+.log{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+.log li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;font-size:13.5px}
+.log li .n{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.log li .who{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.log li.act{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.log li.note{color:var(--muted);font-style:italic}
+
+/* high level */
+.station{cursor:pointer}
+.station:focus-visible{outline:none}
+.station:focus-visible .st-bg{stroke:var(--accent);stroke-width:4}
+.st-bg{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.station.past .st-bg{fill:color-mix(in srgb,var(--c) 10%,var(--surface));stroke:var(--c)}
+.station.cur .st-bg{fill:color-mix(in srgb,var(--c) 22%,var(--surface));stroke:var(--c);stroke-width:3.5}
+.station.future{opacity:.5}
+.station.fail .st-bg{stroke:var(--warn);stroke-width:4;stroke-dasharray:6 4}
+.ico{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.ico .fillc{fill:var(--c);stroke:none}
+.st-n{fill:var(--c);font-family:var(--font-mono);font-size:12px;font-weight:600}
+.st-l{fill:var(--ink);font-family:var(--font-display);font-size:14.5px;font-weight:700}
+.st-s{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.hl-summary{font-size:17px;line-height:1.5;margin:0 0 6px;max-width:72ch}
+.trouble{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.tbtn{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;line-height:1.35}
+.tbtn:hover{border-color:var(--ink)}
+.tbtn.on{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.tres{margin-top:10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+.tres b{color:var(--warn)}
+
+/* side by side */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:10px 12px 12px;min-width:0;display:flex;flex-direction:column}
+.pc-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pc-head b{font-family:var(--font-display);font-size:17px}
+.pc-head span{font-family:var(--font-mono);font-size:11px;color:var(--c)}
+.pc-svg{overflow-x:auto}
+.pc-svg svg{display:block;width:100%;height:auto}
+.pc-text{font-size:13.5px;margin:8px 0 0}
+
+/* concepts */
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px}
+.term b{display:block;font-family:var(--font-display);font-size:16.5px}
+.term p{margin:3px 0 6px;font-size:13.5px}
+.term small{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+/* compare */
+.ctable{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:13.5px}
+.ctable th,.ctable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctable thead th{position:sticky;top:0;background:var(--surface);font-family:var(--font-display);font-size:16px;border-bottom:3px solid var(--c)}
+.ctable thead th small{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--c);font-weight:500}
+.ctable tbody th{font-weight:600;color:var(--muted);width:160px;font-size:12.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
+.verdict{margin-top:14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+
+/* notes */
+.notes{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);max-height:calc(100vh - 96px);overflow:auto}
+@media (max-width:1100px){.notes{position:static;max-height:none}}
+.notes .kicker{font-family:var(--font-mono);font-size:12px;color:var(--c);letter-spacing:.05em;text-transform:uppercase;margin:0}
+.notes h2{font-family:var(--font-display);font-size:25px;line-height:1.12;margin:4px 0 8px;text-wrap:balance}
+.notes .sum{font-size:16px;margin:0 0 12px}
+.notes p{margin:0 0 10px}
+.notes h3{font-size:12px;font-family:var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:500}
+.notes ol,.notes ul{margin:0 0 10px;padding-left:20px}
+.notes li{margin-bottom:4px}
+.say{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0;margin:14px 0}
+.say h3{margin-top:0}
+.say p{margin:0;font-size:15px}
+.facts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 14px}
+.chip{font-family:var(--font-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
+
+
+/* high level */
+.sayit{fill:var(--ink);font-size:15px;font-style:italic;paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.six{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
+.six .tbtn{width:100%;height:100%;display:flex;gap:9px}
+.six .tbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted)}
+.six .tbtn.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+
+/* step by step, side by side */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pathsel{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13.5px}
+.pathsel span,.pathsel small{color:var(--muted)}
+.pbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.pbtn:hover{border-color:var(--ink)}
+.pbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.seg3 .gbtn{padding:5px 13px}
+.lbox .t{font-size:13px}
+.lbox.off text{opacity:.6}
+.arrow.radio{stroke-dasharray:7 3}
+.air-c,.air-e{font-family:var(--font-mono);font-size:10px;paint-order:stroke;stroke:var(--surface);stroke-width:3px;fill:var(--warn);color:var(--warn)}
+.air-e{fill:var(--good);color:var(--good)}
+.airkey{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.airkey span{font-size:12px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
+.pov{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.pov h3{font-family:var(--font-display);font-size:16.5px;margin:0 0 8px}
+.pov p{margin:0 0 10px;font-size:14px}
+.ph-in{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}
+.mock{border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg);height:190px;display:flex;flex-direction:column}
+.mock .bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 10px 4px;font-family:var(--font-mono);height:26px}
+.sig{display:inline-flex;align-items:flex-end;gap:1.5px}
+.sig i{width:3px;background:var(--ink);border-radius:1px}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}.sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px}
+.sig.none i{opacity:.25}
+.sig b{margin-left:4px;line-height:1}
+.scr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:8px}
+.scr strong{font-family:var(--font-display);font-size:16px;line-height:1.2}
+.scr span{font-size:12.5px;color:var(--muted)}
+.oplog{list-style:none;margin:0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font-family:var(--font-mono);font-size:11.5px;line-height:1.45;display:grid;gap:3px}
+.oplog li{display:grid;grid-template-columns:16px minmax(0,1fr);opacity:.65;overflow-wrap:anywhere}
+.oplog li.now{opacity:1;font-weight:600}
+.oplog i{font-style:normal}
+.stack{display:grid;gap:12px}
+.stack .pcard,.pgrid .pcard{min-width:0}
+.pc-head em{font-style:normal;margin-left:auto;font-size:13.5px;font-weight:600}
+.minibox{margin:0 0 6px}
+.mini{display:block;width:100%;height:auto}
+.mini .node .t{font-size:33px}
+.mini .node:not(.on){opacity:.55}
+.mini .node.on rect{stroke-width:5}
+.mini .link{stroke-width:3}.mini .link.hot{stroke-width:7}
+.notes a{color:var(--accent)}
+.notes .small{font-size:13px;color:var(--muted)}
+
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.wcell{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;font-size:13px}
+.wcell b{font-family:var(--font-mono);font-size:17px}
+.wcell small{color:var(--muted)}
+.wcell.new{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+@media (max-width:520px){.ph-in{grid-template-columns:minmax(0,1fr)}.mock{width:150px}}
+
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.knobs label{font-size:13.5px;display:grid;gap:2px}
+.knobs label span{display:flex;justify-content:space-between}
+.knobs output{font-family:var(--font-mono)}
+.knobs input{width:100%;accent-color:var(--accent)}
+
+/* messages that never arrive, boxes that are out of order */
+.lbox.down rect,.brk .bad rect{fill:color-mix(in srgb,var(--warn) 9%,var(--surface));stroke:var(--warn);stroke-width:2.5;stroke-dasharray:6 4}
+.lbox.down .t,.lbox.down .s{fill:var(--warn);opacity:1}
+.arrow.lost{opacity:.5}
+.cross{pointer-events:none;stroke:var(--warn);stroke-width:3;fill:none;stroke-linecap:round}
+.air-n{font-family:var(--font-mono);font-size:10px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.k-r,.k-w{display:inline-block;width:26px;border-top:2px dashed var(--muted);vertical-align:middle;margin:0 3px 0 0}
+.k-w{border-top-style:solid;margin-left:12px}
+.airkey .air-c{margin-left:12px;font-size:14px}
+.sig i.o{opacity:.22}
+.mini .bad rect{stroke:var(--warn)!important;fill:color-mix(in srgb,var(--warn) 14%,var(--surface))!important;stroke-width:5}
+.mini .node.bad{opacity:1}
+
+/* drive simulator */
+.knobs{align-items:end}
+.drv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-size:13.5px;margin:4px 0 12px}
+.drv input{width:100%;accent-color:var(--accent)}
+.road{stroke:var(--line);stroke-width:9;stroke-linecap:round}
+.curve{fill:none;stroke-width:2;stroke-linejoin:round}
+.floor{stroke:var(--warn);stroke-dasharray:5 4}
+.gone{fill:var(--warn)}
+.homark{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 4;opacity:.55}
+.rlfmark{fill:var(--warn);font-size:19px;font-weight:700}
+.cursor{stroke:var(--ink);stroke-width:1.5}
+.car rect{fill:var(--ink);stroke:var(--surface);stroke-width:2}
+.beamline{stroke:var(--c);stroke-width:3;stroke-dasharray:5 5}
+.wcell.blocked{border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--surface))}
+.tres.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,transparent)}.tres.good b{color:var(--good)}
+.tres.mid{border-color:var(--k2);background:color-mix(in srgb,var(--k2) 9%,transparent)}.tres.mid b{color:var(--k2)}
+.spb{display:flex;gap:10px;align-items:center}
+.sig.big i{width:6px}.sig.big i:nth-child(1){height:7px}.sig.big i:nth-child(2){height:12px}.sig.big i:nth-child(3){height:17px}.sig.big i:nth-child(4){height:22px}
+.lv{display:grid;grid-template-columns:14px minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:13px;margin-top:5px}
+.lv i{height:9px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.lv i b{display:block;height:100%}
+.lv code{text-align:right}
+
+/* what breaks? */
+.brk{border-radius:12px;background:var(--bg)}
+.brk .t{font-size:17px}.brk .s{font-size:11px}
+.brk .can{cursor:pointer}
+.brk .can:focus-visible{outline:none}
+.brk .can:hover rect,.brk .can:focus-visible rect{stroke:var(--accent);stroke-width:3}
+.brk .bad .t{text-decoration:line-through}.brk .bad text{fill:var(--warn)}
+.link.cut{stroke:var(--warn);stroke-dasharray:3 6;opacity:.6}
+.svc{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:6px}
+.svc li{border:1px solid var(--line);border-left:5px solid var(--sc);border-radius:8px;padding:8px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-size:13px;align-content:start}
+.svc b{font-size:14.5px}.svc small{grid-column:1;color:var(--muted)}
+.svc em{grid-column:2;grid-row:1;font-style:normal;font-weight:600;color:var(--sc)}
+.svc span{grid-column:1/-1;margin-top:3px}
+.s-ok{--sc:var(--good)}.s-short{--sc:var(--accent)}.s-part{--sc:var(--k2)}.s-no{--sc:var(--warn)}
+
+/* real outages */
+.dom{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:22px;counter-reset:d}
+.dom li{position:relative;border:1.5px solid var(--c);border-radius:10px;padding:10px 12px;font-weight:600;font-size:14px;background:color-mix(in srgb,var(--c) 7%,var(--surface));counter-increment:d}
+.dom li::before{content:counter(d);font-family:var(--font-mono);font-size:11px;color:var(--c);display:block}
+.dom li:not(:last-child)::after{content:"→";position:absolute;right:-18px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.real{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.real .wcell b{font-family:var(--font-body);font-size:14.5px}
+.hbars{display:grid;gap:4px}
+.hb{display:grid;grid-template-columns:170px minmax(0,1fr) 150px;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:4px 6px;border-radius:6px;font-size:13.5px}
+button.hb{cursor:pointer}button.hb:hover{background:var(--surface-2)}
+.hb i{height:14px}.hb i b{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--accent);opacity:.45}
+.hb.on{font-weight:600}.hb.on i b,div.hb i b{opacity:1}
+@media (max-width:620px){.hb{grid-template-columns:minmax(0,1fr) auto}.hb i{grid-column:1/-1;grid-row:2}.dom li:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-21px;transform:none}}
+
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+/* seven tabs in the middle group */
+.tab-group{flex:12 1 760px}
+.tab-group .tab{min-width:118px;padding-inline:12px}
+@media (max-width:820px){.tab-group{flex-basis:300px}}
+
+footer{color:var(--muted);font-size:12.5px;padding-block:0 32px}
+footer a{color:inherit}
+footer p{max-width:90ch;margin:0 0 6px}
+@media (max-width:720px){.tab{max-width:none}.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top wrap">
+  <a class="home-link" href="../" hidden style="display:inline-block;margin-bottom:10px;font-family:var(--font-mono);font-size:12.5px;color:var(--accent);text-decoration:none">&larr; All topics</a>
+  <p class="eyebrow">Moving, losing signal, breaking down</p>
+  <h1>Staying Connected<span class="tk" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
+  <p class="lede">You drive through a city on a call and never hear the towers change. See how a call moves from tower to tower, what your phone does when the signal breaks off, and how a network carries on when one of its boxes fails.</p>
+</header>
+
+<nav class="views wrap" role="tablist" aria-label="Visualisation" id="tabs"></nav>
+<p class="viewdesc wrap" id="viewdesc"></p>
+
+<div class="rail">
+  <div class="wrap rail-in">
+    <div class="groups" id="groups" role="group" aria-label="Event or network"></div>
+    <div class="steps" id="steps"></div>
+    <div class="ctrl">
+      <button class="btn" id="prev" type="button" aria-label="Previous" title="Previous (←)">&#8592;</button>
+      <button class="btn" id="anim" type="button" aria-pressed="false" title="Pause the animations (space)">Pause animation</button>
+      <button class="btn" id="next" type="button" aria-label="Next" title="Next (→)">&#8594;</button>
+      <span class="counter" id="counter"></span>
+      <button class="btn" id="auto" type="button" aria-pressed="false" title="Move on automatically, looping">Auto-advance<span class="adv-bar"></span></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap work">
+  <section class="viz" id="viz" aria-live="polite"></section>
+  <aside class="notes" id="notes"></aside>
+</main>
+
+<footer class="wrap">
+  <p>Part 3 of 3. Part 1: <a href="../mobile-networks/">Mobile Networks</a>, what the network is made of. Part 2: <a href="../phone-activities/">What Your Phone Does</a>, how it connects, texts, calls and browses. Based on the 3GPP specifications, among them <a href="https://www.3gpp.org/dynareport/36300.htm">TS 36.300</a> and <a href="https://www.3gpp.org/dynareport/36331.htm">TS 36.331</a> (LTE radio), <a href="https://www.3gpp.org/dynareport/38300.htm">TS 38.300</a> (5G radio), <a href="https://www.3gpp.org/dynareport/23401.htm">TS 23.401</a> (4G core), <a href="https://www.3gpp.org/dynareport/23501.htm">TS 23.501</a> (5G core) and <a href="https://www.3gpp.org/dynareport/23007.htm">TS 23.007</a> (restoration). Checked December 2026.</p>
+  <p>Simplified: every step shows only the main messages, and real networks vary. Operator's logs, signal values and the road in the simulator are made up. Figures on real outages come from the sources named there. Nothing you do on this page is sent anywhere.</p>
+</footer>
+
+<script>
+/* ============================================================
+   DATA MODEL
+   ACTS: the three events. Each has six phases, the columns of its diagrams and a plain-language version.
+   ROUTES: the cases of each event: generations for moving, situations for losing the signal, the failing box for faults.
+     c = column → [box, caption, map boxes]; scr = the phone's screen in each phase [big line, small line, bars 0–4, network];
+     down = columns that are out of order, with the phases in which they are.
+   CELLS: CELLS[route][phase] = {k: summary, m: messages, p: phone's side, o: operator's side, l: line in the operator's log}.
+     A message is [from, to, label, note] or [column, "=", note]. The note "x" marks a message that never arrives.
+   ============================================================ */
+const GENC={g2:"var(--k1)",g3:"var(--k2)",g4:"var(--k3)",g5:"var(--k4)",g0:"var(--k5)"};
+const COLS={p:"Your phone",a:"Old tower",b:"New tower",c:"Control",g:"Gateway",r:"Tower",x:"Failing box",y:"Stand-in",o:"Operations centre"};
+const ACTS={
+ move:{id:"move",name:"Moving",short:"handover",cols:["p","a","b","c","g"],c:"var(--s6)",
+  plain:{title:"Driving from tower to tower",line:"While you talk or stream, the network passes you from one tower to the next. If all goes well, you never notice.",
+   text:["Your phone listens to its own tower and to the neighbours at the same time, and reports what it hears. When a neighbour is clearly better, the network prepares a place there and tells your phone to switch.","That's called a handover. The important part is that the new place is ready before the old one is given up."],
+   analogy:"A relay race. The next runner is already running when the baton is passed. Nobody stops to look for a partner first.",remember:"In a handover the network decides, and it prepares first. Your phone only measures and obeys.",
+   ph:["Your phone listens to the neighbouring towers.","It reports that one of them is now better.","The network decides that it's time to switch.","The new tower keeps a place free for you.","Your phone jumps over to it.","The old tower clears your place."]},
+  phases:[
+   {short:"Measure",name:"Measure",q:"How does the phone know that another tower is better?",t:"The phone compares its own cell with its neighbours all the time, in short pauses between sending and receiving. You don't notice any of it.",d:"2G phones measure the neighbours on a list from the network. LTE and 5G phones find neighbours on the same frequency by themselves."},
+   {short:"Report",name:"Report",q:"When does the network hear about it?",t:"A neighbour that is briefly a little better isn't enough. It has to be better by a margin, and for a certain time.",d:"2G phones report about twice a second, whether anything changes or not. From 3G on, the phone mostly reports only when an agreed event happens."},
+   {short:"Decide",name:"Decide",q:"Who decides?",t:"The network decides, because it knows things the phone doesn't: whether the other cell is full, and whether it's allowed for you.",d:"The decision moved outwards: from the controller (BSC, RNC) to the tower itself in LTE and 5G."},
+   {short:"Prepare",name:"Prepare the new cell",q:"What has to be ready before the jump?",t:"The new tower checks that it has room, reserves a place and sends back the exact instructions for the phone.",d:"In 2G and 3G the controller does this for both towers. LTE and 5G towers arrange it directly with each other, if they are connected."},
+   {short:"Switch",name:"Switch",q:"What happens in the moment of the jump?",t:"The phone leaves the old cell and signs on at the new one. There's a short gap, usually far too short to hear.",d:"2G, LTE and 5G normally cut the old link first (hard handover). 3G can hold several links at once (soft handover)."},
+   {short:"Clean up",name:"Clean up",q:"How does the traffic find the new way?",t:"The gateway sends your data to the new tower from now on. The old one passes on what is still on its way and then forgets you.",d:"In 2G and 3G the controller simply uses the other branch. In LTE and 5G the path in the core is switched each time."}]},
+ lost:{id:"lost",name:"Losing signal",short:"reconnection",cols:["p","a","b","c","g"],c:"var(--s2)",
+  plain:{title:"Into the tunnel and out again",line:"If the link breaks before the network can prepare a switch, your phone has to help itself.",
+   text:["For a second or so the phone hopes the signal will come back. Then it gives up on the old cell, searches for any usable one and asks to carry on where it left off.","Apps often survive this, because your internet address stays the same. A phone call survives only if it's quick."],
+   analogy:"You lose your group in a crowd. You wait a moment, look around, run to the nearest guide and say: I belong to this group.",remember:"A handover is planned by the network. A reconnection is improvised by the phone.",
+   ph:["The signal fades and the sound breaks up.","Your phone accepts that the link is gone.","It searches for any tower it can use.","It asks that tower to take it back.","The call or download carries on.","If it takes too long, the call is over."]},
+  phases:[
+   {short:"Fade",name:"The signal fades",q:"Why wasn't there a handover?",t:"There may be no neighbour, or everything goes too fast: a tunnel, a lift, a street corner. The report or the command doesn't get through any more.",d:"The physics is the same for all. Newer networks can give the phone instructions in advance (conditional handover in 5G)."},
+   {short:"Notice",name:"Notice it",q:"How long does the phone wait?",t:"A short dip is normal and often passes. So a timer runs before the phone declares the link lost.",d:"2G counts unreadable control blocks, which takes seconds. LTE and 5G use timers that operators can set, often around one second."},
+   {short:"Search",name:"Search",q:"Which cell is tried first?",t:"The phone scans what it can hear now. It prefers cells it already knows, because that's fastest.",d:"From LTE on, the search is a defined part of the repair and has its own time limit."},
+   {short:"Reconnect",name:"Reconnect",q:"How does the new tower know who this is?",t:"The phone says where it was before and proves that it's the same phone. The new tower needs the old one's notes about it.",d:"2G can do it, but many networks don't use it. In LTE the new tower needs the notes; newer ones (Release 15) can fetch them from the old one. 5G does the same."},
+   {short:"Resume",name:"Carry on",q:"What survived the gap?",t:"The gateway noticed little of all this. Your IP address is still valid, and lost data can be sent again.",d:"A 2G call hangs on its reserved line. Data connections in LTE and 5G simply continue."},
+   {short:"Give up",name:"When it takes too long",q:"What if no tower answers?",t:"Then the phone goes back to idle, and the call ends. As soon as there's coverage again, it signs in or reports its new area.",d:"The same in every generation. Most phones then search less and less often to save battery."}]},
+ fail:{id:"fail",name:"Equipment fails",short:"failover",cols:["p","r","x","y","o"],c:"var(--s1)",
+  plain:{title:"When a part of the network breaks",line:"Every important box has a stand-in. A good network hides the fault; a bad day shows how many boxes depend on each other.",
+   text:["Boxes watch each other all the time. If one stops answering, its neighbours move on to a stand-in. That's called failover.","The hard part often comes afterwards: hundreds of thousands of phones lose their connection at the same moment and all want to come back at once."],
+   analogy:"A supermarket closes a till. The queue moves to the others. If all tills close at once and then reopen, the crowd itself becomes the problem.",remember:"Losing one box is planned for. Large outages usually come from a mistake that hits all the stand-ins too.",
+   ph:["Everything works, and the boxes check on each other.","One of them stops answering.","The others notice the silence.","A stand-in takes over its work.","The phones it looked after come back.","The box is repaired and slowly rejoins."]},
+  phases:[
+   {short:"Normal",name:"A normal day",q:"What is prepared in advance?",t:"Stand-ins are ready long before anything breaks. The boxes exchange small signs of life so that silence gets noticed.",d:"Towers have neighbours, control boxes work in groups, gateways and records have twins, ideally in another city."},
+   {short:"Fault",name:"The fault",q:"What stops working at once?",t:"It depends on which box it is. Some faults cut off everyone straight away. Others go unnoticed until you want to do something new.",d:"A tower takes its area with it. If the records fail, phones that are signed in go on working at first, but calls no longer reach them."},
+   {short:"Notice",name:"Notice it",q:"How does anyone know?",t:"No answer to several signs of life in a row means the box is out. Automatic systems react long before people do.",d:"Phones notice a dead tower themselves. Faults in the core are noticed by the neighbouring boxes."},
+   {short:"Take over",name:"The stand-in takes over",q:"Does the stand-in know what the broken box knew?",t:"That's the key question. If your data was copied, you may not notice anything. If not, your phone has to start again.",d:"5G cores can store this knowledge outside the boxes, so that any of a group can continue."},
+   {short:"Recover",name:"Everyone comes back",q:"Why can the way back be worse than the fault?",t:"All affected phones sign in at the same time. If the stand-in can't cope, it fails as well, and the wave rolls on.",d:"Networks spread the rush: they turn some phones away and tell them how long to wait."},
+   {short:"Repair",name:"Repair and return",q:"When is it really over?",t:"The repaired box doesn't get all the traffic back at once. It takes on a few phones first, then more.",d:"The same for all: slowly, watched, and with a way back."}]}
+};
+const AID=Object.keys(ACTS);
+const R=(id,act,gen,name,full,c,scr,down={})=>({id,act,gen,name,full,c,scr,down,color:GENC[gen]});
+const TALK=net=>[["00:42","on a call",3,net],["00:43","on a call",2,net],["00:43","on a call",2,net],["00:44","on a call",2,net],["00:44","on a call",3,net],["00:45","on a call",4,net]];
+const ROUTES=Object.fromEntries([
+ R("m2","move","g2","2G","GSM call",{p:["Phone","on a call",["phone"]],a:["BTS 1","old tower",["bts"]],b:["BTS 2","new tower",["bts2"]],c:["BSC","controller",["bsc"]],g:["MSC","phone switch",["msc"]]},TALK("E")),
+ R("m3","move","g3","3G","soft handover",{p:["Phone","on a call",["phone"]],a:["NodeB 1","first tower",["nodeb"]],b:["NodeB 2","second tower",["nodeb2"]],c:["RNC","controller",["rnc"]],g:["MSC","phone switch",["msc"]]},TALK("3G")),
+ R("m4","move","g4","4G direct","X2 handover",{p:["Phone","call or data",["phone"]],a:["eNodeB 1","old tower",["enb"]],b:["eNodeB 2","new tower",["enb2"]],c:["MME","control",["mme"]],g:["S-GW","data path",["sgw"]]},TALK("4G")),
+ R("m4s","move","g4","4G via core","S1 handover",{p:["Phone","call or data",["phone"]],a:["eNodeB 1","old tower",["enb"]],b:["eNodeB 2","new tower",["enb2"]],c:["MME","control",["mme"]],g:["S-GW","data path",["sgw"]]},TALK("4G")),
+ R("m5","move","g5","5G","Xn handover",{p:["Phone","call or data",["phone"]],a:["gNodeB 1","old tower",["gnb"]],b:["gNodeB 2","new tower",["gnb2"]],c:["AMF + SMF","control",["amf","smf"]],g:["UPF","data path",["upf"]]},TALK("5G")),
+ R("l2","lost","g2","2G call","GSM",{p:["Phone","on a call",["phone"]],a:["BTS 1","lost tower",["bts"]],b:["BTS 2","found tower",["bts2"]],c:["BSC","controller",["bsc"]],g:["MSC","phone switch",["msc"]]},[["00:42","crackling",1,"E"],["00:46","silence",0,""],["00:47","silence",0,""],["00:48","silence",1,"E"],["00:49","on a call",3,"E"],["Call ended","",0,""]],{a:[1,2,3,4,5]}),
+ R("l4","lost","g4","4G","LTE",{p:["Phone","call or data",["phone"]],a:["eNodeB 1","lost tower",["enb"]],b:["eNodeB 2","found tower",["enb2"]],c:["MME","control",["mme"]],g:["S-GW + P-GW","data path",["sgw","pgw"]]},[["00:42","breaking up",1,"4G"],["00:43","silence",0,""],["00:43","silence",0,""],["00:44","silence",2,"4G"],["00:44","on a call",3,"4G"],["Call ended","",0,""]],{a:[1,2,3,4,5]}),
+ R("l5","lost","g5","5G","standalone",{p:["Phone","call or data",["phone"]],a:["gNodeB 1","lost tower",["gnb"]],b:["gNodeB 2","found tower",["gnb2"]],c:["AMF + SMF","control",["amf","smf"]],g:["UPF","data path",["upf"]]},[["00:42","breaking up",1,"5G"],["00:43","silence",0,""],["00:43","silence",0,""],["00:44","silence",2,"5G"],["00:44","on a call",3,"5G"],["Call ended","",0,""]],{a:[1,2,3,4,5]}),
+ R("lw","lost","g0","Wi-Fi takes over","VoLTE to Wi-Fi calling",{p:["Phone","on a call",["phone"]],a:["eNodeB","fading tower",["enb"]],b:["Wi-Fi router","at home",["wifi"]],c:["ePDG","door for Wi-Fi",["epdg"]],g:["P-GW","holds the address",["pgw"]]},[["00:42","on a call",1,"4G"],["00:43","on a call",1,"4G"],["00:43","on a call",1,"4G"],["00:44","on a call",1,"4G"],["00:45","on a call",3,"Wi-Fi"],["Call ended","",0,""]],{a:[4,5]}),
+ R("ft","fail","g0","Tower","power cut or broken cable",{p:["Phones","in this area",["phone"]],x:["Tower 1","fails",["enb"]],y:["Tower 2","neighbour",["enb2"]],o:["Operations","people + automation",[]]},[["Operator 001 01","",4,"4G"],["No service","",0,""],["Searching…","",0,""],["Operator 001 01","",1,"4G"],["Operator 001 01","slow data",1,"4G"],["Operator 001 01","",4,"4G"]],{x:[1,2,3,4]}),
+ R("fc","fail","g4","Control","MME or AMF",{p:["Phones","signed in here",["phone"]],r:["eNodeB","tower",["enb"]],x:["MME 1","fails",["mme"]],y:["MME 2","same group",["mme"]],o:["Operations","people + automation",[]]},[["Operator 001 01","",4,"4G"],["Operator 001 01","nothing loads",4,"4G"],["Operator 001 01","no calls, no data",4,"4G"],["Connecting…","",4,""],["Operator 001 01","",4,"4G"],["Operator 001 01","",4,"4G"]],{x:[1,2,3,4]}),
+ R("fg","fail","g4","Gateway","P-GW or UPF",{p:["Phones","with an address here",["phone"]],r:["eNodeB","tower",["enb"]],x:["P-GW 1","fails",["pgw"]],y:["P-GW 2","second gateway",["pgw"]],o:["Operations","people + automation",[]]},[["Operator 001 01","",4,"4G"],["Loading…","no answer",4,"4G"],["Loading…","no answer",4,"4G"],["Loading…","new address",4,"4G"],["Operator 001 01","",4,"4G"],["Operator 001 01","",4,"4G"]],{x:[1,2,3,4]}),
+ R("fh","fail","g4","Records","HSS or UDM",{p:["Phones","all customers",["phone"]],r:["MME","control",["mme"]],x:["HSS 1","fails",["hss"]],y:["HSS 2","copy elsewhere",["hss"]],o:["Operations","people + automation",[]]},[["Operator 001 01","",4,"4G"],["Operator 001 01","all fine so far",4,"4G"],["No service","after a restart",0,""],["Operator 001 01","",4,"4G"],["Operator 001 01","",4,"4G"],["Operator 001 01","",4,"4G"]],{x:[1,2,3,4]})
+].map(r=>[r.id,r]));
+const ROF=a=>Object.keys(ROUTES).filter(r=>ROUTES[r].act===a);
+const CELLS={
+/* ---------------- MOVING ---------------- */
+m2:[
+ {k:"A list of neighbours",m:[["c","p","list of neighbour channels"],["a","p","my signal","−88 dBm"],["b","p","neighbour's signal","−91 dBm"],["p","=","measure one after another"]],p:"Listens to the other towers one after another while the call goes on. Up to 32 channels are on its list.",o:"Sends the list. A neighbour that isn't on it won't be found.",l:"BSC  neighbour list: 14 channels"},
+ {k:"A report twice a second",m:[["p","a","own cell + 6 best neighbours","every 0.48 s"],["a","c","report, plus own measurements"]],p:"Reports all the time, whether anything has changed or not.",o:"The BSC collects the reports and averages them, so a passing lorry doesn't trigger anything.",l:"BSC  serving −93, BTS 2 −86, averaged over 8 reports"},
+ {k:"The network decides",m:[["c","=","BTS 2 better for long enough"]],p:"Doesn't know that anything is being planned.",o:"Normally the BSC decides. It compares signal, quality and distance. The rules differ from vendor to vendor.",l:"BSC  handover decision: better cell BTS 2"},
+ {k:"New time slot first",m:[["c","b","reserve a time slot"],["b","c","slot 5 is ready"]],p:"Goes on talking on the old slot.",o:"If BTS 2 has no free slot, the BSC tries the next best tower or waits. If BTS 2 belongs to another BSC, the MSC helps.",l:"BSC  BTS 2, carrier 38 slot 5 activated"},
+ {k:"Cut, then connect",m:[["c","p","go to BTS 2, slot 5"],["p","b","knock, knock (access bursts)"],["b","p","timing for this distance"],["p","b","I'm here"]],p:"Leaves the old slot and knocks on the new one. If nobody answers, it goes back to the old one.",o:"For a moment there's no voice at all. That's the short click you could sometimes hear in 2G.",l:"BSC  handover complete, BTS 1 → BTS 2"},
+ {k:"The controller changes branches",m:[["c","g","call now runs over BTS 2"],["c","a","free the old slot"]],p:"Gets a new list of neighbours, and everything starts again.",o:"The MSC only takes note. If the call moves to another MSC, the first one stays in the chain until you hang up.",l:"BSC  BTS 1 slot 3 released"}],
+m3:[
+ {k:"All on the same frequency",m:[["a","p","my pilot signal","−8 dB"],["b","p","neighbour's pilot","−11 dB"],["p","=","tell them apart by code"]],p:"Hears all neighbours on one frequency. It doesn't have to retune in order to measure.",o:"Tells the phone which limits matter for its reports.",l:"RNC  active set: NodeB 1"},
+ {k:"Report when something happens",m:[["p","c","NodeB 2 is nearly as good","event 1a"]],p:"Reports as soon as a second tower comes close to the first. It needn't be better yet.",o:"Fewer reports than in 2G, but each of them means something.",l:"RNC  event 1a, NodeB 2"},
+ {k:"Add, don't replace",m:[["c","=","add NodeB 2 to the active set"]],p:"Doesn't have to give anything up.",o:"The question isn't \"which tower?\" but \"which towers?\".",l:"RNC  active set update: + NodeB 2"},
+ {k:"Set up a second link",m:[["c","b","set up a link for this phone"],["b","c","ready"]],p:"Talks through the first tower as before.",o:"The second link costs a code and power in the second cell. That's the price for the smooth change.",l:"RNC  NodeB 2 radio link added"},
+ {k:"Two links at once",m:[["c","p","use this code as well"],["a","p","voice"],["b","p","the same voice"],["p","=","combine both"]],p:"Receives the same voice from both towers and combines it. There's no gap.",o:"In the other direction, the RNC picks the better copy of every piece of voice.",l:"RNC  2 links active, selecting per 20 ms"},
+ {k:"Drop the weak one",m:[["p","c","NodeB 1 is too weak now","event 1b"],["c","p","drop NodeB 1"],["c","a","remove the link"]],p:"Lets go of the first tower only when it no longer helps.",o:"Fast data (HSDPA) can't do this. It comes from one tower at a time, as in LTE.",l:"RNC  active set: NodeB 2"}],
+m4:[
+ {k:"Finds neighbours by itself",m:[["a","p","my signal","−95 dBm"],["b","p","neighbour's signal","−97 dBm"],["p","=","identify by cell number"]],p:"Finds neighbours on the same frequency by itself. For other frequencies it's given short pauses to listen.",o:"Sets the rules: how much better a neighbour has to be, and for how long.",l:"eNB 1  measurement set: event A3, 3 dB, 160 ms"},
+ {k:"Better by a margin, for a while",m:[["p","=","3 dB better for 160 ms"],["p","a","neighbour is better","event A3"]],p:"Speaks up only if the condition has held for the whole time. The values here are an example.",o:"Has to balance: too eager, and phones jump back and forth. Too slow, and the link breaks.",l:"eNB 1  A3 report: cell 24 −92, own −95"},
+ {k:"The tower decides",m:[["a","=","cell 24: allowed, not overloaded"]],p:"Doesn't know that anything is being planned.",o:"The old tower decides alone, without asking the core. That saves time.",l:"eNB 1  handover decision → eNB 2, cell 24"},
+ {k:"Tower asks tower",m:[["a","b","please take this phone","X2"],["b","=","room? yes. Reserve a place"],["b","a","yes, with instructions for the phone"]],p:"Goes on using the old tower.",o:"The new tower gets keys derived for it, the list of data paths and their priority. It can also say no.",l:"eNB 2  handover request accepted, preamble 58"},
+ {k:"A gap of a few hundredths of a second",m:[["a","p","go to cell 24, preamble 58"],["a","b","forward data still on its way"],["p","b","preamble 58"],["b","p","timing + tiles"],["p","b","I'm here"]],p:"Cuts the old link and signs on at the new one. Its reserved preamble means that nobody can get in its way.",o:"The old tower passes on packets it can no longer deliver, so almost nothing is lost.",l:"eNB 2  handover complete"},
+ {k:"The gateway changes direction",m:[["b","c","phone is with me now"],["c","g","send data to eNodeB 2"],["g","a","that was the last packet"],["b","a","you can forget the phone"]],p:"Notices nothing, and starts measuring again.",o:"The core hears about it only after the jump. Until then the data took a detour over the old tower.",l:"MME  path switch → eNB 2"}],
+m4s:[
+ {k:"Finds neighbours by itself",m:[["a","p","my signal","−95 dBm"],["b","p","neighbour's signal","−97 dBm"],["p","=","identify by cell number"]],p:"Doesn't know whether the two towers are connected. For the phone, both kinds of handover look the same.",o:"The same rules as for a direct handover.",l:"eNB 1  measurement set: event A3, 3 dB, 160 ms"},
+ {k:"Better by a margin, for a while",m:[["p","a","neighbour is better","event A3"]],p:"Reports as usual.",o:"Same report, but the next steps differ.",l:"eNB 1  A3 report: cell 71 −92, own −95"},
+ {k:"The tower decides, but needs help",m:[["a","=","no direct link to eNodeB 2"]],p:"Doesn't know that anything is being planned.",o:"The towers aren't connected, or the new one belongs to another MME. So the request goes through the core.",l:"eNB 1  no X2 to eNB 2 → S1 handover"},
+ {k:"The core passes the request on",m:[["a","c","handover required"],["c","b","please take this phone"],["b","c","yes, with instructions"],["c","g","prepare the new path"]],p:"Goes on using the old tower.",o:"More messages and more boxes, so it takes longer. It's the way out for every case the direct one can't handle.",l:"MME  S1 handover eNB 1 → eNB 2 prepared"},
+ {k:"The command comes from the core",m:[["c","a","handover command"],["a","p","go to cell 71"],["p","b","preamble + I'm here"]],p:"Exactly the same jump as in a direct handover.",o:"Data still on its way can be forwarded through the gateway.",l:"eNB 2  handover complete"},
+ {k:"New path, old one closed",m:[["b","c","phone has arrived"],["c","g","send data to eNodeB 2"],["c","a","release the old place"]],p:"Notices nothing.",o:"If the MME changed as well, the phone reports its new area afterwards.",l:"MME  path switch → eNB 2"}],
+m5:[
+ {k:"Measures beams, not just cells",m:[["a","p","my beams","−93 dBm"],["b","p","neighbour's beams","−96 dBm"],["p","=","best beams of each cell"]],p:"Listens to the individual beams of each cell. Changing beams within a cell isn't a handover and happens much more often.",o:"Can ask for beam measurements as well, so that the new tower aims correctly from the start.",l:"gNB 1  measurement set: event A3, 3 dB, 160 ms"},
+ {k:"Better by a margin, for a while",m:[["p","a","neighbour is better, on beam 4","event A3"]],p:"The same rule as in LTE. The report can name the best beams.",o:"Fast bands have small cells, so there are more reports and more handovers.",l:"gNB 1  A3 report: cell 305, beam 4"},
+ {k:"The tower decides, or lets the phone",m:[["a","=","cell 305: allowed, right slice"]],p:"With conditional handover the phone gets the command early and jumps by itself when the time comes.",o:"Also has to check whether the new cell supports the phone's slices.",l:"gNB 1  handover decision → gNB 2"},
+ {k:"Tower asks tower",m:[["a","b","please take this phone","Xn"],["b","a","yes, with instructions + beams"]],p:"Goes on using the old tower.",o:"As with X2 in LTE. Without a direct link, the request goes through the AMF (N2 handover).",l:"gNB 2  handover request accepted"},
+ {k:"Short gap, or none",m:[["a","p","go to cell 305, beam 4"],["a","b","forward data still on its way"],["p","b","preamble on beam 4"],["p","b","I'm here"]],p:"Normally cuts the old link first. Newer phones and networks can hold both for a moment (DAPS).",o:"DAPS is meant for things like machine control, where even a few hundredths of a second are too long.",l:"gNB 2  handover complete"},
+ {k:"The gateway changes direction",m:[["b","c","phone is with me now"],["c","g","SMF: send data to gNodeB 2"],["g","a","that was the last packet"],["b","a","you can forget the phone"]],p:"Notices nothing.",o:"The AMF takes the message, the SMF sets the new direction at the UPF.",l:"SMF  UPF path → gNB 2"}],
+/* ---------------- LOSING SIGNAL ---------------- */
+l2:[
+ {k:"Reports don't get through",m:[["a","p","voice, full of holes"],["p","a","measurement report","x"]],p:"Hears its tower only in fragments. You hear crackling and single syllables.",o:"The BSC stops getting reports. It can't order a handover for a phone it doesn't hear.",l:"BSC  no measurement reports from slot 3"},
+ {k:"Count what can't be read",m:[["a","p","control blocks","x"],["p","=","count down, block by block"]],p:"Counts down with every unreadable control block, and up again with every good one. At zero, the link is lost.",o:"The tower counts in the same way. Until both have finished, the slot stays reserved.",l:"BSC  radio link timeout running"},
+ {k:"Six candidates",m:[["b","p","beacon: 001 01, area 4711"],["p","=","the best of the last neighbours"]],p:"Tries the neighbours it measured last, because it already knows them.",o:"The MSC keeps the call waiting for a moment, if this network allows reconnecting at all.",l:"MSC  link lost, waiting"},
+ {k:"Possible, but often switched off",m:[["p","b","access burst: reconnect"],["b","c","needs a channel"],["p","g","I was on a call, TMSI …"],["g","p","OK, carry on"]],p:"Tries only if the cell says that reconnecting is allowed. Otherwise the call ends here.",o:"The MSC checks who it is and links the new channel to the waiting call.",l:"MSC  call re-establishment accepted"},
+ {k:"Back on the line",m:[["g","p","voice on the new slot"],["p","g","voice on the new slot"]],p:"The call goes on after a few seconds of silence, if nobody has hung up by then.",o:"The line between the two switches was kept open the whole time.",l:"MSC  call 71 resumed via BTS 2"},
+ {k:"The call is dropped",m:[["p","=","no cell found, or not allowed"],["g","c","release everything"]],p:"Shows \"Call ended\" and goes back to searching. You have to dial again.",o:"Releases the line on both sides and counts a dropped call, one of the most closely watched figures of all.",l:"MSC  call 71 dropped: radio interface"}],
+l4:[
+ {k:"The report comes too late",m:[["a","p","signal gets too weak"],["p","a","neighbour is better","x"]],p:"Wanted to report a better neighbour, but the message no longer reaches the tower.",o:"Sees many errors and slows down, until nothing arrives at all.",l:"eNB 1  uplink lost, cell 23"},
+ {k:"One second of hope",m:[["p","=","out of step 10 times: start timer"],["p","=","1 s without recovery: link lost"]],p:"Starts a timer (T310) once the signal has been unusable several times in a row. If it recovers in time, nothing has happened.",o:"Doesn't know yet whether the phone is gone or only silent for a moment.",l:"eNB 1  no answer from phone"},
+ {k:"Any suitable cell",m:[["b","p","sync signals + basic info"],["p","=","suitable: use this one"]],p:"Has a few seconds (T311) to find a cell. On the way out of a tunnel it's often a completely different one.",o:"Nobody is steering now. The phone chooses by itself.",l:"– no entry –"},
+ {k:"\"I was at cell 23\"",m:[["p","b","random access"],["p","b","reconnect: old cell, old number, proof"],["b","a","do you know this phone?"],["a","b","yes: keys + data paths"],["b","p","welcome back"]],p:"Gives its old cell, its number there and a short proof made with its keys.",o:"This works only if the new tower has the phone's data or can get it. Otherwise it says no, and the phone starts again from idle.",l:"eNB 2  re-establishment, context from eNB 1"},
+ {k:"Same address, carry on",m:[["b","c","phone is with me now"],["c","g","send data to eNodeB 2"],["g","p","missing packets again"]],p:"Still has its IP address. Downloads continue and a call has a gap of a second or two.",o:"The gateway never knew that anything was wrong. Data simply had a delay.",l:"MME  path switch → eNB 2"},
+ {k:"Back to the beginning",m:[["p","=","time is up: go to idle"],["a","c","phone lost, release it"],["c","=","keep address, page if needed"]],p:"Goes to idle and goes on searching, usually less and less often. When it finds coverage, it connects again.",o:"The call is ended by the voice system after some seconds without sound. The IP address stays valid for much longer.",l:"MME  release: radio connection with phone lost"}],
+l5:[
+ {k:"A plan B in the pocket",m:[["a","p","in good time: \"if cell 305 gets better, go\""],["a","p","signal gets too weak"],["p","a","neighbour is better","x"]],p:"With conditional handover, it already has the instructions and can jump without another command.",o:"Prepares one or more cells in advance. That costs some reserved room there.",l:"gNB 1  conditional handover prepared: 305, 306"},
+ {k:"First the beam, then the cell",m:[["p","=","beam lost: try another beam"],["p","=","no beam left: link lost"]],p:"Tries other beams of the same cell first. Only if none works does it give up on the cell.",o:"A hand or a passing bus can block a beam of a fast band. That's normal and is repaired within moments.",l:"gNB 1  beam failure, then no answer"},
+ {k:"Any suitable cell",m:[["b","p","sync blocks, beam by beam"],["p","=","one of the prepared cells? even better"]],p:"If it finds a cell that was prepared for it, it can go straight there.",o:"Nobody is steering now. The phone chooses by itself.",l:"– no entry –"},
+ {k:"The new tower asks the old one",m:[["p","b","reconnect: old cell, old number, proof"],["b","a","send me this phone's data"],["a","b","keys + data paths"],["b","p","welcome back"]],p:"The same question as in LTE.",o:"If the towers can reach each other, the new one fetches the phone's data from the old one.",l:"gNB 2  re-establishment, context fetched"},
+ {k:"Same address, carry on",m:[["b","c","phone is with me now"],["c","g","SMF: send data to gNodeB 2"],["g","p","missing packets again"]],p:"Still has its IP address, and apps carry on.",o:"As in LTE, the gateway notices only a pause.",l:"SMF  UPF path → gNB 2"},
+ {k:"Back to the beginning",m:[["p","=","time is up: go to idle"],["a","c","phone lost, release it"],["c","=","keep the session, page if needed"]],p:"Goes to idle. Without 5G it also looks for 4G and can continue there.",o:"The session stays, so the phone can pick it up again as soon as it's back.",l:"AMF  release: radio connection with phone lost"}],
+lw:[
+ {k:"Weak outside, strong inside",m:[["a","p","signal gets weak","−118 dBm"],["b","p","Wi-Fi is strong"]],p:"Notices when you come home: mobile signal down, Wi-Fi up. Wi-Fi calling has to be supported and switched on.",o:"Can set limits for when a phone should prefer Wi-Fi.",l:"– no entry –"},
+ {k:"The phone decides early",m:[["p","=","mobile too weak, Wi-Fi good enough"]],p:"Decides by itself, and before the link breaks. That's the difference from a real loss of signal.",o:"Isn't asked. The network doesn't know your home router.",l:"– no entry –"},
+ {k:"Find the operator's door",m:[["p","b","where is the operator's ePDG?"],["b","p","its internet address"]],p:"Looks up the address of the operator's entrance for Wi-Fi like that of a website.",o:"The ePDG is a gateway that anyone on the internet can reach, but only your SIM can open.",l:"– no entry –"},
+ {k:"An encrypted tunnel",m:[["p","c","open up: SIM login through Wi-Fi"],["c","p","tunnel open"],["c","g","same phone, move its connection"]],p:"Signs in with the SIM, just as over the air. The router sees only encrypted packets.",o:"The ePDG checks the login with the customer records and asks the gateway to move the connection.",l:"ePDG  tunnel for IMSI 001010123456789"},
+ {k:"Same call, other road",m:[["g","p","voice through the tunnel"],["p","g","voice through the tunnel"],["g","a","remove the old path"]],p:"Can keep its IP address if the network supports it. Then the call simply continues.",o:"For IMS it's the same phone at the same address. Only the road has changed.",l:"P-GW  handover LTE → Wi-Fi, IP 10.20.30.40 kept"},
+ {k:"No door, no change",m:[["p","c","open up","x"],["p","=","stay on 4G until it breaks"]],p:"If the router blocks the tunnel or the operator doesn't offer it, the call stays on 4G and ends when the signal does.",o:"Also a question of settings: some operators unlock Wi-Fi calling only for certain phones.",l:"ePDG  no answer possible: port blocked"}],
+/* ---------------- FAULTS ---------------- */
+ft:[
+ {k:"Neighbours overlap",m:[["x","p","signal"],["x","o","all well"],["y","o","all well"]],p:"Knows its neighbours, because it measures them all the time.",o:"Some towers have batteries or a generator. Many have little or none.",l:"OSS  sites 1–40: OK"},
+ {k:"A whole area goes dark",m:[["x","p","signal","x"],["x","o","all well","x"]],p:"Loses its tower without any warning. Calls on this tower break off.",o:"Loses contact. Often it isn't the tower but the power or the cable to it.",l:"OSS  site 1: contact lost 14:02:11"},
+ {k:"The phones notice first",m:[["p","=","link lost, start searching"],["o","=","alarm: tower 1 not answering"]],p:"Notices within about a second, and searches.",o:"The alarm says that the tower is silent, not why. A look at neighbouring sites helps: is it one, or a whole district?",l:"OSS  alarm: site 1 down, mains power lost before"},
+ {k:"Neighbours fill in, partly",m:[["y","p","weak, but there"],["p","y","reconnect or sign in"],["o","y","more power, change the tilt"]],p:"Finds a weaker neighbour, or nothing at all. Indoors it's often not enough.",o:"Can have neighbouring antennas adjusted automatically (self-healing). It helps, but doesn't replace the tower.",l:"SON  compensation: sites 2, 5, 7"},
+ {k:"The neighbours are full",m:[["p","y","many phones at once"],["y","p","please wait","some are turned away"]],p:"Has signal, but slow data. Twice as many people share the same tiles.",o:"Emergency calls go first. Some phones are told to wait.",l:"site 2: load 97 %, access barring on"},
+ {k:"Back in small steps",m:[["o","x","power is back, restart"],["x","p","signal"],["y","p","handover back to tower 1"]],p:"Moves back to the old tower as in any other handover.",o:"Brings the cells back one after another and resets the neighbours' antennas.",l:"OSS  site 1: OK 17:40, on air again"}],
+fc:[
+ {k:"A group shares the work",m:[["r","x","signalling for these phones"],["r","y","signalling for other phones"],["x","y","signs of life"]],p:"Is assigned to one MME of the group. Its temporary number says which one.",o:"Several MMEs serve the same area. Each tower is connected to all of them.",l:"MME pool 4: 1 to 6 active, 60 % load"},
+ {k:"Signalling stops, then the data",m:[["r","x","signalling","x"],["p","r","new request"]],p:"In 4G, a running stream usually stops once the tower notices that the MME is gone. In 5G it can go on, because the tower keeps the data path. New requests go nowhere in both.",o:"The data itself doesn't pass through the MME. But a 4G tower releases its phones when it loses the MME. Only some towers can hold them.",l:"MME 1: no heartbeat"},
+ {k:"The tower notices",m:[["r","x","are you there?","x"],["r","=","take MME 1 off the list"],["o","=","alarm: MME 1 down"]],p:"Waits for an answer and tries again.",o:"The tower gets no more signs of life, releases the phones of MME 1 and remembers to ask another one next time.",l:"eNB 23: S1 to MME 1 lost"},
+ {k:"New MME, new sign-in",m:[["p","r","request with my number"],["r","y","MME 1 is gone, please take over"],["y","p","I don't know you, sign in again"]],p:"Has to sign in from scratch, unless its data was copied. That takes a second or two.",o:"In 5G, the AMFs of a group can keep this knowledge in a shared store. Then the next one simply carries on.",l:"MME 3: unknown GUTI → attach"},
+ {k:"The storm",m:[["p","y","sign in","hundreds of thousands"],["y","p","not now, try again in a few minutes"],["y","=","let them in little by little"]],p:"May be told to wait. That's annoying, but it keeps the network alive.",o:"Every sign-in also asks the records. If they fail too, a local fault becomes a national one.",l:"MME pool 4: 5 active, overload control on"},
+ {k:"New phones first",m:[["o","x","restart, small share first"],["r","x","only new sign-ins"],["x","y","signs of life"]],p:"Notices nothing. It stays with its new MME.",o:"Gives the repaired box a small share and increases it step by step.",l:"MME 1: weight 10 → 25 → 100 (example)"}],
+fg:[
+ {k:"Your address lives here",m:[["p","x","data"],["x","y","copy of the sessions, if set up"]],p:"Got its IP address from this gateway.",o:"Every session hangs on one gateway. Some operators keep a hot stand-in with a copy, which costs extra equipment.",l:"P-GW 1: 412 000 sessions"},
+ {k:"Full bars, no internet",m:[["p","r","request"],["r","x","request","x"]],p:"Shows full bars, but nothing loads. Calls over 4G fail as well, because they are data too.",o:"The radio network is fine. That's why it looks so confusing from outside.",l:"P-GW 1: no answer"},
+ {k:"Silence on the tunnel",m:[["r","x","echo request","x"],["o","=","alarm: P-GW 1 down"]],p:"Can't know what's wrong. Apps wait for their time limits.",o:"The S-GW regularly asks through the tunnel whether the other side is there. After several silent tries it gives up. (The S-GW is left out here.)",l:"S-GW 2: path to P-GW 1 lost"},
+ {k:"With a copy, or without",m:[["y","r","with a copy: I have this address now"],["r","p","without: your connection is gone"],["p","y","new connection, please"],["y","p","new IP address"]],p:"With a copy, it may notice only a short pause. Without one it usually gets a new address, and every download and call breaks off.",o:"The network ends the old sessions and lets the phones set up new ones at another gateway.",l:"P-GW 2: 398 000 new sessions"},
+ {k:"Apps reconnect too",m:[["p","y","all apps at once"],["y","=","load rises, limit new sessions"]],p:"Mail, messages and maps all rebuild their connections. That can take a minute.",o:"Now has all customers on fewer gateways. If it was planned well, there's room for that.",l:"P-GW 2: load 88 %"},
+ {k:"Fill up slowly",m:[["o","x","back in service"],["p","x","only new connections"]],p:"Stays where it is until its next connection.",o:"Doesn't move anyone back by force, because that would cut every session a second time.",l:"P-GW 1: in service, new sessions only"}],
+fh:[
+ {k:"One truth, several copies",m:[["r","x","who is this customer?"],["x","r","keys + plan"],["x","y","every change, copied"]],p:"Needs the records only when signing in and when someone calls it.",o:"The records are the most important box of all: without them, nobody can prove who they are.",l:"HSS 1 → HSS 2: in step"},
+ {k:"At first, hardly anyone notices",m:[["r","x","who is this customer?","x"],["p","r","data and calls go on"]],p:"If it's signed in, almost everything goes on working. The MME has a copy of what it needs. Calls over 4G and 5G can stop later, when the phone has to renew its sign-in to the call system.",o:"Seems harmless for the first few minutes. But it isn't.",l:"HSS 1: no answer"},
+ {k:"Sign-ins fail",m:[["p","r","sign in"],["r","x","login data?","x"],["r","p","can't check you now"],["o","=","alarm: HSS 1 down"]],p:"If you restart your phone now, you may be locked out: the network often has to ask the records again. So don't restart it during an outage.",o:"The number of failed sign-ins grows. Incoming calls and texts can't be routed either.",l:"MME 1–6: login failures rising"},
+ {k:"Ask the copy",m:[["r","y","login data?"],["y","r","keys + plan"],["r","p","welcome"]],p:"Can sign in again.",o:"The boxes in front switch to the copy. That's quick, if the copy is healthy and not faulty in the same way.",l:"HSS 2: now primary"},
+ {k:"The worst rush of all",m:[["p","r","sign in","everyone waiting"],["r","y","login data?","far more than usual"],["r","p","try again later"]],p:"Tries again and again. Millions of phones do the same.",o:"Has to slow down the flow in front of the records. Otherwise the copy goes down too.",l:"HSS 2: 9 × normal load, throttling at the MME"},
+ {k:"Compare before you trust",m:[["o","x","restart"],["y","x","everything that has changed"],["x","=","compare, then rejoin"]],p:"Notices nothing.",o:"The repaired box has old data. It may only answer again once it's fully up to date.",l:"HSS 1: in step, stand-by"}]
+};
+/* Last rows of the Compare table: headings per event, then three cells per case */
+const XH={move:["Who decides","Strong point","Weak point"],lost:["Who acts","Works well when","Fails when"],fail:["What you notice","Protection","The hard part"]};
+const XTRA={
+ m2:["BSC","Simple, and falls back to the old slot","Short gap in the voice"],
+ m3:["RNC","No gap at all","Uses capacity in several cells"],
+ m4:["The old tower","Fast, the core isn't involved until the end","Towers have to be connected"],
+ m4s:["The old tower, carried out by the MME","Works between any two towers","More messages, takes longer"],
+ m5:["The old tower, or the phone if prepared","Can be prepared in advance, aims beams","Small cells mean many handovers"],
+ l2:["The phone, if the network allows it","The gap is short and the cell offers it","Many networks don't use it"],
+ l4:["The phone","The new tower has the phone's data","The new tower doesn't know the phone"],
+ l5:["The phone, with a prepared plan B","Towers are connected","There's no coverage at all"],
+ lw:["The phone","Wi-Fi is good and the operator supports it","The router blocks the tunnel"],
+ ft:["No service, or a weak signal","Overlapping neighbours, batteries","Gaps between towers, full neighbours"],
+ fc:["Nothing new works, 4G data stops too","A group of equals","Everyone signs in again at once"],
+ fg:["Full bars, but nothing loads","A stand-in, with or without a copy","New addresses, every app reconnects"],
+ fh:["Missed calls, then failed sign-ins","Several copies in different places","A fault that gets copied too"]};
+/* High level: st = stations [id, icon, label, x, y], ln = lines, px = where the phone is in each step, go = the dot's way, bad = failed stations and their steps */
+const HL={
+ move:{st:[["a","tower","Old tower",200,165],["p","phone","You",330,165],["b","tower","New tower",800,165],["n","control","Network",500,48]],ln:[["a","p"],["p","b"],["n","a"],["n","b"]],px:[340,400,450,500,600,660],bad:{},
+  go:[["b","p"],["p","a"],["a","n"],["a","n","b"],["p","b"],["n","b","p"]],say:["can you hear me too?","the other one is better","time to switch","keep a place free","hello, new tower","data comes this way now"],
+  tr:[["The call breaks up at the same place every day",2,"Probably a gap between two cells, or a missing neighbour in the list: the network can't switch to a tower it doesn't know. Operators find such spots by counting dropped calls per cell."],["Slow internet on the train",1,"At high speed, handovers come every few seconds, and hundreds of phones do it together. The carriage also blocks some of the signal, so the phone hears towers later."],["Full signal at home, but it keeps changing",1,"You're where two cells are about equally strong. The phone may switch back and forth. A few steps to the side can be enough to end it."]]},
+ lost:{st:[["a","tower","Lost tower",200,165],["p","phone","You",500,165],["b","tower","Found tower",800,165],["n","control","Network",500,48]],ln:[["a","p"],["p","b"],["n","a"],["n","b"]],px:[430,480,500,560,620,500],bad:{a:[1,2,3,4,5]},
+  go:[["a","p"],["p","p"],["b","p"],["p","b"],["p","b","n"],["p","p"]],say:["…you're brea… up…","hello? hello?","is anyone there?","I was with your neighbour","where were we?","call ended"],
+  tr:[["The call drops in the lift",0,"A metal box blocks nearly all of the signal, and within a second. There's no time for a handover and no other tower to hear. Wi-Fi calling helps if the building has Wi-Fi."],["After the tunnel it takes a while",2,"Many phones search less often after a while to save battery. Switching flight mode on and off starts a new search at once."],["The battery drains in the mountains",5,"Searching without finding costs energy, and a weak signal means sending at full power. Flight mode saves the battery."],["The call goes on over Wi-Fi",3,"With Wi-Fi calling your phone can keep its address and only take another road. That works if it switches before the mobile link breaks."]]},
+ fail:{st:[["p","phone","Phones",110,165],["r","tower","Towers",350,165],["x","control","Main box",610,48],["y","control","Stand-in",610,165],["w","globe","Internet, calls",880,165]],ln:[["p","r"],["r","x"],["x","w"],["r","y"],["y","w"]],bad:{x:[1,2,3,4]},
+  go:[["p","r","x","w"],["r","x"],["r","x"],["r","y"],["p","r","y"],["r","x"]],say:["all well","hello?","no answer, raise the alarm","please take over","everyone at once!","welcome back, slowly"],
+  tr:[["Full bars, but nothing works",1,"The bars only show the tower's radio signal. If something behind the tower has failed, they stay full."],["\"Emergency calls only\", all over the country",2,"Probably the records or the control part can't be reached. The towers are on the air, but nobody can sign in."],["Should I restart my phone?",4,"Not during a large outage. If you're still signed in, some things may go on working. After a restart you have to sign in again, and that's exactly what isn't working."],["Can I call for help during an outage?",1,"If your operator's towers are off the air, the phone can use another operator's network. If they're on the air but broken behind, it may stay stuck. Then use another phone, a landline or Wi-Fi."]]}
+};
+/* Mini map in the notes and the map in "What breaks?": the positions of the Network map on page 1. id → [short name, x, y] */
+const MC={phone:["Phone",85,235],pstn:["Phones",975,235],inet:["Web",975,355]};
+const ML2=(t,t2,c)=>[["phone",t],[t,c],[t2,c],[c,"msc"],[c,"sgsn"],["msc","hlr"],["msc","gmsc"],["msc","smsc"],["gmsc","hlr"],["smsc","hlr"],["sgsn","hlr"],["sgsn","ggsn"],["gmsc","pstn"],["msc","pstn",[[560,175],[975,175]]],["ggsn","inet"]];
+const MO={msc:["MSC",520,235],hlr:["HLR",665,115],gmsc:["GMSC",810,235],smsc:["SMSC",810,115],sgsn:["SGSN",520,355],ggsn:["GGSN",810,355]};
+const MM={
+ g2:{n:{...MC,bts:["BTS",250,235],bts2:["BTS 2",250,115],bsc:["BSC",380,235],...MO},l:ML2("bts","bts2","bsc")},
+ g3:{n:{...MC,nodeb:["NodeB",250,235],nodeb2:["Node 2",250,115],rnc:["RNC",380,235],...MO},l:ML2("nodeb","nodeb2","rnc")},
+ g4:{n:{...MC,enb:["eNB",305,235],enb2:["eNB 2",305,115],mme:["MME",520,235],hss:["HSS",665,115],sgw:["S-GW",520,355],pgw:["P-GW",810,355],pcrf:["PCRF",665,235],ims:["IMS",810,235],smsc:["SMSC",810,115]},
+  l:[["phone","enb"],["enb","enb2"],["enb2","mme"],["enb","mme"],["enb","sgw"],["mme","hss"],["mme","sgw"],["sgw","pgw"],["pgw","pcrf"],["pcrf","ims"],["pgw","ims"],["pgw","inet"],["ims","hss"],["ims","smsc"],["smsc","hss"],["ims","pstn"]]},
+ g5:{n:{...MC,gnb:["gNB",305,235],gnb2:["gNB 2",305,115],amf:["AMF",520,235],smf:["SMF",665,235],udm:["UDM",665,115],upf:["UPF",810,355],ims:["IMS",810,235],sms5:["SMSF",810,115]},
+  l:[["phone","gnb"],["gnb","gnb2"],["gnb2","amf"],["gnb","amf"],["gnb","upf"],["amf","udm"],["amf","smf"],["smf","udm"],["smf","upf"],["amf","sms5"],["sms5","udm"],["upf","ims"],["upf","inet"],["ims","udm"],["ims","pstn"]]}};
+/* "What breaks?": job of each box, and which boxes every service needs. tw = the tower, bk = boxes that are on the air or behind it */
+const JOB={bts:"your tower",bts2:"neighbour",bsc:"controller",msc:"call switch",hlr:"records",gmsc:"incoming calls",smsc:"text centre",sgsn:"data control",ggsn:"way out",enb:"your tower",enb2:"neighbour",mme:"signing in",hss:"records",sgw:"data path",pgw:"way out",pcrf:"priorities",ims:"calls, texts",gnb:"your tower",gnb2:"neighbour",amf:"signing in",smf:"connections",udm:"records",upf:"way out",sms5:"text adapter"};
+const SVC=[["on","Keep browsing","you're already online"],["web","Go online after a break","the phone was asleep"],["out","Make a call","to another network"],["in","Receive a call",""],["sms","Send a text",""],["reg","Sign in","after a restart"],["sos","Emergency call",""]];
+const NEED={
+ g2:{tw:"bts",nb:"bts2",on:["bts","bsc","sgsn","ggsn"],web:["bts","bsc","sgsn","ggsn"],out:["bts","bsc","msc"],in:["bts","bsc","msc","gmsc","hlr"],sms:["bts","bsc","msc","smsc"],reg:["bts","bsc","msc","hlr"],sos:["bts","bsc","msc"]},
+ g4:{tw:"enb",nb:"enb2",on:["enb","sgw","pgw"],web:["enb","mme","sgw","pgw"],out:["enb","mme","sgw","pgw","pcrf","ims"],in:["enb","mme","sgw","pgw","pcrf","ims","hss"],sms:["enb","mme","sgw","pgw","ims","smsc"],reg:["enb","mme","hss","sgw","pgw"],sos:["enb","mme","sgw","pgw","pcrf","ims"]},
+ g5:{tw:"gnb",nb:"gnb2",on:["gnb","upf"],web:["gnb","amf","smf","upf"],out:["gnb","amf","smf","upf","ims"],in:["gnb","amf","smf","upf","ims","udm"],sms:["gnb","amf","sms5"],reg:["gnb","amf","udm"],sos:["gnb","amf","smf","upf","ims"]}};
+const FAULTS=[["Nothing",{g2:[],g4:[],g5:[]},"Everything is running. Click a box to switch it off, or pick a fault above."],
+ ["Tower",{g2:["bts"],g4:["enb"],g5:["gnb"]},"Everything stops at once, but only here. Neighbours can cover part of the area, and for an emergency call the phone may use any operator's network."],
+ ["Control",{g2:["msc"],g4:["mme"],g5:["amf"]},{g2:"Calls, texts and signing in fail. Data has a control box of its own in 2G, the SGSN, so it isn't affected.",g4:"Data doesn't pass through this box, but the tower needs it. Once the tower notices that it's gone, it usually releases its phones, and nothing works.",g5:"What is already running can go on, because the tower keeps the data path. Everything new fails."}],
+ ["Records",{g2:["hlr"],g4:["hss"],g5:["udm"]},{g2:"The sneaky one. What's running goes on, but incoming calls can't find you. Signing in works only if the network still remembers you.",g4:"The sneaky one. What's running goes on, but incoming calls can't find you. Signing in works only if the network still remembers you, and later outgoing calls can fail too.",g5:"The sneaky one. What's running goes on, but incoming calls can't find you, and signing in after a restart fails."}],
+ ["Gateway",{g2:["ggsn"],g4:["pgw"],g5:["upf"]},"Full bars, but no data. From 4G on, calls are data too, so they fail as well. In 2G calls carry on, because they take another road."],
+ ["Call system",{g2:["gmsc"],g4:["ims"],g5:["ims"]},{g2:"The GMSC finds you when somebody calls from outside. Without it, you can call others, but they can't call you.",g4:"Data works as usual, but calls don't. Messengers carry on, because they don't need the operator's call system.",g5:"Data works as usual, but calls don't. Messengers carry on, because they don't need the operator's call system."}]];
+/* Drive simulator: presets [name, margin dB, waiting time ms, speed index, middle tower off, why] */
+const TTT=[0,40,80,160,320,640,1280],SPEED=[["On foot",5],["Car",50],["Fast train",300]];
+const DRIVES=[["Sensible",3,160,1,false,"A neighbour has to be 3 dB better for 160 ms. The phone switches a little after the point where both are equally strong."],
+ ["Too eager",0,0,0,false,"No margin and no waiting. Every small change in the signal is enough, so the phone jumps back and forth between two towers."],
+ ["Too late",12,1280,1,false,"The neighbour has to be far better before anything happens. By then it drowns out the old tower, and the link breaks before the switch."],
+ ["Fast train",3,640,2,false,"At 300 km/h the phone covers about 50 metres while it waits. What works on foot can already be too slow here."],
+ ["Tower off",3,160,1,true,"The middle tower has failed. In between there's a stretch where neither neighbour reaches far enough."]];
+/* Concepts: [term, meaning, event it belongs to] */
+const CONCEPTS=[
+ {id:"switching",label:"Switching cells",q:"Which words describe moving from tower to tower?",intro:"There are two ways of changing cells. During a call or download the network leads. While the phone sleeps, it changes on its own.",terms:[
+  ["Handover","The network moves an active connection to another cell. Americans often say handoff.","move"],
+  ["Cell reselection","A sleeping phone picks a better cell by itself. The network doesn't hear about it unless the area changes.","move"],
+  ["Hard handover","Old link off, then new link on. The normal case in 2G, LTE and 5G.","move"],
+  ["Soft handover","Two or more links at the same time. A speciality of 3G.","move"],
+  ["Conditional handover","The phone gets the command early and carries it out when the time has come. Added to 5G in Release 16.","move"],
+  ["Neighbour list","The cells a tower knows about. LTE and 5G towers can learn it from phones.","move"],
+  ["Path switch","The core sends your data to the new tower from now on.","move"],
+  ["Anchor","The box that stays the same while you move, usually the gateway. That's why your address stays the same.","move"]]},
+ {id:"numbers",label:"Numbers that matter",q:"Which settings decide whether it goes well?",intro:"Every operator tunes these values for each cell. The simulator lets you try the first three.",terms:[
+  ["Signal strength (RSRP)","How strongly the phone hears a cell, in dBm. −80 is very good, −115 is nearly nothing.","move"],
+  ["Signal quality (SINR)","How far the wanted signal stands out from everything else. Below about −8 dB the link breaks.","lost"],
+  ["Margin (A3 offset, hysteresis)","How much better the neighbour has to be before anyone does anything.","move"],
+  ["Waiting time (time to trigger)","How long the neighbour has to stay better.","move"],
+  ["Ping-pong","Switching back and forth between two cells. Costs signalling and small gaps.","move"],
+  ["Interruption time","How long nothing gets through during the switch. In LTE a few hundredths of a second.","move"],
+  ["Dropped call rate","Share of calls that end without anyone hanging up. Operators watch it closely.","lost"],
+  ["Coverage hole","A place that no cell reaches well enough.","lost"]]},
+ {id:"losing",label:"Losing and finding",q:"Which words describe a broken link?",intro:"Between \"weak\" and \"gone\" there are several stages, and each has its own timer.",terms:[
+  ["Radio link failure","The phone declares the link lost after a set time without a usable signal.","lost"],
+  ["Re-establishment","The phone asks a new cell to continue the old connection.","lost"],
+  ["Context","Everything a tower needs to know about a phone: keys, data paths, priorities.","lost"],
+  ["Beam failure","A 5G beam is blocked. The phone changes to another beam of the same cell.","lost"],
+  ["Limited service","Coverage exists, but only emergency calls are possible.","lost"],
+  ["Wi-Fi calling (VoWiFi)","Calls through any Wi-Fi and an encrypted tunnel to the operator.","lost"],
+  ["ePDG","The operator's entrance for phones that come in over Wi-Fi.","lost"],
+  ["Implicit detach","The network signs out a phone it hasn't heard from in a long time.","lost"]]},
+ {id:"failing",label:"Faults and stand-ins",q:"Which words describe a network that keeps going?",intro:"Networks are built on the assumption that something is always broken.",terms:[
+  ["Failover","A stand-in takes over the work of a box that has failed.","fail"],
+  ["Redundancy","Having more than is needed, so that one part can fail.","fail"],
+  ["Pool, set","A group of equal boxes that share the work and can replace each other.","fail"],
+  ["Hot standby","The stand-in runs along and has a copy of everything.","fail"],
+  ["Single point of failure","The one part that takes everything with it if it breaks.","fail"],
+  ["Heartbeat","A regular sign of life. If it stays away, the box counts as failed.","fail"],
+  ["Signalling storm","Many phones sign in at the same time and overload the network.","fail"],
+  ["Blast radius","How many people are affected if this part fails or this change goes wrong.","fail"]]}];
+/* Real outages. h = hours (approx: how to write it), chain = what led to what, src = where the figures come from */
+const OUT=[
+ {id:"o2",name:"O2, United Kingdom",date:"6 December 2018",h:23,ht:"almost 23 hours",who:"All 25 million direct customers, plus other brands on the network",box:"Control: signing in to data (SGSN and MME software)",chain:["Certificate expires","Control software stops working","No mobile data","Fixed step by step"],t:"A security certificate inside the network software of the supplier Ericsson had run out. All boxes with this software were affected at the same time, so there was no healthy stand-in. Mainly data was down, and some calls and texts were affected as well.",learn:"Stand-ins with the same software have the same fault. Expiry dates belong in a calendar with an alarm.",src:"Ofcom",url:"https://www.ofcom.org.uk/siteassets/resources/documents/about-ofcom/bulletins/enforcement-bulletin/all-cases/cw_01235/decision-to-conclude-investigation---o2-network-outage"},
+ {id:"kddi",name:"KDDI, Japan",date:"2–4 July 2022",h:61.4,ht:"61 hours 25 minutes",who:"About 22.8 million voice users and at least 7.65 million data users",box:"Call system (VoLTE), then the records",chain:["Router set up wrongly","Sign-in requests get lost and repeat","Call system overloaded","Customer records overloaded"],t:"During maintenance, a router was set up wrongly. Sign-in requests from phones got lost, so they were sent again and again. That overloaded the call system and then the customer database. The router was soon set right. Getting rid of the rush took days.",learn:"The way back can be harder than the fault. Networks need brakes for the rush of phones.",src:"KDDI",url:"https://kddi.com/english/important-news/20220729_01"},
+ {id:"rogers",name:"Rogers, Canada",date:"8–9 July 2022",h:26,ht:"about 26 hours",who:"More than 12 million customers",box:"The network between all boxes (core routers)",chain:["Filter removed by mistake","Flood of routing information","Core routers fail","Mobile, internet and phone gone"],t:"While a change was being made, a filter was removed from some routers. They flooded the core routers with routing information until these gave up. Mobile and fixed network shared the same core, so both failed.",learn:"If everything runs over one core, one mistake can take everything with it. That's a large blast radius.",src:"Xona report for the regulator CRTC (PDF)",url:"https://publications.gc.ca/collections/collection_2024/crtc/BC92-130-1-2024-eng.pdf"},
+ {id:"optus",name:"Optus, Australia",date:"8 November 2023",h:12,ht:"about 12 hours",who:"About 10 million customers, according to the press",box:"The network between all boxes (core routers)",chain:["Routing changes arrive from outside","Safety limits are exceeded","Routers cut themselves off","Staff have to go to some sites"],t:"After changes to routing information from a connected network, about 90 routers disconnected themselves to protect the network. Much of the repair was done remotely, but staff also had to go to several sites. Some press reports give 14 hours instead of 12.",learn:"Protection that switches off everywhere at once is itself a danger. And whoever repairs a network needs a way in that doesn't depend on it.",src:"Senate report (we could read it only in extracts)",url:"https://www.aph.gov.au/Parliamentary_Business/Committees/Senate/Environment_and_Communications/OptusNetworkOutage/Report/Chapter_2_-_The_Optus_network_outage"},
+ {id:"att",name:"AT&T, United States",date:"22 February 2024",h:12,ht:"at least 12 hours",who:"More than 125 million devices, more than 92 million blocked calls, and more than 25,000 failed calls to 911",box:"Core network, then signing in",chain:["New element set up wrongly","Network goes into protect mode","All phones signed out","Rush when signing in"],t:"A new network element had been set up wrongly. The network protected itself and cut off all phones. The change was undone within about two hours. Most of the remaining time went into letting all the phones back in.",learn:"Try out every change on a small part first. Two hours of fault became twelve hours of outage because of the rush.",src:"FCC",url:"https://docs.fcc.gov/public/attachments/DOC-404150A1.pdf"}];
+const CAUSES=[["System failures",60],["Human errors",19],["Natural events",13],["Malicious actions",8]];
+
+/* ============================================================
+   HELPERS + ANIMATION ENGINE (shared with the other mini projects)
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+function S(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ANIM={paused:false};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+class Flow{
+  constructor(layer,items,{label=true,vbw=1000,onActive=null}={}){
+    this.items=items;this.vbw=vbw;this.last=-2;this.onActive=onActive;
+    let t=0;items.forEach(it=>{let L=0,seg=[];for(let i=1;i<it.pts.length;i++){const d=Math.hypot(it.pts[i][0]-it.pts[i-1][0],it.pts[i][1]-it.pts[i-1][1]);seg.push(d);L+=d;}
+      it.seg=seg;it.len=L;it.dur=Math.max(1600,Math.min(4200,L*4.2));it.start=t;t+=it.dur+450;});
+    this.total=t+1800;
+    this.trails=items.map(it=>S("polyline",{class:"trail",points:it.pts.map(p=>p.join(",")).join(" ")},layer));
+    this.dot=S("circle",{class:"pkt",r:7,cx:-50,cy:-50},layer);
+    if(label){this.pill=S("g",{class:"pill"},layer);this.pr=S("rect",{rx:5,height:20},this.pill);this.pt=S("text",{y:14,x:7},this.pill);}
+  }
+  at(it,f){let d=f*it.len;for(let i=0;i<it.seg.length;i++){if(d<=it.seg[i]||i===it.seg.length-1){const r=it.seg[i]?Math.min(1,d/it.seg[i]):1,a=it.pts[i],b=it.pts[i+1];return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r];}d-=it.seg[i];}return it.pts[0];}
+  start(){
+    if(!this.items.length)return;
+    if(reduced){this.trails.forEach(t=>t.classList.add("act"));this.dot.remove();if(this.pill)this.pill.remove();return;}
+    let last=performance.now(),el=0;
+    const loop=now=>{
+      if(!ANIM.paused)el+=now-last;last=now;
+      const tt=el%this.total;let idx=-1;
+      this.items.forEach((it,i)=>{if(tt>=it.start&&tt<it.start+it.dur)idx=i;});
+      if(idx!==this.last){this.trails.forEach((t,i)=>t.classList.toggle("act",i===idx));this.onActive&&this.onActive(idx);this.last=idx;}
+      if(idx<0){this.dot.setAttribute("cx",-50);if(this.pill)this.pill.setAttribute("transform","translate(-999,-999)");}
+      else{const it=this.items[idx],f=(tt-it.start)/it.dur,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,[x,y]=this.at(it,e);
+        this.dot.setAttribute("cx",x);this.dot.setAttribute("cy",y);
+        if(this.pill){if(this.pt.textContent!==it.label)this.pt.textContent=it.label;const w=it.label.length*6.7+14;this.pr.setAttribute("width",w);
+          const px=Math.max(4,Math.min(this.vbw-w-4,x-w/2)),py=Math.max(2,y-34);this.pill.setAttribute("transform",`translate(${px},${py})`);}}
+      this.raf=requestAnimationFrame(loop);
+    };
+    this.raf=requestAnimationFrame(loop);
+  }
+  stop(){cancelAnimationFrame(this.raf);}
+}
+/* Animated sequence diagram: actors [[id,label,sub]], rows [from,to,label] or [lane,"=",note]. */
+function seqDiagram(A,rows,aria,lane=150,min=.85){
+  const n=A.length,W=Math.max(380,n*lane),LW=(W-20)/n,X=i=>10+LW*(i+.5),xi=id=>X(A.findIndex(a=>a[0]===id));
+  const H=58+rows.length*36+6;
+  const box=document.createElement("div");box.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":aria,style:`min-width:${Math.round(W*min)}px`},box);
+  A.forEach((a,i)=>{S("text",{class:"lane-h",x:X(i),y:18,"text-anchor":"middle"},svg,a[1]);S("text",{class:"lane-s",x:X(i),y:33,"text-anchor":"middle"},svg,a[2]);S("line",{class:"lifeline",x1:X(i),x2:X(i),y1:42,y2:H-2},svg);});
+  const items=[];
+  rows.forEach((r,ri)=>{const y=70+ri*36;
+    if(r[1]==="="){const x=xi(r[0]),w=Math.min(W-12,r[2].length*6.4+18),cx=Math.max(6+w/2,Math.min(W-6-w/2,x));const g=S("g",{class:"snote"},svg);S("rect",{x:cx-w/2,y:y-15,width:w,height:22,rx:5},g);S("text",{x:cx,y:y,"text-anchor":"middle"},g,r[2]);}
+    else{const x1=xi(r[0]),x2=xi(r[1]),dir=x2>x1?1:-1;
+      S("line",{class:"arrow",x1,y1:y,x2:x2-dir*7,y2:y},svg);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},svg);
+      const lw=r[2].length*6.3,cx=Math.max(6+lw/2,Math.min(W-6-lw/2,(x1+x2)/2));
+      S("text",{class:"alabel",x:cx,y:y-7,"text-anchor":"middle"},svg,r[2]);items.push({pts:[[x1,y],[x2,y]],label:r[2]});}
+  });
+  const layer=S("g",{},svg);
+  return {box,flow:new Flow(layer,items,{label:false,vbw:W})};
+}
+/* Cycles a highlight through a list of elements (respects Pause); click jumps. */
+function cycler(els,show,ms=3400){let idx=0,t=null;const go=i=>{idx=i;els.forEach((e,j)=>e.classList.toggle("on",j===i));show(i);};
+  els.forEach((e,i)=>e.addEventListener("click",()=>go(i)));go(0);
+  const tick=()=>{if(!ANIM.paused)go((idx+1)%els.length);t=setTimeout(tick,ms);};if(!reduced)t=setTimeout(tick,ms);
+  return {stop(){clearTimeout(t);}};}
+const head=(host,title,hint)=>{const h=document.createElement("div");h.className="viz-head";h.innerHTML=`<h2>${title}</h2><span class="hint">${hint}</span>`;host.appendChild(h);};
+
+const P=a=>a.map(t=>`<p>${esc(t)}</p>`).join("");
+const btn=(g,label,f)=>{g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-label",label);g.addEventListener("click",f);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();f();}});};
+
+/* Is this message sent by radio? Those lines are dashed. */
+const onAir=(R,m)=>[m[0],m[1]].some(k=>k==="p")&&!(R.id==="lw"&&[m[0],m[1]].some(k=>k==="b"||k==="c"||k==="g"));
+const colsOf=R=>ACTS[R.act].cols.filter(k=>R.c[k]);
+/* One phase of one route as lanes with arrows. cols = lanes to draw; mode phone/op/both decides which messages are shown. */
+function lanes(R,i,cols,mode){
+  let ms=CELLS[R.id][i].m,box=R.c;
+  if(mode==="phone"){
+    ms=ms.filter(m=>m[0]==="p"||m[1]==="p").map(m=>m[1]==="="?m:[m[0]==="p"?"p":"N",m[1]==="p"?"p":"N",m[2],m[3],onAir(R,m)]);
+    box={p:R.c.p,N:["The network","as your phone sees it"]};cols=["p","N"];
+    if(!ms.length)ms=[["p","=","notices nothing"]];
+  }else{if(mode==="op")ms=ms.filter(m=>!(m[0]==="p"&&m[1]==="="));ms=ms.map(m=>m[1]==="="?m:[m[0],m[1],m[2],m[3],onAir(R,m)]);}
+  const n=cols.length,lw=mode==="phone"?236:n>6?127:n>4?160:200,W=n*lw+16,X=k=>8+lw*(cols.indexOf(k)+.5),bw=Math.min(lw-12,150),RH=42,H=66+ms.length*RH+8;
+  const used=new Set(ms.flatMap(m=>m[1]==="="?[m[0]]:[m[0],m[1]]));
+  const d=document.createElement("div");d.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`${ACTS[R.act].name}, ${R.name}: ${ms.map(m=>m[2]).join("; ")}`,style:`min-width:${Math.round(W*.76)}px;max-width:${Math.round(W*1.18)}px`},d);
+  cols.forEach(k=>{const b=box[k],on=used.has(k),out=b&&(R.down[k]||[]).includes(i)&&mode!=="phone",g=S("g",{class:"node lbox "+(b?(on?"on":"off"):"none")+(out?" down":""),transform:`translate(${X(k)-bw/2},4)`},svg);
+    if(!b){S("text",{class:"s",x:bw/2,y:27,"text-anchor":"middle"},g,"–");return;}
+    S("line",{class:"lifeline",x1:bw/2,x2:bw/2,y1:48,y2:H-8},g);S("rect",{width:bw,height:46,rx:8},g);
+    S("text",{class:"t",x:bw/2,y:20,"text-anchor":"middle"},g,b[0]);S("text",{class:"s",x:bw/2,y:36,"text-anchor":"middle"},g,out&&R.act==="fail"?"out of order":b[1]);});
+  const items=[];
+  ms.forEach((m,j)=>{const y=82+j*RH;
+    if(m[1]==="="){const w=m[2].length*6.4+18,cx=Math.max(6+w/2,Math.min(W-6-w/2,X(m[0]))),g=S("g",{class:"snote"},svg);S("rect",{x:cx-w/2,y:y-14,width:w,height:22,rx:5},g);S("text",{x:cx,y:y+1,"text-anchor":"middle"},g,m[2]);return;}
+    const x1=X(m[0]),x2=X(m[1]),dir=x2>x1?1:-1,a=m[3],lost=a==="x",mid=(w)=>Math.max(6+w/2,Math.min(W-6-w/2,(x1+x2)/2));
+    S("line",{class:"arrow"+(m[4]?" radio":"")+(lost?" lost":""),x1,y1:y,x2:x2-dir*7,y2:y},svg);if(lost){const mx=(x1+x2)/2;S("path",{class:"cross",d:`M${mx-7} ${y-7} l14 14 M${mx+7} ${y-7} l-14 14`},svg);}else S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},svg);
+    S("text",{class:"alabel",x:mid(m[2].length*6.3),y:y-7,"text-anchor":"middle"},svg,m[2]);
+    if(a){const t=lost?"never arrives":a;S("text",{class:lost?"air-c":"air-n",x:mid(t.length*6),y:y+(lost?17:13),"text-anchor":"middle"},svg,t);}
+    items.push({pts:[[x1,y],[lost?(x1+x2)/2:x2,y]],label:""});});
+  return {box:d,flow:new Flow(S("g",{},svg),items,{label:false,vbw:W})};
+}
+const LEGEND=`<p class="airkey"><span class="k-r"></span> by radio <span class="k-w"></span> by cable <span class="air-c">✕</span> never arrives</p>`;
+const SIDES={phone:"Phone",both:"Both",op:"Operator"};
+const sideSwitch=()=>`<div class="groups seg3" role="group" aria-label="Point of view">${Object.entries(SIDES).map(([k,l])=>`<button type="button" class="gbtn${state.side===k?" on":""}" data-side="${k}" aria-pressed="${state.side===k}">${l}</button>`).join("")}</div>`;
+/* Re-renders after a click inside the diagram and gives the focus back to the same button. */
+function again(sel){render();const b=document.querySelector(sel);b&&b.focus({preventScroll:true});}
+function onSide(host){host.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{state.side=b.dataset.side;store.set("mc-side",state.side);again(`[data-side="${state.side}"]`);});}
+
+/* ============================================================
+   VIEW · HIGH LEVEL
+   ============================================================ */
+const ICONS={
+ phone:g=>{S("rect",{x:-10,y:-18,width:20,height:36,rx:4},g);S("line",{x1:-3,y1:13,x2:3,y2:13},g);S("rect",{class:"fillc",x:-5,y:-8,width:10,height:8,rx:1.5},g);},
+ radio:g=>{[8,15,22].forEach(r=>S("path",{d:`M${-r*.8} ${-r*.55+6} A${r} ${r} 0 0 1 ${r*.8} ${-r*.55+6}`},g));S("circle",{class:"fillc",cx:0,cy:10,r:3.6},g);},
+ tower:g=>{S("path",{d:"M0 -10 L-11 18 M0 -10 L11 18 M-5.5 4 H5.5 M-8.5 12 H8.5"},g);S("circle",{class:"fillc",cx:0,cy:-12,r:3.4},g);S("path",{d:"M-8 -19 A10 10 0 0 0 -8 -5 M8 -19 A10 10 0 0 1 8 -5"},g);},
+ records:g=>{S("path",{d:"M-16 -12 V12 M16 -12 V12"},g);S("ellipse",{cx:0,cy:-12,rx:16,ry:6},g);S("path",{d:"M-16 0 A16 6 0 0 0 16 0 M-16 12 A16 6 0 0 0 16 12"},g);},
+ control:g=>{S("circle",{cx:0,cy:0,r:17},g);S("circle",{cx:0,cy:0,r:8},g);S("path",{d:"M0 0 L12 -12"},g);S("circle",{class:"fillc",cx:0,cy:0,r:3},g);},
+ gateway:g=>{S("path",{d:"M-14 17 V-8 A14 10 0 0 1 14 -8 V17"},g);S("path",{d:"M-8 5 H10 M4 -1 L10 5 L4 11"},g);},
+ post:g=>{S("rect",{x:-17,y:-12,width:34,height:24,rx:3},g);S("path",{d:"M-17 -10 L0 4 L17 -10"},g);},
+ globe:g=>{S("circle",{r:17},g);S("path",{d:"M-17 0 H17 M0 -17 C-10 -8 -10 8 0 17 C10 8 10 -8 0 -17"},g);}
+};
+const HighView={
+  label:"High level",short:"The big picture",groups:null,
+  desc:"What happens when you move, lose the signal or a part of the network fails, in plain language. Pick one of the three and watch its six steps, or click a step to stay on it.",
+  steps(){return AID.map(a=>ACTS[a].name);},
+  render(host){
+    const a=ACTS[AID[state.i]],h=HL[a.id],q=a.plain,at=Object.fromEntries(h.st.map(s=>[s[0],s]));host.style.setProperty("--c",a.c);
+    head(host,esc(q.title),"Six steps, the same every time");
+    host.insertAdjacentHTML("beforeend",`<p class="hl-summary">${esc(q.line)}</p>`);
+    const box=document.createElement("div");box.className="scroll-x";host.appendChild(box);
+    const svg=S("svg",{viewBox:"0 0 1000 268",role:"img","aria-label":q.title},box);
+    const lines=h.ln.map(()=>S("line",{class:"link"},svg));
+    const layer=S("g",{},svg),stn={};
+    h.st.forEach(([id,ic,l,x,y])=>{const g=stn[id]=S("g",{class:"station past",transform:`translate(${x},${y})`},svg);S("circle",{class:"st-bg",r:34},g);ICONS[ic](S("g",{class:"ico"},g));
+      S("text",{class:"st-l",x:y<100?46:0,y:y<100?5:58,"text-anchor":y<100?"start":"middle"},g,l);});
+    const say=S("text",{class:"sayit",y:256,"text-anchor":"middle"},svg);
+    const ol=document.createElement("ol");ol.className="six";ol.innerHTML=q.ph.map((t,i)=>`<li><button type="button" class="tbtn" data-six="${i}"><i>${i+1}</i><span>${esc(t)}</span></button></li>`).join("");host.appendChild(ol);
+    const btns=[...ol.querySelectorAll("button")];
+    const show=i=>{
+      if(this.flow)this.flow.stop();layer.textContent="";
+      if(h.px){at.p=[...at.p];at.p[3]=h.px[i];stn.p.setAttribute("transform",`translate(${h.px[i]},${at.p[4]})`);}
+      h.ln.forEach(([u,v],k)=>{const o=lines[k];o.setAttribute("x1",at[u][3]);o.setAttribute("y1",at[u][4]);o.setAttribute("x2",at[v][3]);o.setAttribute("y2",at[v][4]);});
+      const p=h.go[i].map(id=>[at[id][3],at[id][4]]),cx=(Math.min(...p.map(v=>v[0]))+Math.max(...p.map(v=>v[0])))/2;
+      this.flow=new Flow(layer,[{pts:p,label:""}],{label:false,vbw:1000});this.flow.start();
+      for(const id in stn)stn[id].setAttribute("class","station "+(h.go[i].includes(id)?"cur":"future")+((h.bad[id]||[]).includes(i)?" fail":""));
+      say.setAttribute("x",cx);say.textContent="“"+h.say[i]+"”";
+      btns.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));};
+    const pinned=state.tr!=null?h.tr[state.tr][1]:state.pin;
+    if(pinned!=null){show(pinned);btns.forEach((b,j)=>{b.classList.toggle("on",j===pinned);b.onclick=()=>{state.tr=null;state.pin=state.pin===j?null:j;again(`[data-six="${j}"]`);};});this.cy=null;}
+    else{this.cy=cycler(btns,show,4200);btns.forEach((b,j)=>b.addEventListener("click",()=>{state.pin=j;again(`[data-six="${j}"]`);}));}
+    host.insertAdjacentHTML("beforeend",`<h3 class="sub">You may have seen this</h3><p class="subtext">Everyday puzzles, and the step where they happen.</p><div class="trouble">${h.tr.map((t,i)=>`<button type="button" class="tbtn${state.tr===i?" on":""}" data-tr="${i}" aria-pressed="${state.tr===i}">${esc(t[0])}</button>`).join("")}</div>`);
+    host.querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{const i=+b.dataset.tr;state.tr=state.tr===i?null:i;state.pin=null;again(`[data-tr="${i}"]`);});
+    if(state.tr!=null){const t=h.tr[state.tr];host.insertAdjacentHTML("beforeend",`<div class="tres"><b>Step ${t[1]+1}: ${esc(a.phases[t[1]].name.toLowerCase())}.</b> ${esc(t[2])}</div>`);}
+  },
+  notes(n){const a=ACTS[AID[state.i]],q=a.plain;n.style.setProperty("--c",a.c);
+    return `<p class="kicker">${esc(a.name)} · High level</p><h2>${esc(q.title)}</h2><p class="sum">${esc(q.line)}</p>${P(q.text)}
+      <div class="say"><h3>Everyday comparison</h3><p>${esc(q.analogy)}</p></div><h3>Remember</h3><p>${esc(q.remember)}</p>
+      <h3>New to towers and SIMs?</h3><p><a href="../mobile-networks/">Mobile Networks</a> explains what the network is made of, and <a href="../phone-activities/">What Your Phone Does</a> how it connects, texts and calls.</p>`;},
+  stop(){this.flow&&this.flow.stop();this.flow=null;this.cy&&this.cy.stop();}
+};
+
+/* ============================================================
+   VIEW · STEP BY STEP (one route, seen by the phone, the operator or both)
+   ============================================================ */
+function miniMap(R,i){
+  const M=MM[mapGen(R)],n={...M.n},l=[...M.l],wifi=R.id==="lw";
+  if(wifi){n.wifi=["Wi-Fi",305,450];n.epdg=["ePDG",620,450];l.push(["phone","wifi",[[85,450]]],["wifi","epdg"],["epdg","pgw",[[810,450]]]);}
+  const on=new Set();CELLS[R.id][i].m.forEach(m=>[m[0],m[1]].forEach(k=>{if(k==="=")return;R.c[k][2].forEach(b=>on.add(b));}));
+  const bad=new Set(Object.keys(R.down).filter(k=>R.down[k].includes(i)).flatMap(k=>R.c[k][2]));
+  const box=document.createElement("div"),svg=S("svg",{viewBox:`15 80 1030 ${wifi?405:315}`,class:"mini",role:"img","aria-label":`Equipment in use on the ${GN[mapGen(R)]} map: ${[...on].map(k=>n[k][0]).join(", ")}`},box);
+  l.forEach(([a,b,w])=>S("polyline",{class:"link"+(on.has(a)&&on.has(b)?" hot":""),points:[[n[a][1],n[a][2]],...(w||[]),[n[b][1],n[b][2]]].map(p=>p.join(",")).join(" ")},svg));
+  for(const id in n){const [t,x,y]=n[id],g=S("g",{class:"node"+(on.has(id)?" on":"")+(bad.has(id)?" bad":""),transform:`translate(${x-60},${y-30})`},svg);S("rect",{width:120,height:60,rx:9},g);S("text",{class:"t",x:60,y:40,"text-anchor":"middle"},g,t);}
+  return box.innerHTML;
+}
+const GN={g2:"2G",g3:"3G",g4:"4G",g5:"5G"},mapGen=R=>R.gen==="g0"?"g4":R.gen;
+function phoneMock(R,i){
+  const [a,b,n,net]=R.scr[i];
+  return `<div class="mock" aria-label="The phone's screen"><div class="bar"><span>19:42</span><span class="sig">${[1,2,3,4].map(k=>`<i${k>n?' class="o"':""}></i>`).join("")}${net?`<b>${esc(net)}</b>`:""}</span></div><div class="scr"><strong>${esc(a)}</strong><span>${esc(b)}</span></div></div>`;
+}
+const FollowView={
+  label:"Step by step",short:"Phone or operator view",groups:"act",keep:true,
+  desc:"Follow one case step by step. Switch between what your phone sees and what the operator sees at the same moment.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,R=ROUTES[state.r[act]],c=CELLS[R.id][i],s=state.side;host.style.setProperty("--c",R.color);
+    head(host,esc(c.k),`${esc(A.name)} · ${esc(R.name)}${R.full===R.name?"":" · "+esc(R.full)}`);
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Case"><span>${act==="move"?"Network":"Case"}:</span>${ROF(act).map(r=>`<button type="button" class="pbtn${r===R.id?" on":""}" data-r="${r}" aria-pressed="${r===R.id}">${esc(ROUTES[r].name)}</button>`).join("")}</div>${sideSwitch()}</div>`);
+    host.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{state.r[act]=b.dataset.r;store.set("mc-r-"+act,b.dataset.r);again(`[data-r="${b.dataset.r}"]`);});onSide(host);
+    const d=lanes(R,i,colsOf(R),s);host.appendChild(d.box);d.flow.start();this.flow=d.flow;
+    host.insertAdjacentHTML("beforeend",LEGEND+`<div class="two">${s==="op"?"":`<section class="pov"><h3>Your phone</h3><div class="ph-in">${phoneMock(R,i)}<p>${esc(c.p)}</p></div></section>`}${s==="phone"?"":`<section class="pov"><h3>The operator</h3><p>${esc(c.o)}</p><ol class="oplog" aria-label="Operator's log">${CELLS[R.id].slice(0,i+1).map((x,j)=>`<li${j===i?' class="now"':""}><i>${j+1}</i>${esc(x.l)}</li>`).join("")}</ol></section>`}</div>`);
+  },
+  notes(n){const act=state.g.act,A=ACTS[act],p=A.phases[state.i],R=ROUTES[state.r[act]];n.style.setProperty("--c",R.color);
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of 6</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p>
+      <h3>In use now, on the ${GN[mapGen(R)]} map</h3><div class="minibox">${miniMap(R,state.i)}</div><p class="small">What are these boxes? See the <a href="../mobile-networks/#map">Network map</a>.${Object.keys(R.down).some(k=>R.down[k].includes(state.i))?" Red: out of reach or out of order.":""}</p>
+      <div class="say"><h3>${act==="fail"?"By type of box":"Across the generations"}</h3><p>${esc(p.d)}</p></div>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · SIDE BY SIDE (2 to 4 routes stacked, the same roles in the same column)
+   ============================================================ */
+const SideView={
+  label:"Side by side",short:"2 to 4 cases, stacked",groups:"act",keep:true,
+  desc:"The same step in two to four cases. Boxes with the same job stand under each other; a dash means there is no such box here.",
+  steps(){return ACTS[state.g.act].phases.map(p=>p.short);},
+  render(host){
+    const act=state.g.act,A=ACTS[act],i=state.i,p=A.phases[i],ids=ROF(act),sel=ids.filter(r=>state.pick[act].includes(r)),s=state.side;
+    head(host,`${esc(A.name)}: ${esc(p.name.toLowerCase())}`,esc(p.q));
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel" role="group" aria-label="Cases to compare"><span>Compare:</span>${ids.map(r=>`<button type="button" class="pbtn${sel.includes(r)?" on":""}" data-pick="${r}" aria-pressed="${sel.includes(r)}">${esc(ROUTES[r].name)}</button>`).join("")}<small>choose 2 to 4</small></div>${sideSwitch()}</div>`);
+    host.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const r=b.dataset.pick,has=sel.includes(r);if(has&&sel.length<=2)return;state.pick[act]=has?sel.filter(x=>x!==r):[...sel,r];store.set("mc-pick-"+act,state.pick[act].join(","));again(`[data-pick="${r}"]`);});onSide(host);
+    const cols=A.cols.filter(k=>sel.some(r=>ROUTES[r].c[k])),stack=document.createElement("div");stack.className=s==="phone"?"pgrid":"stack";host.appendChild(stack);
+    this.flows=sel.map(r=>{const R=ROUTES[r],c=CELLS[r][i],card=document.createElement("div");card.className="pcard";card.style.setProperty("--c",R.color);
+      card.innerHTML=`<div class="pc-head"><b>${esc(R.name)}</b><span>${esc(R.full)}</span><em>${esc(c.k)}</em></div>`;
+      const d=lanes(R,i,cols,s);card.appendChild(d.box);d.flow.start();
+      card.insertAdjacentHTML("beforeend",`<div class="two">${s==="op"?"":`<p class="pc-text"><b>Your phone.</b> ${esc(c.p)}</p>`}${s==="phone"?"":`<p class="pc-text"><b>The operator.</b> ${esc(c.o)}</p>`}</div>`);
+      stack.appendChild(card);return d.flow;});
+    host.insertAdjacentHTML("beforeend",LEGEND);
+  },
+  notes(n){const A=ACTS[state.g.act],p=A.phases[state.i];n.style.setProperty("--c",A.c);
+    return `<p class="kicker">${esc(A.name)} · step ${state.i+1} of 6</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.t)}</p><div class="say"><h3>What's different?</h3><p>${esc(p.d)}</p></div>
+      ${state.side==="phone"?"":`<h3>The columns</h3><ul>${A.cols.filter(k=>state.pick[state.g.act].some(r=>ROUTES[r].c[k])).map(k=>`<li><b>${esc(COLS[k])}:</b> ${esc([...new Set(ROF(state.g.act).filter(r=>state.pick[state.g.act].includes(r)&&ROUTES[r].c[k]).map(r=>ROUTES[r].c[k][0]))].join(" · "))}</li>`).join("")}</ul>`}`;},
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
+};
+
+/* ============================================================
+   VIEW · DRIVE SIMULATOR (really calculated)
+   A 3 km road with towers at 500, 1500 and 2500 m. Every 40 ms: signal of each tower (distance + fixed bumps + measuring noise), smoothing, a pause of half a second after each handover,
+   the handover rule (neighbour better by the margin for the waiting time) and a simple rule for losing the link.
+   ============================================================ */
+const TWR=[500,1500,2500],ROAD=3000,TC=["var(--k1)","var(--k2)","var(--k3)"],TN=["A","B","C"],MINP=-117,MINQ=-8;
+const bumps=(i,x)=>2.6*Math.sin(x/61+i*2.1)+1.5*Math.sin(x/23+i*4.7+1)+.8*Math.sin(x/9+i*1.3+2);
+const strength=(i,x,off)=>off&&i===1?-160:-75-43*Math.log10(Math.hypot(x-TWR[i],60)/100)+bumps(i,x);
+function drive({m,t,v,off}){
+  const ms=SPEED[v][1]/3.6,dt=.04,ev=[],pts=[];let f=null,s=0,wait=0,cand=-1,bad=0,lostAt=null,search=0,lastHO=null,seed=7;
+  const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648-.5;};
+  const quality=(k,p)=>p[k]-10*Math.log10(p.reduce((a,q,j)=>j===k?a:a+.6*10**(q/10),0)+10**(-12.2));
+  const st={ho:0,pp:0,rlf:0,gap:0,longest:0};let next=0;
+  for(let n=0,x=0;x<=ROAD;n++,x=n*dt*ms){
+    const p=TWR.map((_,i)=>strength(i,x,off)),z=p.map(q=>q+rnd()*6);f=f?f.map((q,i)=>q+(z[i]-q)*dt/.4):p.slice();
+    const now=n*dt,ok=k=>p[k]>MINP&&quality(k,p)>MINQ;
+    if(n===0)s=p.indexOf(Math.max(...p));
+    if(s>=0){
+      const b=f.reduce((a,q,i)=>i!==s&&(a<0||q>f[a])?i:a,-1);
+      if(f[b]>f[s]+m&&p[b]>MINP&&(!lastHO||now-lastHO.now>.5)){if(cand!==b){cand=b;wait=0;}else wait+=dt;}else{cand=-1;wait=0;}
+      bad=ok(s)?0:bad+dt;
+      if(bad>=1){ev.push({x,now,k:"rlf",a:s});st.rlf++;lostAt=now;s=-1;search=0;bad=0;cand=-1;}
+      else if(cand>=0&&wait*1000>=t&&bad<.2){const back=lastHO&&lastHO.a===cand&&now-lastHO.now<5;ev.push({x,now,k:"ho",a:s,b:cand,back});st.ho++;if(back)st.pp++;lastHO={a:s,now};s=cand;cand=-1;wait=0;}
+    }else{search+=dt;const b=p.indexOf(Math.max(...p));if(search>.5&&ok(b)){s=b;const g=now-lostAt+.2;st.gap+=g;st.longest=Math.max(st.longest,g);ev.push({x,now,k:"re",b,g});lostAt=null;lastHO=null;}}
+    if(x>=next){pts.push({x,p:p.slice(),s,q:s<0?null:quality(s,p),now});next+=4;}
+  }
+  return {pts,ev,st};
+}
+const SX=x=>50+x*.3,SY=d=>370-(Math.max(-125,Math.min(-60,d))+125)*200/65;
+const barsOf=d=>d>-85?4:d>-97?3:d>-107?2:d>-117?1:0;
+const SimView={
+  label:"Simulator",short:"Take a drive",groups:null,live:true,
+  desc:"Drive along a road with three towers. Change when the phone may switch, how fast you go, and whether the middle tower works. Signal values are made up, but every handover is calculated.",
+  steps(){return DRIVES.map(d=>d[0]);},
+  render(host){
+    if(state.simI!==state.i){const d=DRIVES[state.i];state.sim={m:d[1],t:d[2],v:d[3],off:d[4]};state.simI=state.i;state.pos=0;}
+    const o=state.sim;head(host,"A drive past three towers","Drag the lower slider to move the phone");
+    host.insertAdjacentHTML("beforeend",`<div class="knobs"><label><span>Margin <output id="om"></output></span><input type="range" id="sm" min="0" max="12" step="1" value="${o.m}"></label><label><span>Waiting time <output id="ot"></output></span><input type="range" id="st" min="0" max="${TTT.length-1}" step="1" value="${TTT.indexOf(o.t)}"></label><label><span>Speed <output id="ov"></output></span><input type="range" id="sv" min="0" max="2" step="1" value="${o.v}"></label><button type="button" class="btn" id="so" aria-pressed="${o.off}"></button></div>
+      <div class="scroll-x" id="sc"></div><label class="drv"><span>Position</span><input type="range" id="sx" min="0" max="${ROAD}" step="4" value="${state.pos}"></label><div class="wgrid" id="ss"></div><div class="tres" id="sr"></div>
+      <div class="two"><section class="pov"><h3>Your phone</h3><div id="sp"></div></section><section class="pov"><h3>The operator</h3><ol class="oplog" id="sl" aria-label="Operator's log"></ol></section></div>`);
+    const $=id=>host.querySelector("#"+id);let r,cur,car,upd;
+    const place=x=>{state.pos=x;const p=r.pts[Math.min(r.pts.length-1,Math.round(x/4))],s=p.s,X=SX(p.x);cur.setAttribute("x1",X);cur.setAttribute("x2",X);car.setAttribute("transform",`translate(${X},128)`);
+      const ln=car.querySelector("line");if(s<0)ln.setAttribute("opacity",0);else{ln.setAttribute("opacity",1);ln.setAttribute("x2",SX(TWR[s])-X);ln.setAttribute("y2",-72);ln.style.setProperty("--c",TC[s]);}
+      const d=s<0?-140:p.p[s];
+      $("sp").innerHTML=`<p class="spb"><span class="sig big">${[1,2,3,4].map(k=>`<i${k>barsOf(d)?' class="o"':""}></i>`).join("")}</span><b>${s<0?"No connection, searching":`Connected to tower ${TN[s]}`}</b></p>${TWR.map((_,i)=>`<div class="lv"><span>${TN[i]}</span><i><b style="width:${Math.max(0,(p.p[i]+125)/65*100).toFixed(0)}%;background:${TC[i]}"></b></i><code>${p.p[i]<-125?"–":Math.round(p.p[i])+" dBm"}</code></div>`).join("")}`;
+      const past=r.ev.filter(e=>e.x<=p.x).slice(-5);
+      $("sl").innerHTML=past.length?past.map((e,j)=>`<li${j===past.length-1?' class="now"':""}><i>${e.k==="ho"?"→":e.k==="rlf"?"✕":"↺"}</i>${Math.round(e.x)} m  ${e.k==="ho"?`handover ${TN[e.a]} → ${TN[e.b]}${e.back?", straight back":""}`:e.k==="rlf"?`link lost at tower ${TN[e.a]}`:`phone back at tower ${TN[e.b]} after ${e.g.toFixed(1)} s`}</li>`).join(""):"<li><i>·</i>nothing yet</li>";};
+    const draw=()=>{r=drive(o);const c=$("sc");c.innerHTML="";const svg=S("svg",{viewBox:"0 0 1000 430",role:"img","aria-label":"Signal strength of three towers along the road, and the tower the phone uses"},c);
+      S("line",{class:"road",x1:SX(0),x2:SX(ROAD),y1:140,y2:140},svg);
+      TWR.forEach((x,i)=>{const dead=o.off&&i===1,g=S("g",{class:"station"+(dead?" fail":""),transform:`translate(${SX(x)},52)`,style:`--c:${TC[i]}`},svg);S("circle",{class:"st-bg",r:27},g);ICONS.tower(S("g",{class:"ico",transform:"scale(.85)"},g));S("text",{class:"st-l",x:38,y:5},g,"Tower "+TN[i]+(dead?" (off)":""));});
+      [-60,-80,-100,-120].forEach(d=>{S("line",{class:"axis",x1:50,x2:950,y1:SY(d),y2:SY(d)},svg);S("text",{class:"lane-s",x:44,y:SY(d)+4,"text-anchor":"end"},svg,d);});
+      S("line",{class:"floor",x1:50,x2:950,y1:SY(MINP),y2:SY(MINP)},svg);
+      TWR.forEach((_,i)=>{if(o.off&&i===1)return;S("polyline",{class:"curve",style:`stroke:${TC[i]}`,points:r.pts.map(p=>SX(p.x).toFixed(1)+","+SY(p.p[i]).toFixed(1)).join(" ")},svg);});
+      S("text",{class:"lane-s halo",x:948,y:SY(MINP)-5,"text-anchor":"end"},svg,"too weak below the red line");
+      let a=0;r.pts.forEach((p,i)=>{if(i===r.pts.length-1||r.pts[i+1].s!==p.s){const x1=SX(r.pts[a].x),x2=SX(i===r.pts.length-1?ROAD:r.pts[i+1].x);S("rect",{x:x1,y:388,width:Math.max(1.2,x2-x1),height:18,class:p.s<0?"gone":"",style:p.s<0?"":`fill:${TC[p.s]}`},svg);a=i+1;}});
+      r.ev.forEach(e=>{if(e.k==="ho")S("line",{class:"homark",x1:SX(e.x),x2:SX(e.x),y1:166,y2:388},svg);else if(e.k==="rlf")S("text",{class:"rlfmark",x:SX(e.x),y:384,"text-anchor":"middle"},svg,"✕");});
+      S("text",{class:"lane-s",x:50,y:422},svg,"connected to (red = no connection)");S("text",{class:"lane-s",x:50,y:160},svg,"signal in dBm");
+      cur=S("line",{class:"cursor",y1:140,y2:408},svg);car=S("g",{class:"car"},svg);S("line",{class:"beamline",x1:0,y1:0,x2:0,y2:-72},car);S("rect",{x:-9,y:-15,width:18,height:30,rx:4},car);
+      $("om").textContent=o.m+" dB";$("ot").textContent=o.t+" ms";$("ov").textContent=`${SPEED[o.v][0]}, ${SPEED[o.v][1]} km/h`;$("so").textContent=o.off?"Switch tower B on":"Switch tower B off";$("so").setAttribute("aria-pressed",o.off);
+      const s=r.st,cell=(l,v,b)=>`<div class="wcell${b?" blocked":""}"><small>${l}</small><b>${v}</b></div>`;
+      $("ss").innerHTML=cell("Handovers",s.ho)+cell("Straight back within 5 s",s.pp,s.pp>0)+cell("Link lost",s.rlf,s.rlf>0)+cell("Longest gap",s.longest?s.longest.toFixed(1)+" s":"none",s.longest>0);
+      const need=o.off?1:2,d=DRIVES[state.i],same=d[1]===o.m&&d[2]===o.t&&d[3]===o.v&&d[4]===o.off;
+      const tail=r.pts[r.pts.length-1].s<0;
+      $("sr").innerHTML=`<b>${s.rlf&&(s.longest>5||tail)?"The call would probably be over.":s.rlf?"The link breaks, but recovers.":s.pp?"Works, but nervously.":"A smooth drive."}</b> `+esc(same?d[5]:s.rlf?"The switch comes too late, or there's nothing to switch to. Try a smaller margin or a shorter waiting time.":s.pp?`${s.ho} handovers where ${need} would do. A larger margin or a longer waiting time calms it down.`:s.ho>need?`${s.ho} handovers where ${need} would do, but none of them straight back.`:"Just the handovers that are needed, and none of them too late.");
+      $("sr").className="tres"+(s.rlf?"":s.pp?" mid":" good");place(state.pos);};
+    draw();
+    $("sm").oninput=e=>{o.m=+e.target.value;draw();};$("st").oninput=e=>{o.t=TTT[+e.target.value];draw();};$("sv").oninput=e=>{o.v=+e.target.value;draw();};$("so").onclick=()=>{o.off=!o.off;draw();};
+    let hold=0;$("sx").oninput=e=>{hold=performance.now()+6000;place(+e.target.value);};
+    if(!reduced){let last=performance.now(),shown=0;const loop=n=>{const d=n-last;last=n;if(!ANIM.paused&&n>hold){state.pos=(state.pos+d*ROAD/22000)%ROAD;if(n-shown>33){shown=n;place(state.pos);$("sx").value=state.pos;}}this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);}
+  },
+  notes(n){n.style.setProperty("--c",ACTS.move.c);
+    return `<p class="kicker">Moving · simulator</p><h2>When should the phone switch?</h2><p class="sum">Too early and it jumps back and forth. Too late and the link breaks.</p>
+      <h3>Margin</h3><p>How much better the neighbour has to be. 3 dB means about twice as strong.</p><h3>Waiting time</h3><p>How long it has to stay better. This filters out short dips, for example behind a lorry.</p>
+      <h3>Why the link breaks</h3><p>All towers here use the same frequency. If the phone stays with the old one for too long, the new one drowns it out.</p>
+      <div class="say"><h3>Try this</h3><ul><li>Choose <i>Too eager</i> and raise the margin until the jumping stops.</li><li>Choose <i>Fast train</i> and shorten the waiting time.</li><li>Switch tower B off and look at the gap.</li></ul></div>
+      <h3>What's real here?</h3><p>The rule is the one used in LTE and 5G (event A3). Distances, signal values and the limit for losing the link are simplified. The drive always takes 22 seconds on screen, whatever the speed.</p>`;},
+  stop(){cancelAnimationFrame(this.raf);}
+};
+
+/* ============================================================
+   VIEW · WHAT BREAKS? (switch boxes off; the result follows from which boxes each service needs)
+   ============================================================ */
+/* → [status, reason]; status: ok, short (stand-in takes over), part, no */
+function effect(gen,key,off,spare){
+  const N=NEED[gen],hit=N[key].filter(b=>off.has(b));
+  if(!spare&&!hit.length){
+    if(key==="on"&&off.has("mme"))return ["part","until the tower notices, then usually cut off"];
+    if(key==="on"&&off.has("amf"))return ["part","can go on, because the tower keeps the data path"];
+    if(key==="on"&&off.has("smf"))return ["part","can go on for a while, until something has to change"];
+    if(key==="out"&&off.has("hss"))return ["part","until the phone has to renew its sign-in for calls"];}
+  if(key==="reg"&&!spare&&hit.length===1&&(hit[0]==="hlr"||hit[0]==="hss"))return ["part","only if the network still remembers you"];
+  if(!hit.length)return ["ok","works"];
+  const nm=b=>MM[gen].n[b][0],tower=hit.includes(N.tw),core=hit.filter(b=>b!==N.tw);
+  if(core.length&&!spare){
+    if(key==="sos"&&!tower)return ["part",`at risk: the phone still sees this network, but ${core.map(nm).join(" and ")} ${core.length>1?"are":"is"} missing`];
+    if(key==="sos")return ["short","through another operator's network, if there is one here"];
+    return ["no",`needs ${core.map(nm).join(" and ")}`];}
+  if(tower){if(key==="sos")return ["short","through a neighbour or another operator"];return off.has(N.nb)?["no","no tower in reach"]:["part",`only where ${nm(N.nb)} reaches`];}
+  return ["short",key==="on"?"short break, perhaps a new address":"works again once the stand-in has taken over"];
+}
+const SLAB={ok:"works",short:"short break",part:"partly",no:"fails"};
+const BreakView={
+  label:"What breaks?",short:"Switch boxes off",groups:"net",keep:true,
+  desc:"Click a box to switch it off and see what still works. The result is worked out from the boxes each service needs.",
+  steps(){return FAULTS.map(f=>f[0]);},
+  render(host){
+    const gen=state.g.net,key=gen+state.i;if(state.brkKey!==key){state.off=new Set(FAULTS[state.i][1][gen]);state.brkKey=key;}
+    const M=MM[gen],off=state.off,list=[...off].map(b=>M.n[b][0]);
+    head(host,list.length?`${GN[gen]} without ${esc(list.join(", "))}`:`${GN[gen]}, everything running`,"Click a box to switch it off or on");
+    host.insertAdjacentHTML("beforeend",`<div class="toolbar"><div class="pathsel"><button type="button" class="pbtn${state.spare?" on":""}" id="spare" aria-pressed="${state.spare}">Stand-ins ready: ${state.spare?"yes":"no"}</button><small>applies to the boxes behind the tower</small></div></div>`);
+    host.querySelector("#spare").onclick=()=>{state.spare=!state.spare;again("#spare");};
+    const box=document.createElement("div");box.className="scroll-x";host.appendChild(box);
+    const svg=S("svg",{viewBox:"15 75 1030 325",class:"brk",role:"group","aria-label":`${GN[gen]} network map`},box);
+    M.l.forEach(([a,b,w])=>S("polyline",{class:"link"+(off.has(a)||off.has(b)?" cut":""),points:[M.n[a].slice(1),...(w||[]),M.n[b].slice(1)].map(p=>p.join(",")).join(" ")},svg));
+    for(const id in M.n){const [t,x,y]=M.n[id],can=!!JOB[id],o=off.has(id),g=S("g",{class:"node"+(can?" can":"")+(o?" bad":""),transform:`translate(${x-60},${y-29})`,"data-b":id},svg);S("rect",{width:120,height:58,rx:9},g);
+      S("text",{class:"t",x:60,y:can?26:34,"text-anchor":"middle"},g,t);if(can){S("text",{class:"s",x:60,y:43,"text-anchor":"middle"},g,o?"switched off":JOB[id]);
+        btn(g,`${t}, ${JOB[id]}: switch ${o?"on":"off"}`,()=>{o?off.delete(id):off.add(id);again(`[data-b="${id}"]`);});g.setAttribute("aria-pressed",String(o));}}
+    const res=SVC.map(([k,l,s])=>[l,s,...effect(gen,k,off,state.spare)]);this.res=res;
+    host.insertAdjacentHTML("beforeend",`<ul class="svc">${res.map(([l,s,c,w])=>`<li class="s-${c}"><b>${esc(l)}</b><small>${esc(s)}</small><em>${{ok:"✓",short:"↻",part:"◐",no:"✕"}[c]} ${SLAB[c]}</em><span>${esc(c==="ok"?"":w)}</span></li>`).join("")}</ul>`);
+  },
+  notes(n){const f=FAULTS[state.i],gen=state.g.net,same=state.off.size===f[1][gen].length&&f[1][gen].every(b=>state.off.has(b)),bad=this.res.filter(r=>r[2]==="no").length;n.style.setProperty("--c",ACTS.fail.c);
+    return `<p class="kicker">Equipment fails · ${GN[gen]}</p><h2>${same?esc(f[0]==="Nothing"?"All boxes are running":f[0]+" out of order"):"Your own fault"}</h2><p class="sum">${esc(same?(typeof f[2]==="string"?f[2]:f[2][gen]):bad?`${bad} of ${SVC.length} services fail.`:"Nothing fails completely.")}</p>
+      <h3>How to read it</h3><p>Every service needs a chain of boxes. If one link is missing, the service fails. If a stand-in is ready, there's only a short break. For a tower there is no stand-in, only neighbours.</p>
+      <h3>Emergency calls</h3><p>If a tower goes silent, your phone looks for any other network. If the tower keeps sending although the network behind it is broken, the phone may not notice and try in the wrong place. Which phones handle this well varies. Whether a call works without signing in also depends on the operator and the law in your country.</p>${gen==="g4"?"<h3>Texts</h3><p>Shown here: texts over the call system (IMS). Networks can also send them through the MME.</p>":""}
+      <div class="say"><h3>Compare</h3><p>Switch off the gateway in 2G and then in 4G. In 2G calls go on, because they have a road of their own. In 4G everything takes the same road.</p></div><p>Simplified: real networks have more boxes and more ways around a fault. The page <a href="../mobile-networks/#map">Mobile Networks</a> explains the boxes.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · REAL OUTAGES
+   ============================================================ */
+const RealView={
+  label:"Real outages",short:"Five bad days",groups:null,
+  desc:"Five large outages between 2018 and 2024: what failed, how it spread and what others can learn from it. Most figures come from regulators and operators.",
+  steps(){return OUT.map(o=>o.name.split(",")[0]);},
+  render(host){
+    const o=OUT[state.i],mx=Math.max(...OUT.map(x=>x.h));head(host,esc(o.name),esc(o.date));host.style.setProperty("--c",ACTS.fail.c);
+    host.insertAdjacentHTML("beforeend",`<ol class="dom">${o.chain.map(c=>`<li>${esc(c)}</li>`).join("")}</ol>
+      <div class="wgrid real"><div class="wcell"><small>How long</small><b>${esc(o.ht)}</b></div><div class="wcell"><small>Who was affected</small><b>${esc(o.who)}</b></div><div class="wcell"><small>Where it failed</small><b>${esc(o.box)}</b></div></div>
+      <h3 class="sub">How long did each one last?</h3><div class="hbars">${OUT.map((x,i)=>`<button type="button" class="hb${i===state.i?" on":""}" data-o="${i}" aria-pressed="${i===state.i}"><span>${esc(x.name)}</span><i><b style="width:${(x.h/mx*100).toFixed(1)}%"></b></i><code>${esc(x.ht)}</code></button>`).join("")}</div>
+      <h3 class="sub">How outages begin</h3><p class="subtext">188 serious telecom incidents in Europe in 2024, by cause. In about a third of them, a supplier or partner was involved.</p><div class="hbars">${CAUSES.map(([l,v])=>`<div class="hb"><span>${l}</span><i><b style="width:${v/60*100}%"></b></i><code>${v} %</code></div>`).join("")}</div>
+      <p class="airkey">Source: ENISA, Telecom Security Incidents 2024.</p>`);
+    host.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{go(+b.dataset.o);const n=document.querySelector(`[data-o="${b.dataset.o}"]`);n&&n.focus({preventScroll:true});});
+  },
+  notes(n){const o=OUT[state.i];n.style.setProperty("--c",ACTS.fail.c);
+    return `<p class="kicker">${esc(o.date)}</p><h2>${esc(o.name)}</h2><p class="sum">${esc(o.ht[0].toUpperCase()+o.ht.slice(1))} without a normal network.</p><p>${esc(o.t)}</p><div class="say"><h3>What to learn from it</h3><p>${esc(o.learn)}</p></div>
+      <h3>Source</h3><p><a href="${o.url}">${esc(o.src)}</a></p><h3>What they have in common</h3><p>None of the five began with a broken tower. A change, a setting or an expiry date hit many boxes at once, and the stand-ins as well.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · CONCEPTS
+   ============================================================ */
+const ConceptView={
+  label:"Concepts",short:"The words, explained",groups:null,
+  desc:`${CONCEPTS.reduce((a,c)=>a+c.terms.length,0)} terms you'll keep meeting, one or two plain sentences each. The colour shows which event they belong to most.`,
+  steps(){return CONCEPTS.map(c=>c.label);},
+  render(host){const c=CONCEPTS[state.i];head(host,esc(c.label),esc(c.q));
+    host.insertAdjacentHTML("beforeend",`<div class="terms">${c.terms.map(([t,m,s])=>`<div class="term" style="--c:${ACTS[s].c}"><b>${esc(t)}</b><p>${esc(m)}</p><small>${esc(ACTS[s].name)}</small></div>`).join("")}</div>`);},
+  notes(n){const c=CONCEPTS[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Concepts · ${state.i+1} of ${CONCEPTS.length}</p><h2>${esc(c.label)}</h2><p class="sum">${esc(c.q)}</p><p>${esc(c.intro)}</p>
+      <div class="say"><h3>All in one breath</h3><p>Your phone measures, the network prepares and switches. If the link breaks first, the phone reconnects by itself. And if a box fails, a stand-in takes over.</p></div><p>Looking for MME, gateway or IMSI? They're explained in <a href="../mobile-networks/#concepts">Mobile Networks</a>.</p>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · COMPARE
+   ============================================================ */
+const VERDICT={move:"The decision moved from the controller to the tower, and in 5G partly to the phone. Only 3G could really hold two towers at once.",lost:"Whether you notice depends on time: reconnect within a second or two and almost everything survives.",fail:"What matters isn't whether there is a stand-in, but whether it has your data, and whether it copes with the rush."};
+const CompareView={
+  label:"Compare",short:"All cases in one table",groups:"act",
+  desc:"One event, every case, all six steps at a glance.",
+  steps(){return null;},
+  render(host){const A=ACTS[state.g.act],ids=ROF(A.id);head(host,`${esc(A.name)}: all cases at a glance`,"Columns are cases, rows are the six steps");
+    const row=(h,f)=>`<tr><th scope="row">${esc(h)}</th>${ids.map(r=>`<td>${esc(f(r))}</td>`).join("")}</tr>`;
+    host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable" style="min-width:820px"><thead><tr><th></th>${ids.map(r=>`<th scope="col" style="--c:${ROUTES[r].color}">${esc(ROUTES[r].name)}<small>${esc(ROUTES[r].full)}</small></th>`).join("")}</tr></thead><tbody>${A.phases.map((p,i)=>row(`${i+1} ${p.short}`,r=>CELLS[r][i].k)).join("")}${XH[A.id].map((h,k)=>row(h,r=>XTRA[r][k])).join("")}</tbody></table></div><div class="verdict"><b>In short.</b> ${esc(VERDICT[A.id])}</div>`);},
+  notes(n){const A=ACTS[state.g.act];n.style.setProperty("--c",A.c);
+    return `<p class="kicker">Compare · ${esc(A.name)}</p><h2>What changes, step by step?</h2><p class="sum">${esc(VERDICT[A.id])}</p><ul>${A.phases.map(p=>`<li><b>${esc(p.name)}:</b> ${esc(p.d)}</li>`).join("")}</ul>`;},
+  stop(){}
+};
+
+/* ============================================================
+   DEPTH 3 · DEEP INTERNALS
+   kind "seq" (actors + rows) or "table". part = the event the topic belongs to (sets the colour).
+   ============================================================ */
+const DG={dh:{name:"Handover",short:"rules, keys, SRVCC"},dl:{name:"Lost links",short:"timers, Wi-Fi"},df:{name:"Failover",short:"pools, storms"}};
+const DEEPT={
+dh:[
+ {title:"The A3 rule",part:"move",sum:"The most common handover condition, piece by piece.",kind:"table",cols:["Piece","Meaning","Allowed in LTE"],
+  rows:[["Mn, Ms","Measured signal of the neighbour and of the own cell","RSRP or RSRQ"],["Offset","How much better the neighbour has to be","−15 to +15 dB, in steps of 0.5"],["Hysteresis","Extra margin, on the way in and on the way out","0 to 15 dB, in steps of 0.5"],["Cell offsets","Make single cells more or less attractive","Per cell and per frequency"],["Time to trigger","How long the condition has to hold","0, 40, 64, 80 … 5120 ms"],["Filter","Smooths the measurements before comparing","Set by the network"]],
+  facts:["TS 36.331, 5.5.4.4","Mn + offsets − Hys > Ms + offsets + Off"],text:["In words: the neighbour, minus the hysteresis, must be better than the own cell plus the offset. The rule stops applying only when the neighbour falls below that by the hysteresis again.","With cell offsets, operators can move people: a full cell makes its neighbours look a little better, and phones at the edge change over.","Drive tests in one LTE network found 2 dB of offset plus 2 dB of hysteresis and waiting times between 320 and 1280 ms. Others use other values."],say:"Better isn't enough. It has to be better by a margin and for a while."},
+ {title:"X2 handover in full",part:"move",sum:"From tower to tower in LTE, with the names used in the specifications.",kind:"seq",actors:[["p","Phone","UE"],["a","Source eNB","old tower"],["b","Target eNB","new tower"],["m","MME","control"],["g","S-GW","gateway"]],
+  rows:[["p","a","Measurement Report"],["a","b","Handover Request"],["b","a","Handover Request Acknowledge"],["a","p","RRC Reconfiguration (handover command)"],["a","b","SN Status Transfer, data forwarding"],["p","b","random access, dedicated preamble if given"],["p","b","RRC Reconfiguration Complete"],["b","m","Path Switch Request"],["m","g","Modify Bearer Request"],["g","a","End Marker on the old path"],["m","b","Path Switch Request Acknowledge"],["b","a","UE Context Release"]],
+  facts:["TS 36.300, 10.1.2","24–29 ms gap on average in one drive test","S1: same idea through the MME"],text:["The command for the phone comes from the new tower. The old one only passes it on, wrapped in its own message.","SN Status Transfer says which uplink packets have arrived and which number comes next. For data that must arrive complete, the new tower can continue without gaps.","The End Marker is the last packet on the old path, and the old tower passes it on. It tells the new tower that nothing more is coming that way, so it can keep the order right."],say:"A lot of talk between the boxes, so that the phone needs only one command."},
+ {title:"Making the gap smaller",part:"move",sum:"Four ways to change cells, from simple to seamless.",kind:"table",cols:["Method","Idea","Gap","Since"],
+  rows:[["Hard handover","Cut, then connect","A few hundredths of a second","2G"],["Soft handover","Several towers send the same thing","None","3G"],["Conditional handover","Command in advance, the phone jumps by itself","As in a hard handover, but fewer broken links","Release 16"],["DAPS","Hold the old link until the new one works","Close to zero","Release 16"]],
+  facts:["TS 38.300, 9.2.3","DAPS = dual active protocol stack","LTE also has make-before-break (Release 14)"],text:["Soft handover needs all towers on one frequency and a controller that combines the copies. LTE dropped the controller, and soft handover with it.","Conditional handover doesn't make the gap smaller. It makes sure that the command arrives while the link still works.","DAPS costs the phone double the work for a moment: two radio links, each with its own encryption."],say:"Two different problems: the gap in a successful handover, and the handover that fails."},
+ {title:"New keys for the new tower",part:"move",sum:"The old tower shouldn't be able to listen in later.",kind:"seq",actors:[["p","Phone","has the same keys"],["a","Old eNB","K_eNB"],["b","New eNB","K_eNB*"],["m","MME","master"]],
+  rows:[["a","=","derive K_eNB* from own key (or stored NH) + new cell"],["a","b","K_eNB* and counter NCC"],["a","p","handover command with NCC"],["p","=","calculate the same K_eNB*"],["p","b","done, encrypted with the new key"],["b","m","Path Switch Request"],["m","b","fresh value NH for the next handover"]],
+  facts:["TS 33.401, 7.2.8","Horizontal: from the old key","Vertical: from NH, a fresh value from the MME"],text:["The new key also contains the cell number and frequency, so a key is valid for one cell only.","In an X2 handover the old tower calculates the new key itself, so it knows it. That's why the MME delivers a fresh value for the next jump.","After two X2 handovers, a tower that has been broken into can no longer work out the key. With a handover through the MME (S1), one should be enough."],say:"The old tower knows the next key, but not the one after that."},
+ {title:"When 4G ends during a call",part:"move",sum:"SRVCC moves a VoLTE call onto a reserved line in 2G or 3G.",kind:"seq",actors:[["p","Phone","on a VoLTE call"],["e","eNodeB","4G tower"],["m","MME","control"],["s","MSC","SRVCC server"],["i","IMS","call servers"]],
+  rows:[["p","e","4G weak, 3G better"],["e","m","handover required, with voice"],["m","s","please take the voice part"],["s","=","reserve a channel in 2G/3G"],["s","i","voice now arrives here"],["s","m","channel is ready"],["m","p","go to the 2G/3G cell"],["p","s","voice on the reserved channel"]],
+  facts:["TS 23.216","SRVCC = single radio voice call continuity"],text:["The phone has only one radio for both networks, so both parts have to be prepared exactly.","The other person should notice little. Their side is only told where the voice now comes from.","Where 2G and 3G are switched off, there's nothing left to fall back to. Then 4G coverage has to be good enough."],say:"The call stays the same, but changes from data to a line."},
+ {title:"Moving while asleep",part:"move",sum:"An idle phone changes cells by itself and tells hardly anyone.",kind:"table",cols:["","Reselection (idle)","Handover (connected)"],
+  rows:[["Who decides","The phone, by rules from the broadcast","The network"],["Who knows about it","Normally nobody","Both towers and the core"],["The network knows","The list of areas","The exact cell"],["Report is due","When leaving the area list, and at regular intervals","Each time"],["Cost in battery","Low","High, but the radio is on anyway"]],
+  facts:["Regular report in LTE: every 54 min by default (T3412)","5G: registration area"],text:["The rules contain priorities. An operator can say: take 5G first, even if 4G is stronger, as long as 5G is good enough.","The regular report is a sign of life. Without it the network wouldn't know that a phone has run out of battery.","On a train, thousands of phones cross the border of an area at the same time. That's why operators plan these borders carefully."],say:"While you sleep, the network knows the district, not the address."}],
+dl:[
+ {title:"The timers",part:"lost",sum:"What runs between \"weak\" and \"gone\".",kind:"table",cols:["Network","Counts","Then","Allowed values"],
+  rows:[["2G","Unreadable control blocks (S counter)","At 0: link lost","Start value 4 to 64"],["3G","N313 bad signals in a row start T313","T313 runs out: Cell Update","0 to 15 s"],["LTE","N310 bad signals in a row start T310","T310 runs out: link lost","0 to 2000 ms, default 1000"],["LTE","T311: time to find a cell","Runs out: idle","1 to 30 s, default 1"],["LTE","T301: time for the answer","Runs out: idle","100 to 2000 ms"]],
+  facts:["TS 45.008, 25.331, 36.331","Networks broadcast their own values","5G: same timers, but a new connection instead of a rejection"],text:["The 2G counter is generous: a bad block costs one point, a good one gives two back. A few seconds of silence are quite possible.","If the signal recovers while T310 is running (N311 good ones in a row), the phone carries on as if nothing had happened.","Short timers mean quick repairs, but also needless ones. Long timers mean long silence."],say:"Every timer answers the same question: how long is hope worth it?"},
+ {title:"Re-establishment in full",part:"lost",sum:"How LTE repairs a broken connection.",kind:"seq",actors:[["p","Phone","UE"],["b","New eNB","found cell"],["a","Old eNB","lost cell"],["m","MME","control"]],
+  rows:[["p","=","T310 over: radio link failure, start T311"],["p","=","cell found, start T301"],["p","b","Reestablishment Request: old cell, C-RNTI, proof"],["b","a","Retrieve UE Context Request"],["a","b","Retrieve UE Context Response"],["b","p","RRC Reestablishment"],["p","b","Reestablishment Complete"],["b","p","RRC Reconfiguration: data paths again"],["b","m","Path Switch Request"]],
+  facts:["TS 36.331, 5.3.7","Context fetch: idea in Release 12, these messages since Release 15","Proof = short MAC-I, 16 bits"],text:["The proof is a small checksum made with the old keys. Without it, anyone could take over someone else's connection.","If the new tower has no context and can't get it, it rejects the request. The phone goes to idle and sets up a new connection.","The network later evaluates such cases. Many of them between the same two cells mean that the handover there comes too late."],say:"The phone brings a claim ticket, and the new tower fetches the luggage."},
+ {title:"When the network gives you up",part:"lost",sum:"The slow side: hours instead of seconds.",kind:"table",cols:["Time","What happens","What callers hear"],
+  rows:[["0 s","Link lost, tower releases the phone","It rings, or a short wait"],["Until the report is due","Network believes the phone is idle and pages it","Long silence, then voicemail"],["Regular report 4 min overdue (default)","Marked as unreachable, no more paging","Voicemail at once"],["Much later","Signed out (implicit detach)","Voicemail at once"],["Back in coverage","Report or sign-in, waiting texts arrive","It rings again"]],
+  facts:["TS 23.401, 4.3.5.2","Based on T3412, 54 min by default"],text:["If you switch your phone off properly, it signs off. The network then knows at once that nobody needs to look for it.","If the battery runs out or you're in a cellar, it doesn't know. Calls then ring into the void for a while.","What callers hear depends on the operator. The table shows a typical course."],say:"Switching off says goodbye. A tunnel doesn't."},
+ {title:"From VoLTE to Wi-Fi",part:"lost",sum:"One call, two very different roads.",kind:"seq",actors:[["p","Phone","SIM + Wi-Fi"],["e","ePDG","operator's door"],["a","AAA + HSS","records"],["g","P-GW","address"],["i","IMS","call servers"]],
+  rows:[["p","=","find the ePDG by name (DNS)"],["p","e","IKEv2: open a tunnel"],["e","a","check this SIM (EAP-AKA)"],["a","e","confirmed"],["e","g","handover: this connection, please"],["g","e","same IP address"],["e","p","tunnel open, address as before"],["p","i","call goes on through the tunnel"]],
+  facts:["TS 23.402","IPsec tunnel through any Wi-Fi","The address can be kept, but not in every case"],text:["The Wi-Fi network has nothing to do with the operator. It only carries encrypted packets.","The phone puts its old address into the request. That marks it as a handover. With a new address, the call would probably end.","For an emergency call over Wi-Fi the operator doesn't know a cell. That's why some ask for an address when you switch on Wi-Fi calling."],say:"Wi-Fi calling is a VPN to your own operator, opened with the SIM."}],
+df:[
+ {title:"Signs of life",part:"fail",sum:"How a box notices that its neighbour has failed, or has only restarted.",kind:"seq",actors:[["s","S-GW","asks"],["p","P-GW","answers"],["m","MME","control"]],
+  rows:[["s","p","Echo Request"],["p","s","Echo Response, restart counter 7"],["p","=","crash and restart, memory empty"],["s","p","Echo Request"],["p","s","Echo Response, restart counter 8"],["s","=","8 instead of 7: all sessions there are gone"],["s","m","P-GW has restarted"],["m","=","ask phones to connect again"]],
+  facts:["TS 23.007","GTP echo + restart counter","5G: the NRF collects heartbeats"],text:["Silence is easy to notice. A quick restart is more dangerous: the box answers, but has forgotten everything.","That's what the counter is for. It goes up with every restart, and everyone who sees the new number clears up their side.","In 5G, functions report to a directory, the NRF. If the heartbeats stop, it no longer recommends them."],say:"\"Are you there?\" isn't enough. You also have to ask: are you still the same?"},
+ {title:"A box without memory",part:"fail",sum:"Why a 5G control box can be replaced more easily.",kind:"seq",actors:[["p","Phone","5G-GUTI"],["r","gNodeB","tower"],["a","AMF 1","fails"],["b","AMF 2","same set"],["u","Store (UDSF)","shared data"]],
+  rows:[["p","a","sign in"],["a","u","store everything about this phone"],["a","=","fails"],["p","r","request with 5G-GUTI"],["r","b","AMF 1 is gone, same set"],["b","u","what do we know about this phone?"],["u","b","keys, area, sessions"],["b","p","carry on"]],
+  facts:["TS 23.501, 5.21","AMF set = equal boxes","The shared store is optional"],text:["The temporary number names the set as well as the box. That's how the tower knows who else can help.","The idea comes from cloud computing: programs may die at any time, only the data has to survive.","The store then becomes the most important part. It needs copies of its own."],say:"Whoever remembers nothing can be replaced at any time."},
+ {title:"Brakes for the storm",part:"fail",sum:"When everyone comes back at once, the network has to say \"later\".",kind:"table",cols:["Brake","Who uses it","What the phone does"],
+  rows:[["Access barring","Tower, by broadcast","Rolls the dice before it asks at all"],["Wait time in the rejection","Tower","Waits some seconds"],["Back-off timer","MME or AMF","Stays quiet for minutes. The network should give phones different times"],["Overload message","MME to the towers","Is turned away by the tower and waits"],["Weights in the pool","MME","Gets another box"]],
+  facts:["TS 23.401, 4.3.7","T3346 = back-off in LTE and 5G","Emergency calls are exempt from most brakes","Operators can bar them too if they have to"],text:["A worked example: 5 million phones want to sign in, and the records manage 5,000 per second. That takes at least 17 minutes, even if everything runs perfectly.","Without brakes it takes longer, because rejected phones try again and use up room themselves.","The spread matters. If all phones waited exactly ten minutes, the wave would simply come ten minutes later."],say:"To let everyone in quickly, you have to make most of them wait."},
+ {title:"When the tower is gone",part:"fail",sum:"Self-healing, and help from the competition.",kind:"table",cols:["Help","How it works","Limits"],
+  rows:[["Neighbours fill in","More power, other tilt, automatically if possible","Weak indoors, slower for everyone"],["Emergency call through others","Phone uses any network it can hear","Only emergency calls"],["Mobile tower","Van with mast, radio or satellite link","Takes hours to arrive"],["Disaster roaming","Other operators let the customers in","Release 17, 5G. Only if the radio network has failed, and the phone supports it"],["Battery, generator","Tower runs on during a power cut","Many sites have little or none"]],
+  facts:["TS 32.541: self-healing","TS 23.501, 5.40: disaster roaming","UK: about 20 % of sites last at least 1 h, 5 % at least 6 h"],text:["Self-healing first has to be sure that the cell is really dead. A cell without traffic can also just be a quiet night.","Disaster roaming assumes that the rest of the home network still works. In the large outages of recent years, that was exactly what was missing.","The British figures come from a 2025 report by the regulator Ofcom. Since June 2026 Ofcom expects operators to prepare for power cuts, but sets no number of hours for masts."],say:"One missing tower is a job for the neighbours, a missing core isn't."}]
+};
+const DeepView={
+  label:"Deep internals",short:"Rules, timers and storms",groups:"deep",
+  desc:"The next zoom level: the handover rule, keys, SRVCC, timers, re-establishment, Wi-Fi calling, signs of life, and brakes for signalling storms, with the names used in the specifications.",
+  steps(){return DEEPT[state.g.deep].map(t=>t.title);},
+  render(host){
+    const t=DEEPT[state.g.deep][state.i];host.style.setProperty("--c",ACTS[t.part].c);this.h=null;
+    head(host,esc(t.title),esc(t.sum));
+    if(t.kind==="seq"){const d=seqDiagram(t.actors,t.rows,t.title,t.actors.length>4?170:t.actors.length>3?200:250,.76);host.appendChild(d.box);d.flow.start();this.h=d.flow;}
+    else host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable"><thead><tr>${t.cols.map(c=>`<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th scope="row" style="text-transform:none">${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+  },
+  notes(n){const t=DEEPT[state.g.deep][state.i],p=ACTS[t.part];n.style.setProperty("--c",p.c);
+    return `<p class="kicker">Deep internals · ${esc(p.name)}</p><h2>${esc(t.title)}</h2><p class="sum">${esc(t.sum)}</p>
+      <div class="facts">${t.facts.map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>${P(t.text)}
+      <div class="say"><h3>In one sentence</h3><p>${esc(t.say)}</p></div>`;},
+  stop(){this.h&&this.h.stop();}
+};
+
+/* ============================================================
+   APP SHELL
+   GS: the sets of groups. A view names the set it uses ("act", "net" or "deep"), or null for none.
+   ============================================================ */
+const VIEWS={overview:HighView,follow:FollowView,side:SideView,sim:SimView,brk:BreakView,real:RealView,concepts:ConceptView,compare:CompareView,deep:DeepView};
+const GS={act:AID,net:["g2","g4","g5"],deep:["dh","dl","df"]},GI={...ACTS,...DG,g2:{name:"2G",short:"GSM"},g4:{name:"4G",short:"LTE"},g5:{name:"5G",short:"standalone"}};
+const state={view:"overview",g:{act:"move",net:"g4",deep:"dh"},i:0,side:"both",tr:null,pin:null,r:{move:"m4",lost:"l4",fail:"fc"},pick:{move:["m2","m4"],lost:["l2","l4"],fail:["ft","fc"]},sim:null,simI:null,pos:0,off:new Set(),brkKey:null,spare:false,playing:false,timer:null};
+let active=null;
+function buildTabs(){
+  const t=document.getElementById("tabs");
+  const tab=k=>`<button class="tab" role="tab" type="button" id="tab-${k}" data-view="${k}" aria-selected="false"><b>${VIEWS[k].label}</b><span>${VIEWS[k].short}</span></button>`;
+  t.innerHTML=tab("overview")+`<div class="tab-group" role="group" aria-label="Interview depth"><span class="tg-label">Interview</span>${["follow","side","sim","brk","real","concepts","compare"].map(tab).join("")}</div>`+tab("deep");
+  t.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view,true);});
+}
+function steps(){return VIEWS[state.view].steps();}
+function renderRail(){
+  const set=VIEWS[state.view].groups,gEl=document.getElementById("groups"),sEl=document.getElementById("steps"),st=steps();
+  gEl.hidden=!set;
+  gEl.innerHTML=set?GS[set].map(g=>`<button type="button" class="gbtn${g===state.g[set]?" on":""}" data-group="${g}" aria-pressed="${g===state.g[set]}">${esc(GI[g].name)}<small>${esc(GI[g].short)}</small></button>`).join(""):"";
+  sEl.innerHTML=st?st.map((s,i)=>`<button type="button" class="sbtn${i===state.i?" on":""}" data-step="${i}" aria-pressed="${i===state.i}"><i>${i+1}</i>${esc(s)}</button>`).join(""):"";
+  const gt=set?`group ${GS[set].indexOf(state.g[set])+1}/${GS[set].length}`:"";
+  document.getElementById("counter").textContent=[st?`${state.i+1} / ${st.length}`:"",gt].filter(Boolean).join(" · ");
+}
+function render(){
+  if(active)active.stop();
+  const host=document.getElementById("viz");host.innerHTML="";
+  active=VIEWS[state.view];host.setAttribute("aria-live",active.live?"off":"polite");active.render(host);
+  const n=document.getElementById("notes");n.innerHTML=active.notes(n);n.scrollTop=0;
+  renderRail();store.set("mc-act",state.g.act);store.set("mc-net",state.g.net);store.set("mc-deep",state.g.deep);
+}
+function go(i){state.tr=null;state.pin=null;const st=steps();state.i=st?Math.max(0,Math.min(st.length-1,i)):0;render();if(state.playing)schedule();}
+/* Views with keep:true stay on the same step when you pick another activity; the arrows start it from the beginning. */
+function setGroup(g,i){const V=VIEWS[state.view];state.g[V.groups]=g;if(i!=null||!V.keep){state.i=i??0;}render();if(state.playing)schedule();}
+function stepBy(d){
+  const set=VIEWS[state.view].groups,st=steps();
+  if(st&&state.i+d>=0&&state.i+d<st.length){go(state.i+d);return;}
+  if(!set){go((state.i+d+st.length)%st.length);return;}
+  const ids=GS[set],ng=ids[(ids.indexOf(state.g[set])+d+ids.length)%ids.length];state.g[set]=ng;const ns=steps();setGroup(ng,d>0||!ns?0:ns.length-1);
+}
+function setView(v,push){
+  if(!VIEWS[v])v="overview";
+  if(v!==state.view){state.i=0;state.simI=null;state.brkKey=null;state.tr=null;state.pin=null;}
+  state.view=v;
+  document.querySelectorAll(".tab[data-view]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.view===v)));
+  document.getElementById("viewdesc").textContent=VIEWS[v].desc;
+  if(push&&location.hash!=="#"+v){try{history.replaceState(null,"","#"+v);}catch(e){location.hash=v;}}
+  render();if(state.playing)schedule();
+}
+function schedule(){
+  clearTimeout(state.timer);
+  const d=state.view==="overview"?26000:state.view==="side"||state.view==="follow"?18000:state.view==="sim"?23000:12000,b=document.getElementById("auto");
+  b.style.setProperty("--adv",d+"ms");b.classList.remove("on");void b.offsetWidth;b.classList.add("on");
+  state.timer=setTimeout(()=>stepBy(1),d);
+}
+function togglePlay(on){state.playing=on??!state.playing;const b=document.getElementById("auto");b.classList.toggle("on",state.playing);b.setAttribute("aria-pressed",String(state.playing));if(state.playing)schedule();else clearTimeout(state.timer);}
+function toggleAnim(p){
+  ANIM.paused=p??!ANIM.paused;document.documentElement.classList.toggle("anim-paused",ANIM.paused);
+  const b=document.getElementById("anim");b.textContent=ANIM.paused?"Play animation":"Pause animation";b.setAttribute("aria-pressed",String(ANIM.paused));
+  b.title=ANIM.paused?"Resume the animations (space)":"Pause the animations (space)";store.set("mc-paused",ANIM.paused?"1":"0");
+}
+
+buildTabs();
+document.getElementById("groups").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b)setGroup(b.dataset.group);});
+document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(b){go(+b.dataset.step);}});
+document.getElementById("prev").onclick=()=>stepBy(-1);
+document.getElementById("next").onclick=()=>stepBy(1);
+document.getElementById("anim").onclick=()=>toggleAnim();
+document.getElementById("auto").onclick=()=>togglePlay();
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea,select,summary"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();stepBy(1);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();stepBy(-1);}
+  else if(e.key===" "&&!e.target.closest("button,[role=button]")){e.preventDefault();toggleAnim();}
+});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==state.view)setView(v,false);});
+["act","net","deep"].forEach(k=>{const g=store.get("mc-"+k);if(GS[k].includes(g))state.g[k]=g;});
+if(SIDES[store.get("mc-side")])state.side=store.get("mc-side");
+AID.forEach(a=>{const r=store.get("mc-r-"+a),p=(store.get("mc-pick-"+a)||"").split(",").filter(x=>ROF(a).includes(x));if(ROF(a).includes(r))state.r[a]=r;if(p.length>1)state.pick[a]=p;});
+setView(VIEWS[location.hash.slice(1)]?location.hash.slice(1):"overview",false);
+toggleAnim(store.get("mc-paused")==="1");
+</script>
+<script>
+/* Back link to the collection: only on GitHub Pages or a local copy, not on the single published page. */
+(function(){var h=location.hostname;if(location.protocol==="file:"||/\.github\.io$/.test(h)||h==="localhost"){var a=document.querySelector(".home-link");if(a)a.hidden=false;}})();
+</script>

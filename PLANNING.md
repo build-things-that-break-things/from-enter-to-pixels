@@ -15,10 +15,11 @@ _Last updated: December 2026._
 | [How LLMs work](how-llms-work/) | High level · Interview · Deep internals | Quotes Llama 3 / 3.1 figures, checked December 2026 |
 | [Mobile networks](mobile-networks/) | High level · Interview · Deep internals | Page 1 of 3. Based on 3GPP specifications, checked December 2026. 6G dates are targets |
 | [What your phone does](phone-activities/) | High level · Interview · Deep internals | Page 2 of 3. Message flows checked against 3GPP specifications, December 2026 |
+| [Staying connected](staying-connected/) | High level · Interview · Deep internals | Page 3 of 3. Checked against 3GPP specifications, December 2026. Outage figures from regulators and operators; only the Optus figures could not be read in an official original |
 
 ## Next up
 
-### 1. Mobile networks (in progress, three linked pages)
+### 1. Mobile networks (built, three linked pages)
 
 How mobile networks are built, what a phone does on them, and what happens when it moves or something breaks. Split by question, not by generation, so generations can always be compared side by side.
 
@@ -26,7 +27,7 @@ How mobile networks are built, what a phone does on them, and what happens when 
 |---|---|---|---|
 | 1. Mobile networks | What is it made of? | Zoomable map per generation, identities (IMSI, IMEI…), radio | Built |
 | 2. What your phone does | How does it connect and communicate? | Connect · SMS · call · web page | Built |
-| 3. Staying connected | What happens when you move or something breaks? | Handover · lost signal · equipment failure | Planned |
+| 3. Staying connected | What happens when you move or something breaks? | Handover · lost signal · equipment failure | Built |
 
 **Coverage:** GSM/GPRS, UMTS, LTE and standalone 5G. 6G is a "what's next" panel until it has specifications. 1G and the US CDMA family get a short mention. Every flow is checked against 3GPP specs while building, and each page carries a check date.
 
@@ -47,7 +48,10 @@ How mobile networks are built, what a phone does on them, and what happens when 
 **Page 3: Staying connected**
 - Three separate events: **handover** (link still works), **reconnection** (link lost), **failover** (equipment fails).
 - Handover phases: measure · report · decide · prepare the new cell · switch · clean up.
-- **Drive simulator:** drag a phone between two towers, change the handover margin, switch a tower off. Signal values are made up, and the page says so.
+- **Drive simulator:** drive past three towers, change the margin, waiting time and speed, switch the middle tower off. Signal values are made up, and the page says so.
+- **What breaks?** Switch boxes off on the 2G, 4G or 5G map. The result is worked out from the boxes each service needs.
+- **Real outages:** O2 2018, KDDI 2022, Rogers 2022, Optus 2023, AT&T 2024, with sources.
+- **Views:** High level · Step by step, Side by side, Simulator, What breaks?, Real outages, Concepts, Compare · Deep internals.
 
 **Pages 2 and 3 share** a Phone · Both · Operator switch that keeps its setting between steps, and a small version of the page 1 map that lights up the equipment in use.
 

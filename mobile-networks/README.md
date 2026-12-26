@@ -4,7 +4,7 @@ What sits between your phone and the rest of the world, and what changed from 2G
 
 Open `index.html` in a browser, or view it live: https://build-things-that-break-things.github.io/from-enter-to-pixels/mobile-networks/
 
-This is the first of three pages on mobile networks. The second is [What Your Phone Does](../phone-activities/). The third, on staying connected, is still planned: see [PLANNING.md](../PLANNING.md).
+This is the first of three pages on mobile networks. The second is [What Your Phone Does](../phone-activities/). The third is [Staying Connected](../staying-connected/).
 
 ## How it's organised
 

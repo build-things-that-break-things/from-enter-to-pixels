@@ -4,7 +4,7 @@ What happens when your phone signs in, sends a text, makes a call or loads a web
 
 Open `index.html` in a browser, or view it live: https://build-things-that-break-things.github.io/from-enter-to-pixels/phone-activities/
 
-This is the second of three pages on mobile networks. The first, [Mobile Networks](../mobile-networks/), explains what the network is made of. The third, on staying connected, is still planned: see [PLANNING.md](../PLANNING.md).
+This is the second of three pages on mobile networks. The first, [Mobile Networks](../mobile-networks/), explains what the network is made of. The third, [Staying Connected](../staying-connected/), is about moving, losing the signal and faults in the network.
 
 ## How it's organised
 
