@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: a short header, three topic cards (each with a strip of its stage colours as a signal running through it), then a depth ladder explaining how every page is organised. Same tokens as the topic pages. */
+/* Layout: a short header, the topic cards (each with a strip of its stage colours as a signal running through it), then a depth ladder explaining how every page is organised. Same tokens as the topic pages. */
 :root{
   --bg:#EEF2F5; --surface:#FFFFFF; --surface-2:#E3E9EE; --ink:#122130; --muted:#55687B; --line:#C6D1DB; --accent:#0B6A8E;
   --s1:#B4231B; --s2:#BA6608; --s3:#8A7A00; --s4:#4A8510; --s5:#08826F; --s6:#2155D0; --s7:#7445D6;
@@ -100,6 +100,14 @@ footer{padding-block:12px 40px;color:var(--muted);font-size:13.5px}
       <h2>Web Attacks Compared</h2>
       <p class="q">How do SQL injection, XSS, SSRF and other web attacks differ, and how do you stop them?</p>
       <ul><li><b>14 attacks, OWASP Top 10:2025:</b> pick any 1–4 and compare them side by side</li><li><b>Views:</b> who gets hurt, six-phase comparison, request anatomy, attack path, vulnerable vs fixed code, compare table</li><li><b>Deepest level:</b> MITRE ATT&amp;CK chains, parsers, browser security rules, WAFs, cloud metadata, OWASP 2021 → 2025</li></ul>
+      <span class="open">Open →</span>
+    </a>
+    <a class="card" href="how-llms-work/">
+      <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s3)"></i><i style="--c:var(--s4)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
+      <span class="num">05 · how-llms-work</span>
+      <h2>How LLMs Work</h2>
+      <p class="q">How is a large language model made and trained, and what happens when you ask it something?</p>
+      <ul><li><b>7 stages:</b> data, tokens, design, pre-training, post-training, deployment, inference</li><li><b>Views:</b> inside the model, training vs inference side by side, a tiny model you train yourself, sampling, concepts, compare table</li><li><b>Deepest level:</b> attention, GPU memory, parallel training, RLHF, KV cache, quantisation, agents</li></ul>
       <span class="open">Open →</span>
     </a>
   </section>

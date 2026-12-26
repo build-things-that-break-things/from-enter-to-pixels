@@ -1,0 +1,1188 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>How LLMs Work</title>
+<meta name="description" content="How large language models are made, trained and used: an interactive explainer from a plain-language overview to attention, GPU memory and KV caches, with a tiny model you can train in the browser.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one shared cursor (group + step) drives interchangeable views. Header, grouped view tabs, a sticky rail (group picker, steps, controls), then diagram left and notes right; stacks on narrow screens.
+   Stage colours (s1–s7) mark the seven stages of a model's life; item colours (k1–k5) tell processes apart within a group. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --surface-2:#E3E9EE; --ink:#122130; --muted:#55687B; --line:#C6D1DB; --accent:#0B6A8E; --warn:#B4231B; --good:#2E7D32;
+  --k1:#2155D0; --k2:#BA6608; --k3:#08826F; --k4:#C02467; --k5:#7445D6;
+  --s1:#B4231B; --s2:#BA6608; --s3:#8A7A00; --s4:#4A8510; --s5:#08826F; --s6:#2155D0; --s7:#7445D6;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans","Helvetica Neue",Arial,system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0D141B; --surface:#141E28; --surface-2:#1B2733; --ink:#E2EAF1; --muted:#90A3B5; --line:#2A3946; --accent:#5BC0E4; --warn:#FF7A70; --good:#7BD389;
+  --k1:#7199FF; --k2:#F0A447; --k3:#3BC6AE; --k4:#F06BA7; --k5:#A88AF2;
+  --s1:#FF7A70; --s2:#F0A447; --s3:#E3CF4A; --s4:#8DCB4F; --s5:#3BC6AE; --s6:#7199FF; --s7:#A88AF2; color-scheme:dark }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+code{font-family:var(--font-mono);font-size:.92em}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{padding-block:28px 10px}
+.eyebrow{margin:0 0 6px;font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,4.4vw,52px);line-height:1.02;margin:0;letter-spacing:-.02em}
+h1 .tk{display:inline-flex;gap:.07em;margin-left:.2em;vertical-align:.04em}
+h1 .tk i{width:.34em;height:.34em;border-radius:.07em;background:var(--accent)}
+h1 .tk i:last-child{background:none;border:.055em solid var(--accent);animation:blink 1.4s steps(2,jump-none) infinite}
+@keyframes blink{from{opacity:1}to{opacity:.15}}
+.lede{margin:12px 0 0;color:var(--muted);max-width:72ch}
+
+.views{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-block:14px 8px}
+.views > .tab{margin-top:17px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:9px 14px;cursor:pointer;text-align:left;min-width:140px;flex:1 1 140px;max-width:250px}
+.tab b{font-family:var(--font-display);font-weight:700;font-size:16px}
+.tab span{font-size:12.5px;color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.tab[disabled]{cursor:not-allowed;border-style:dashed;opacity:.65}
+.tab-group{position:relative;display:flex;flex-wrap:wrap;gap:8px;flex:5 1 640px;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:15.5px 8px 8px}
+.tab-group .tab{flex:1 1 120px}
+.tg-label{position:absolute;top:-9px;left:14px;padding:0 6px;background:var(--bg);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tab-group:has(.tab[aria-selected="true"]){border-color:var(--ink)}
+.tab-group:has(.tab[aria-selected="true"]) .tg-label{color:var(--ink);font-weight:600}
+.viewdesc{color:var(--muted);font-size:14px;margin-block:2px 12px}
+
+.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+.rail-in{display:flex;gap:10px 14px;align-items:center;padding-block:10px;flex-wrap:wrap}
+.groups{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.gbtn{border:0;background:none;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:13.5px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.gbtn small{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.gbtn.on{background:var(--ink);color:var(--bg)}
+.gbtn.on small{color:var(--bg);opacity:.75}
+.steps{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 380px;min-width:0}
+.sbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
+.sbtn i{font-style:normal;font-family:var(--font-mono);color:var(--muted);margin-right:5px}
+.sbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-weight:600}
+.sbtn.on i{color:var(--accent)}
+.ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;height:36px;min-width:36px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.btn:hover{border-color:var(--ink)}
+#anim{min-width:150px}
+#anim[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#auto{position:relative;overflow:hidden}
+#auto.on{border-color:var(--ink);font-weight:600}
+.adv-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--accent)}
+#auto.on .adv-bar{animation:adv var(--adv,12s) linear forwards}
+@keyframes adv{to{width:100%}}
+.anim-paused *:not(.adv-bar){animation-play-state:paused!important}
+.counter{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding-block:18px 40px;align-items:start}
+@media (max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}}
+.viz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.viz-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.viz-head h2{font-family:var(--font-display);font-size:19px;margin:0;font-weight:700;text-wrap:balance}
+.viz-head .hint{font-size:13px;color:var(--muted)}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll-x > svg{display:block;min-width:720px;width:100%;height:auto}
+h3.sub{font-family:var(--font-display);font-size:17px;margin:22px 0 4px}
+p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
+
+/* svg shared */
+.link{stroke:var(--line);stroke-width:2;fill:none}
+.link.hot{stroke:var(--c);stroke-width:3}
+.trail{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;opacity:.22}
+.trail.act{opacity:1}
+.pkt{fill:var(--c);stroke:var(--surface);stroke-width:2}
+.pill rect{fill:var(--ink)}
+.pill text{fill:var(--bg);font-family:var(--font-mono);font-size:11px}
+.lane-h{fill:var(--ink);font-weight:600;font-size:12.5px;font-family:var(--font-body)}
+.lane-s{fill:var(--muted);font-size:10px;font-family:var(--font-mono)}
+.lifeline{stroke:var(--line);stroke-dasharray:3 4}
+.arrow{stroke:var(--c);stroke-width:1.8}
+.arrowhead{fill:var(--c)}
+.alabel{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.snote rect{fill:color-mix(in srgb,var(--c) 14%,var(--surface));stroke:var(--c)}
+.snote text{fill:var(--ink);font-family:var(--font-mono);font-size:10.5px}
+
+/* graphs (deep internals) */
+.frame{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+.frame-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.link-lbl{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.node .t{fill:var(--ink);font-weight:600;font-size:13.5px;font-family:var(--font-body)}
+.node .s{fill:var(--muted);font-size:10.5px;font-family:var(--font-mono)}
+.node.dim{opacity:.45}
+.node.on rect{stroke:var(--c);stroke-width:2.5;fill:color-mix(in srgb,var(--c) 10%,var(--surface))}
+.log{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+.log li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;font-size:13.5px}
+.log li .n{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.log li .who{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.log li.act{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.log li.note{color:var(--muted);font-style:italic}
+
+/* high level */
+.station{cursor:pointer}
+.station:focus-visible{outline:none}
+.station:focus-visible .st-bg{stroke:var(--accent);stroke-width:4}
+.st-bg{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.station.past .st-bg{fill:color-mix(in srgb,var(--c) 10%,var(--surface));stroke:var(--c)}
+.station.cur .st-bg{fill:color-mix(in srgb,var(--c) 22%,var(--surface));stroke:var(--c);stroke-width:3.5}
+.station.future{opacity:.5}
+.station.fail .st-bg{stroke:var(--warn);stroke-width:4;stroke-dasharray:6 4}
+.ico{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.ico .fillc{fill:var(--c);stroke:none}
+.st-n{fill:var(--c);font-family:var(--font-mono);font-size:12px;font-weight:600}
+.st-l{fill:var(--ink);font-family:var(--font-display);font-size:14.5px;font-weight:700}
+.st-s{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.hl-summary{font-size:17px;line-height:1.5;margin:0 0 6px;max-width:72ch}
+.trouble{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.tbtn{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;line-height:1.35}
+.tbtn:hover{border-color:var(--ink)}
+.tbtn.on{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.tres{margin-top:10px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+.tres b{color:var(--warn)}
+
+/* side by side */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:10px 12px 12px;min-width:0;display:flex;flex-direction:column}
+.pc-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pc-head b{font-family:var(--font-display);font-size:17px}
+.pc-head span{font-family:var(--font-mono);font-size:11px;color:var(--c)}
+.pc-svg{overflow-x:auto}
+.pc-svg svg{display:block;width:100%;height:auto}
+.pc-text{font-size:13.5px;margin:8px 0 0}
+
+/* inside the model */
+.in-row{transition:opacity .4s}
+.in-row.off{opacity:.16}
+.in-band{fill:color-mix(in srgb,var(--c) 9%,transparent);stroke:var(--c);stroke-width:1.5}
+.in-lbl{fill:var(--ink);font-family:var(--font-display);font-weight:700;font-size:13.5px}
+.in-sub{fill:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.tok rect{fill:var(--surface-2);stroke:var(--line);stroke-width:1.5}
+.tok text{fill:var(--ink);font-family:var(--font-mono);font-size:13px}
+.tok.pick{cursor:pointer}
+.tok.sel rect{stroke:var(--c);stroke-width:2.5}
+.tok.new rect{stroke:var(--c);stroke-dasharray:4 3;fill:color-mix(in srgb,var(--c) 16%,var(--surface))}
+.tok:focus-visible{outline:none}
+.tok:focus-visible rect{stroke:var(--accent);stroke-width:3.5}
+.vec{fill:var(--c)}
+.arc{fill:none;stroke:var(--c);stroke-linecap:round}
+.pbar{fill:var(--c)}
+
+/* tiny model lab */
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+@media (max-width:820px){.lab{grid-template-columns:minmax(0,1fr)}}
+.lab h3{font-family:var(--font-display);font-size:15.5px;margin:0 0 2px}
+.lab .cap{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.mode{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border:2px solid var(--c);border-radius:10px;padding:9px 12px;margin-bottom:14px;background:color-mix(in srgb,var(--c) 8%,transparent);font-size:14px}
+.mode b{font-family:var(--font-display);font-size:16px}
+.heat{border-collapse:separate;border-spacing:2px;font-family:var(--font-mono);font-size:11px;width:100%;min-width:400px;table-layout:fixed}
+.heat th{font-weight:500;color:var(--muted);padding:3px 1px;text-align:center}
+.heat tbody th{text-align:right;padding-right:6px}
+.heat td{height:28px;text-align:center;border-radius:4px;background:color-mix(in srgb,var(--accent) calc(var(--p)*55%),var(--surface-2));font-variant-numeric:tabular-nums}
+.heat tr.now th{color:var(--ink);font-weight:600}
+.heat tr.now td{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat span{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.stat b{font-size:21px;font-weight:600}
+.lbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.lbtns label{font-size:13.5px;display:inline-flex;gap:6px;align-items:center}
+.lbtns select{border:1px solid var(--line);border-radius:8px;height:36px;background:var(--surface);padding:0 6px}
+.genout{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:10px 12px;font-family:var(--font-mono);font-size:13.5px;min-height:5.2em;margin:0 0 12px}
+.genout .last{background:var(--ink);color:var(--bg);border-radius:4px;padding:0 4px}
+.corpus{font-family:var(--font-mono);font-size:12.5px;border-left:3px solid var(--line);padding:4px 10px;margin:0 0 12px}
+.lossline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.axis{stroke:var(--line)}
+.ax-t{fill:var(--muted);font-size:11px;font-family:var(--font-body)}
+
+/* sampling */
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.knobs label{font-size:13.5px;display:grid;gap:2px}
+.knobs label span{display:flex;justify-content:space-between}
+.knobs output{font-family:var(--font-mono)}
+.knobs input{width:100%;accent-color:var(--accent)}
+.sentence{font-family:var(--font-mono);font-size:16px;margin:0 0 12px}
+.sentence b{background:var(--ink);color:var(--bg);border-radius:5px;padding:1px 7px}
+.cand{display:grid;grid-template-columns:74px minmax(0,1fr) 52px 62px;gap:10px;align-items:center;font-size:13.5px;padding:3px 0;border-radius:6px}
+.cand .w,.cand .v{font-family:var(--font-mono)}
+.cand .v{text-align:right;font-variant-numeric:tabular-nums}
+.cand .v.t{color:var(--muted)}
+.cand .trk{position:relative;height:20px;border-left:1px solid var(--line)}
+.cand .raw{position:absolute;inset:0 auto 0 0;border:1.5px dashed var(--muted);border-left:0;border-radius:0 4px 4px 0;opacity:.7}
+.cand .now{position:absolute;inset:4px auto 4px 0;background:var(--accent);border-radius:0 4px 4px 0;transition:width .3s}
+.cand.cut .w,.cand.cut .v{color:var(--muted);text-decoration:line-through}
+.cand.hit{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.cand.hd{font-size:11.5px;color:var(--muted)}
+.cand.hd .v{font-family:var(--font-body)}
+
+/* concepts */
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px}
+.term b{display:block;font-family:var(--font-display);font-size:16.5px}
+.term p{margin:3px 0 6px;font-size:13.5px}
+.term small{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+
+/* bars and merges (deep internals) */
+.hb{margin:0 0 14px}
+.hb-h{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:4px}
+.hb-h b{font-weight:600}
+.hb-h span{font-family:var(--font-mono);font-size:13px}
+.hb-t{display:flex;gap:2px;height:22px}
+.hb-t i{display:block;background:var(--sc);min-width:2px}
+.hb-t i:last-child{border-radius:0 4px 4px 0}
+.hb-n{font-size:12.5px;color:var(--muted);margin:3px 0 0}
+.hb-l{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-bottom:14px}
+.hb-l span{display:inline-flex;align-items:center;gap:6px}
+.hb-l i{width:12px;height:12px;border-radius:3px;background:var(--sc)}
+.merges{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.merges li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-family:var(--font-mono);font-size:12.5px;cursor:pointer}
+.merges li.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.merges .wd{display:inline-flex;gap:2px;margin:2px 14px 2px 0}
+.merges .wd i{font-style:normal;border:1px solid var(--line);background:var(--surface-2);border-radius:4px;padding:1px 5px}
+.merges .wd i.m{border-color:var(--c);background:color-mix(in srgb,var(--c) 24%,var(--surface))}
+@media (max-width:720px){.merges li{grid-template-columns:minmax(0,1fr)}}
+
+/* compare */
+.ctable{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:13.5px}
+.ctable th,.ctable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctable thead th{position:sticky;top:0;background:var(--surface);font-family:var(--font-display);font-size:16px;border-bottom:3px solid var(--c)}
+.ctable thead th small{display:block;font-family:var(--font-mono);font-size:10.5px;color:var(--c);font-weight:500}
+.ctable tbody th{font-weight:600;color:var(--muted);width:160px;font-size:12.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
+.verdict{margin-top:14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
+
+/* notes */
+.notes{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);max-height:calc(100vh - 96px);overflow:auto}
+@media (max-width:1100px){.notes{position:static;max-height:none}}
+.notes .kicker{font-family:var(--font-mono);font-size:12px;color:var(--c);letter-spacing:.05em;text-transform:uppercase;margin:0}
+.notes h2{font-family:var(--font-display);font-size:25px;line-height:1.12;margin:4px 0 8px;text-wrap:balance}
+.notes .sum{font-size:16px;margin:0 0 12px}
+.notes p{margin:0 0 10px}
+.notes h3{font-size:12px;font-family:var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;font-weight:500}
+.notes ol,.notes ul{margin:0 0 10px;padding-left:20px}
+.notes li{margin-bottom:4px}
+.say{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0;margin:14px 0}
+.say h3{margin-top:0}
+.say p{margin:0;font-size:15px}
+.facts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 14px}
+.chip{font-family:var(--font-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
+
+footer{color:var(--muted);font-size:12.5px;padding-block:0 32px}
+footer a{color:inherit}
+footer p{max-width:90ch;margin:0 0 6px}
+@media (max-width:720px){.tab{max-width:none}.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top wrap">
+  <a class="home-link" href="../" hidden style="display:inline-block;margin-bottom:10px;font-family:var(--font-mono);font-size:12.5px;color:var(--accent);text-decoration:none">&larr; All topics</a>
+  <p class="eyebrow">From raw text to the next word</p>
+  <h1>How LLMs Work<span class="tk" aria-hidden="true"><i></i><i></i><i></i></span></h1>
+  <p class="lede">How large language models like the ones behind ChatGPT, Claude and Gemini are created, trained and used, in the order it happens. What training and inference have in common, what sets them apart, and the concepts you need to follow along, with a tiny model you can train yourself.</p>
+</header>
+
+<nav class="views wrap" role="tablist" aria-label="Visualisation" id="tabs"></nav>
+<p class="viewdesc wrap" id="viewdesc"></p>
+
+<div class="rail">
+  <div class="wrap rail-in">
+    <div class="groups" id="groups" role="group" aria-label="Comparison group"></div>
+    <div class="steps" id="steps"></div>
+    <div class="ctrl">
+      <button class="btn" id="prev" type="button" aria-label="Previous" title="Previous (←)">&#8592;</button>
+      <button class="btn" id="anim" type="button" aria-pressed="false" title="Pause the animations (space)">Pause animation</button>
+      <button class="btn" id="next" type="button" aria-label="Next" title="Next (→)">&#8594;</button>
+      <span class="counter" id="counter"></span>
+      <button class="btn" id="auto" type="button" aria-pressed="false" title="Move on automatically, looping">Auto-advance<span class="adv-bar"></span></button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap work">
+  <section class="viz" id="viz" aria-live="polite"></section>
+  <aside class="notes" id="notes"></aside>
+</main>
+
+<footer class="wrap">
+  <p>Figures for real models come from their published papers and model cards: <a href="https://arxiv.org/abs/2407.21783">Llama 3</a>, <a href="https://huggingface.co/meta-llama/Llama-3.1-8B">Llama 3.1 8B</a>, <a href="https://arxiv.org/abs/2203.15556">Chinchilla</a>, <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a>, <a href="https://arxiv.org/abs/2203.02155">InstructGPT</a>, <a href="https://arxiv.org/abs/2106.09685">LoRA</a> and <a href="https://arxiv.org/abs/2211.17192">speculative decoding</a>. Checked December 2026. Newer models are often larger, but the principles are the same.</p>
+  <p>Token numbers, attention shares and next-word probabilities in the examples are illustrative. The tiny model is real and is calculated in your browser; nothing is sent anywhere.</p>
+</footer>
+
+<script>
+/* ============================================================
+   DATA MODEL
+   STAGES: the seven stages of an LLM's life, in order.
+   PHASES: the five questions every process in "Side by side" answers.
+   ITEMS: processes compared. ph[phaseId] = {s: sequence rows ([from,to,label] or [lane,"=",note]), t: text}.
+   GROUPS: which processes are compared together.
+   "real" lines quote Llama 3 / 3.1 (Meta, 2024): arXiv 2407.21783 and the Llama 3.1 model card, checked December 2026.
+   ============================================================ */
+const STAGES=[
+ {id:"data",name:"Collect and clean the data",color:"var(--s1)",
+  plain:{label:"Data",sub:"collect, clean",title:"Collect and clean the text",line:`Gather trillions of words from web pages, books and code, then throw most of the raw material away.`,
+   text:[`An LLM learns from examples, so everything starts with text: web pages, books, articles, forums and source code. The raw collection is messy, so most of the work is filtering out spam, duplicates, broken pages, personal data and harmful material.`,`The data sets the limits. A model knows little about topics, languages or events that hardly appear in it, and nothing about what happened after the collection stopped (its knowledge cutoff).`],
+   analogy:`Choosing the books for a library before the student moves in. What isn't on the shelves can't be learned.`,remember:`Better data often helps more than a cleverer model.`,real:`Llama 3 405B learned from about 15.6 trillion tokens. Llama 3.1's data stops in December 2023.`}},
+ {id:"tokens",name:"Turn text into tokens",color:"var(--s2)",
+  plain:{label:"Tokens",sub:"text to numbers",title:"Chop the text into tokens",line:`A model can't read letters. Text is cut into common chunks called tokens, and each gets a number.`,
+   text:[`Computers calculate with numbers, so text is first split into chunks from a fixed vocabulary. A common word is usually one token; a rare word is split into several pieces. As a rough guide, a token is about four characters of English.`,`The vocabulary is built once, before training, by finding the chunks that occur most often in sample text. The same tokeniser is then used for training and for every later chat.`],
+   analogy:`Building with standard bricks: common shapes come as one piece, unusual ones are assembled from smaller pieces.`,remember:`The model sees token numbers, not letters. That's why spelling and counting letters can trip it up.`,real:`Llama 3 uses a vocabulary of about 128,000 tokens.`}},
+ {id:"design",name:"Design the network",color:"var(--s3)",
+  plain:{label:"Design",sub:"an empty brain",title:"Build an empty network",line:`Engineers choose the shape and size of the network and fill it with random numbers. It knows nothing yet.`,
+   text:[`Almost all LLMs use a design called the transformer: a stack of identical layers. In each layer, every token looks back at the tokens before it for relevant context, then the result is processed further.`,`The network contains billions of adjustable numbers called parameters, or weights. They start out random, so at this point the model produces gibberish.`],
+   analogy:`A mixing desk with billions of sliders, all in random positions. The desk is built, but nobody has set the sound.`,remember:`People design the structure. The knowledge comes later, from training.`,real:`Llama 3.1 comes in three sizes: 8, 70 and 405 billion parameters. The 8B version has 32 layers.`}},
+ {id:"pretrain",name:"Pre-training",color:"var(--s4)",
+  plain:{label:"Pre-training",sub:"guess the next token",title:"Learn by guessing the next token",line:`Show the model text, let it guess what comes next, and nudge every weight towards a better guess. Repeat for weeks.`,
+   text:[`The model sees some text and predicts the next token. The right answer is already in the text, so no human has to mark it. The error is measured, and every weight is nudged slightly to make the right answer more likely next time.`,`Repeated over trillions of tokens, this forces the model to pick up grammar, facts, writing styles, code and some reasoning, because all of them help it guess. This is by far the most expensive stage.`],
+   analogy:`Doing fill-in-the-blank exercises on a whole library, and adjusting your intuition a tiny bit after every answer.`,remember:`The result is a "base model": it continues text well, but it isn't an assistant yet.`,real:`Llama 3 405B trained on up to 16,000 GPUs at once. The 405B version of Llama 3.1 took 30.84 million GPU hours.`}},
+ {id:"posttrain",name:"Post-training",color:"var(--s5)",
+  plain:{label:"Post-training",sub:"become an assistant",title:"Teach it to be a helpful assistant",line:`Show it good conversations, let people or programs score its answers, and adjust the weights again.`,
+   text:[`Ask a base model a question and it may reply with more questions, because that's what often follows in web text. So it's trained further on example conversations that show how an assistant should answer (fine-tuning).`,`Then the model writes several answers, and people, other models or automatic checks judge which is best. Training makes the preferred kind more likely. This is where tone, following instructions, refusing harmful requests and step-by-step reasoning are shaped.`],
+   analogy:`On-the-job coaching for a well-read graduate: they know a lot, and now learn how to deal with customers.`,remember:`Pre-training gives knowledge. Post-training gives behaviour.`,real:`In OpenAI's 2022 InstructGPT study, people preferred a 1.3-billion-parameter model with this training to the 175-billion-parameter GPT-3 without it.`}},
+ {id:"ship",name:"Test, shrink and deploy",color:"var(--s6)",
+  plain:{label:"Test & ship",sub:"freeze the weights",title:"Test it, shrink it, put it online",line:`Test skills and safety, freeze the weights, compress the model and load it onto servers.`,
+   text:[`The model takes exams on maths, code, languages and safety, and specialists try to make it misbehave. If the results are good enough, that version of the weights is frozen and released.`,`To make it cheaper to run, the numbers inside are often stored with less precision (quantisation). The finished model is then loaded onto many servers.`],
+   analogy:`Final exams, then printing the textbook. After printing, the text no longer changes.`,remember:`A released model is a file full of numbers. Updating it means making a new version.`,real:`At 16 bits per weight, an 8-billion-parameter model is about 16 GB. At 4 bits it's about 4 GB, which fits on a laptop.`}},
+ {id:"infer",name:"Inference",color:"var(--s7)",
+  plain:{label:"Inference",sub:"you ask, it answers",title:"Answer your question",line:`Your text goes in, the model predicts one token, adds it to the text, and repeats until it's done. The weights don't change.`,
+   text:[`Using the trained model is called inference. Your message, together with the conversation so far, is turned into tokens and passed through the network. Out comes a probability for every possible next token; one is picked and added, and the process repeats. That's why answers appear bit by bit.`,`Nothing is learned while this happens. The model seems to remember your chat only because the whole conversation is sent in again each time.`],
+   analogy:`Sitting the exam with a fixed brain and a notepad. You can use what's on the notepad, but it's wiped when you leave.`,remember:`Training changes the weights. Inference only reads them.`,real:`Llama 3.1 can take in up to 128,000 tokens at once: that's its context window.`}}
+];
+const SI=Object.fromEntries(STAGES.map((s,i)=>[s.id,i]));
+
+/* "Why does it do that?": [what you noticed, stage id, explanation] */
+const WHY=[
+ ["It states something false with full confidence","pretrain","Pre-training rewards text that is likely, not text that is true. When the model lacks a fact, a plausible-sounding invention is still a likely continuation. Later training, and giving it sources to read, reduces this but doesn't remove it."],
+ ["It doesn't know about recent events","data","Its knowledge ends where the data collection stopped. It can only know about later events if someone puts them in the prompt, for example through a web search."],
+ ["It miscounts the letters in a word","tokens","It sees a word as one or a few token numbers, not as letters. Spelling has to be remembered as a fact, instead of being read off."],
+ ["The same question gives different answers","infer","The next token is usually picked at random, weighted by probability. Try this in the Sampling view."],
+ ["It forgot the start of a long chat","infer","The model only sees what fits in its context window. Apps often cut or summarise older messages when a chat gets long, and details in very long inputs are also easier to miss."],
+ ["It's weaker in my language","data","There was far less text in that language to learn from. The tokeniser often splits it into more pieces too, which makes it slower and more expensive."],
+ ["It agrees with me too easily","posttrain","People tend to give higher scores to agreeable answers, so training on their preferences can teach flattery along with helpfulness."],
+ ["I corrected it, and the next day it made the same mistake","infer","Chatting doesn't change the weights. The correction was only in that conversation. Memory features work by saving notes and adding them to later prompts."]
+];
+
+const PHASES=[
+ {id:"input",short:"Goes in",name:"What goes in",q:"What does the process start with?",text:`Every process starts with tokens. What differs is where they come from, and whether the right answer comes with them.`},
+ {id:"compute",short:"Computes",name:"What the model does",q:"Which calculation runs?",text:`The forward pass, tokens in and probabilities out, is the same everywhere. Only processes that train the model add a backward pass.`},
+ {id:"signal",short:"Comes out",name:"What comes out, and how it's judged",q:"What happens to the output?",text:`In training, the output is only a means to measure an error. In use, the output is the product.`},
+ {id:"change",short:"Changes",name:"What changes",q:"Is anything different afterwards?",text:`This is the dividing line. Either the weights are updated, permanently and for everyone, or only the text in the context changes, for this one request.`},
+ {id:"cost",short:"Costs",name:"What it costs",q:"How much hardware, time and money?",text:`Training is a large cost paid up front. Inference is a small cost paid again for every token, and for a popular model it can add up to more.`}
+];
+const PI=Object.fromEntries(PHASES.map((p,i)=>[p.id,i]));
+
+const ITEMS={
+/* ---------------- TRAINING VS INFERENCE ---------------- */
+train:{name:"Training",full:"making the model",color:"var(--k2)",
+ actors:[["data","Training data","trillions of tokens"],["model","Model","weights"],["loss","Loss","how wrong?"],["opt","Optimiser","adjusts weights"]],
+ ph:{
+  input:{s:[["data","model","a batch of text sequences"],["data","loss","the same text, shifted by one = answers"]],t:`Large batches of existing text. The text is its own answer key: for every position, the correct next token is already known. This is called self-supervised learning.`},
+  compute:{s:[["model","loss","forward: predictions for all positions at once"],["loss","model","backward: blame for every weight"]],t:`A forward pass predicts the next token at every position in parallel. A backward pass (backpropagation) then works out how much each weight contributed to the error. Forward and backward together cost about three times as much as forward alone.`},
+  signal:{s:[["model","loss","P(correct token) = 0.02"],["loss","=","loss = −ln(0.02) = 3.9"],["loss","=","averaged over the whole batch"]],t:`The predictions are compared with the real next tokens and boiled down to one number, the loss. Then the predictions are thrown away. Nobody reads them.`},
+  change:{s:[["loss","opt","gradients"],["opt","model","weight −= learning rate × gradient"],["model","=","all weights are slightly different"]],t:`Every weight is nudged a little after every batch, over hundreds of thousands of steps. From time to time the weights are saved as a checkpoint.`},
+  cost:{s:[["data","model","weeks to months, once per version"],["model","opt","thousands of linked GPUs"],["opt","=","extra memory: gradients + optimiser state"]],t:`Thousands of GPUs work as one machine for weeks. Memory must hold the weights, the gradients, the optimiser's state and the intermediate results. What matters is throughput: how many tokens are processed per day.`}}},
+infer:{name:"Inference",full:"using the model",color:"var(--k1)",
+ actors:[["user","You","prompt"],["model","Model","weights (frozen)"],["samp","Sampler","picks a token"],["ctx","Context","text so far"]],
+ ph:{
+  input:{s:[["user","ctx","your message"],["ctx","=","system prompt + history + message"],["ctx","model","everything, as tokens"]],t:`Your prompt, plus everything the app adds: its instructions, the conversation so far and any documents. There is no answer key, because nobody knows the right answer yet.`},
+  compute:{s:[["ctx","model","read the prompt (all tokens at once)"],["model","samp","forward pass → 1 token"],["model","samp","forward pass → 1 more token"],["model","=","no backward pass"]],t:`Forward passes only. The prompt is read in one go, then each new token needs its own pass, because it depends on the one before.`},
+  signal:{s:[["model","samp","probability for every token"],["samp","ctx","append the chosen token"],["ctx","user","stream it to the screen"]],t:`The probabilities are the product. A sampler picks one token, it's added to the text and shown to you. Nothing checks whether it was right.`},
+  change:{s:[["samp","ctx","only the text grows"],["model","=","weights: exactly the same as before"],["ctx","=","forgotten when the request ends"]],t:`Only the context grows. The weights are read, never written, so millions of people can use the same copy. A provider may use chats to train a later version, but that is a separate training run.`},
+  cost:{s:[["user","model","seconds per request, all day long"],["model","=","one GPU, or a few for large models"],["model","user","billed per token"]],t:`From a phone or laptop for small models to a server with several GPUs for large ones. What matters is latency, meaning how fast the first and following tokens appear, and how many users can share a GPU.`}}},
+/* ---------------- WAYS OF TRAINING ---------------- */
+pre:{name:"Pre-training",full:"learn language and facts",color:"var(--k2)",
+ actors:[["src","Web, books, code","unlabelled"],["m","Model","random → base"],["j","Loss","next-token error"]],
+ ph:{
+  input:{s:[["src","m","trillions of tokens of plain text"]],t:`Unlabelled text in huge quantities. No human writes the answers.`},
+  compute:{s:[["m","j","predict every next token"],["j","m","backpropagate the error"]],t:`Next-token prediction, over and over. The task is simple, but doing it well requires grammar, facts and some reasoning.`},
+  signal:{s:[["src","j","the real next token"],["m","j","the predicted probability"]],t:`The judge is the text itself: how much probability did the model give to the token that really came next?`},
+  change:{s:[["j","m","update all weights, from random"],["m","=","result: a base model"]],t:`All weights, starting from random. The result can continue any text, but doesn't reliably follow instructions.`},
+  cost:{s:[["src","m","weeks to months, thousands of GPUs"]],t:`Usually by far the largest share of the computing cost. Few organisations do this for large models.`}}},
+sft:{name:"Supervised fine-tuning",full:"SFT · copy good examples",color:"var(--k1)",
+ actors:[["src","Example chats","ideal answers"],["m","Model","base → instruct"],["j","Loss","next-token error"]],
+ ph:{
+  input:{s:[["src","m","thousands to millions of ideal answers"]],t:`Conversations that show the wanted behaviour, written by people or generated by a stronger model and then filtered.`},
+  compute:{s:[["m","j","predict the ideal answer's tokens"],["j","m","backpropagate the error"]],t:`Exactly the same calculation as pre-training, on different data. Usually only the assistant's part of the conversation counts towards the loss.`},
+  signal:{s:[["src","j","the ideal answer"],["m","j","how likely was it?"]],t:`The judge is the example answer. The model is rewarded for imitating it token by token, even if another answer would be just as good.`},
+  change:{s:[["j","m","small updates, low learning rate"],["m","=","learns the chat format and style"]],t:`Small changes to all weights, or only to small add-on matrices (LoRA). It's good for format and style, and less reliable for adding new facts.`},
+  cost:{s:[["src","m","hours to days, few GPUs"]],t:`Tiny compared with pre-training. The cost is in making good examples.`}}},
+pref:{name:"Preference training",full:"RLHF, DPO · learn what people prefer",color:"var(--k3)",
+ actors:[["src","Prompts","no answers given"],["m","Model","writes answers"],["j","Judges","people or a model"]],
+ ph:{
+  input:{s:[["src","m","a prompt"],["m","=","writes answer A and answer B"]],t:`Prompts only. The model writes several answers itself.`},
+  compute:{s:[["m","j","A and B"],["j","m","preferred answer: more likely"]],t:`RLHF first trains a reward model to imitate human judges, then trains the LLM to score highly with it. DPO skips the reward model and learns directly from the pairs.`},
+  signal:{s:[["m","j","answer A, answer B"],["j","=","A is better than B"]],t:`A comparison instead of a perfect answer. Picking the better of two is much easier for people than writing the ideal one.`},
+  change:{s:[["j","m","shift towards preferred answers"],["m","=","kept close to the old model"]],t:`Tone, helpfulness and refusals. A penalty keeps the model near its starting point, otherwise it learns tricks that please the judge without being better (reward hacking).`},
+  cost:{s:[["src","j","human judgement is the bottleneck"]],t:`Moderate computing cost, but collecting careful human judgements is slow and expensive. AI judges following written rules can do part of the work.`}}},
+rl:{name:"RL with checkable answers",full:"reasoning models",color:"var(--k5)",
+ actors:[["src","Problems","maths, code"],["m","Model","reasons, answers"],["j","Checker","tests, answers"]],
+ ph:{
+  input:{s:[["src","m","a problem with a checkable result"]],t:`Problems where a program can check the result: maths with a known answer, or code with tests.`},
+  compute:{s:[["m","=","many attempts, long reasoning"],["m","j","final answers"],["j","m","reinforce attempts that worked"]],t:`The model tries each problem many times, writing out its reasoning. Attempts that end correctly are made more likely. Generating all those attempts is inference inside the training loop.`},
+  signal:{s:[["m","j","answer: 42"],["j","=","correct → 1, wrong → 0"]],t:`An automatic pass or fail. No human is needed, so it can run at a large scale. How the model got there is usually not graded.`},
+  change:{s:[["j","m","update towards successful reasoning"],["m","=","learns to plan, check and retry"]],t:`The model learns habits such as breaking a problem down, checking its work and trying another way. The answers get better, but also longer.`},
+  cost:{s:[["m","j","many long attempts per problem"]],t:`Growing fast, because every problem needs many long attempts. These models also cost more to use, since they write more tokens before answering.`}}},
+/* ---------------- WAYS TO CUSTOMISE ---------------- */
+prompt:{name:"Prompting",full:"just ask better",color:"var(--k1)",
+ actors:[["u","You","instructions, examples"],["ctx","Context","this request only"],["m","Model","frozen"]],
+ ph:{
+  input:{s:[["u","ctx","role, rules, a few examples"]],t:`Clear instructions, background and a few worked examples in the prompt.`},
+  compute:{s:[["ctx","m","normal forward passes"]],t:`Normal inference. The model picks up the pattern from the examples while reading them. This is called in-context learning.`},
+  signal:{s:[["m","u","answer in the style you showed"]],t:`An answer that follows your instructions. You judge it yourself and adjust the prompt.`},
+  change:{s:[["ctx","=","only the text of this request"],["m","=","weights unchanged"]],t:`Nothing permanent. The instructions have to be sent along every time.`},
+  cost:{s:[["u","m","minutes to try, a few more tokens"]],t:`Almost nothing, so always try this first.`}}},
+rag:{name:"Retrieval (RAG)",full:"let it look things up",color:"var(--k3)",
+ actors:[["u","You","question"],["db","Search index","your documents"],["ctx","Context","question + passages"],["m","Model","frozen"]],
+ ph:{
+  input:{s:[["u","db","search with the question"],["db","ctx","the best-matching passages"]],t:`Your question is first used to search your own documents. The best passages are pasted into the prompt.`},
+  compute:{s:[["ctx","m","question + passages"],["m","=","reads, then answers"]],t:`Normal inference on a longer prompt. The search often compares embeddings, lists of numbers that represent meaning.`},
+  signal:{s:[["m","u","answer with sources"]],t:`An answer based on the passages, which can cite them. If the search finds the wrong passages, the answer is wrong too.`},
+  change:{s:[["db","=","update a document any time"],["m","=","weights unchanged"]],t:`Only the documents. Change a file, and the next answer uses the new version.`},
+  cost:{s:[["db","ctx","a search system + longer prompts"]],t:`A search index to build and keep up to date, and more input tokens per question.`}}},
+tools:{name:"Tools and agents",full:"let it act",color:"var(--k5)",
+ actors:[["u","You","goal"],["m","Model","frozen"],["app","App","runs the tools"],["t","Tools","search, code, APIs"]],
+ ph:{
+  input:{s:[["u","m","a goal"],["app","m","a list of available tools"]],t:`A goal, plus descriptions of the tools the model may ask for.`},
+  compute:{s:[["m","app","please run search(\"…\")"],["app","t","runs it"],["t","m","result goes into the context"],["m","=","repeat until done"]],t:`The model writes a request in a fixed format. The app around it runs the tool and adds the result to the context. An agent is this loop, repeated.`},
+  signal:{s:[["t","m","real results, real errors"],["m","u","finished work"]],t:`Results from the real world, which the model can react to, for example by fixing code after a failed test.`},
+  change:{s:[["t","=","files, tickets, bookings…"],["m","=","weights unchanged"]],t:`Not the model, but possibly the world: files, emails, databases. That's why permissions and confirmations matter.`},
+  cost:{s:[["m","app","many model calls per task"]],t:`Many model calls per task, and an ever longer context. Small errors can add up over many steps.`}}},
+lora:{name:"Fine-tuning (LoRA)",full:"train a small add-on",color:"var(--k2)",
+ actors:[["u","Your examples","hundreds to thousands"],["m","Model","frozen base"],["a","Adapter","small, trainable"]],
+ ph:{
+  input:{s:[["u","m","example questions + ideal answers"]],t:`Hundreds to thousands of consistent examples of the behaviour you want.`},
+  compute:{s:[["m","a","forward and backward pass"],["a","=","only the adapter learns"]],t:`Real training, but the original weights stay frozen and only small extra matrices are adjusted.`},
+  signal:{s:[["u","a","error against your examples"]],t:`The same next-token loss as in supervised fine-tuning. Keep some examples aside to test with.`},
+  change:{s:[["a","=","a new small file of weights"],["a","m","added to the base at run time"]],t:`Behaviour that lasts, such as a format, a tone or a narrow skill. It's a poor way to add facts that change.`},
+  cost:{s:[["u","a","one GPU, hours"]],t:`Affordable, but the examples take work, and it has to be repeated when you switch to a newer base model.`}}}
+};
+
+const GROUPS={
+ tvi:{name:"Training vs inference",short:"the key difference",q:"How is making a model different from using it?",items:["train","infer"],
+  diff:{input:`Training text contains the right answers. Your prompt doesn't.`,compute:`Both run the forward pass. Only training also runs backwards.`,signal:`Training turns the output into an error and discards it. Inference gives the output to you.`,change:`Training writes the weights. Inference only reads them.`,cost:`Training is one huge job. Inference is many small ones that never stop.`},
+  verdict:`If the weights change, it's training. If they stay the same and text comes out, it's inference.`},
+ ways:{name:"Ways of training",short:"in the order they happen",q:"Which kinds of training turn random numbers into an assistant?",items:["pre","sft","pref","rl"],
+  diff:{input:`From raw text, to ideal answers, to prompts alone, to problems with a checkable result.`,compute:`The first two imitate given text. The last two let the model write, then reinforce what worked.`,signal:`The judge changes: the real next token, an ideal answer, a preference, or an automatic check.`,change:`Pre-training builds knowledge from nothing. The others steer what's already there.`,cost:`Pre-training is dominated by computing, preference training by human judgement.`},
+  verdict:`Pre-training for knowledge, SFT for format, preference training for judgement, RL for problem solving. In practice the last three overlap and are repeated.`},
+ custom:{name:"Ways to customise",short:"for your own use",q:"How do I make an existing model fit my task?",items:["prompt","rag","tools","lora"],
+  diff:{input:`Instructions, documents, tools or training examples.`,compute:`The first three are pure inference. Only fine-tuning trains.`,signal:`With retrieval and tools, the answer rests on something outside the model.`,change:`Only fine-tuning changes weights, and even then only a small add-on.`,cost:`Effort increases roughly from left to right.`},
+  verdict:`Start with a better prompt. Add retrieval if it lacks facts, and tools if it has to act. Fine-tune only if the behaviour is still wrong.`}
+};
+const COMPARE={
+ tvi:[["goal","Goal"],["weights","Weights"],["passes","Passes"],["data","Data"],["answer","Right answer known?"],["tokens","Tokens handled"],["memory","GPU memory holds"],["hw","Hardware"],["when","How often"],["metric","Optimised for"],["fail","Typical failure"]],
+ ways:[["order","Order"],["data","Data"],["judge","Who judges"],["learns","Teaches"],["scale","Scale"],["result","Result"],["risk","Risk"]],
+ custom:[["best","Best for"],["weights","Changes weights?"],["fresh","Up-to-date facts?"],["effort","Effort"],["per","Extra cost per request"],["risk","Watch out for"]]
+};
+const CMP={
+ train:{goal:"Find good weights",weights:"Updated after every batch",passes:"Forward + backward + update",data:"Trillions of tokens, prepared in advance",answer:"Yes, the text contains it",tokens:"All positions in parallel",memory:"Weights, gradients, optimiser state, activations",hw:"Up to thousands of GPUs, tightly linked",when:"Once per model version",metric:"Throughput and final quality",fail:"Loss blows up, hardware breaks, overfitting"},
+ infer:{goal:"Produce useful output",weights:"Frozen, read only",passes:"Forward only, once per new token",data:"Your prompt and context",answer:"No",tokens:"Prompt in parallel, output one by one",memory:"Weights and the KV cache",hw:"A phone up to a multi-GPU server",when:"For every request, all day",metric:"Latency and cost per token",fail:"Made-up facts, context too long, slow replies"},
+ pre:{order:"1",data:"Raw text",judge:"The real next token",learns:"Language, facts, code, patterns",scale:"Trillions of tokens, weeks to months",result:"Base model",risk:"Bad or duplicated data, huge cost of mistakes"},
+ sft:{order:"2",data:"Ideal conversations",judge:"The example answer",learns:"Chat format, style, following instructions",scale:"Thousands to millions of examples, hours to days",result:"Instruct model",risk:"Copies the examples' mistakes, forgets other skills"},
+ pref:{order:"3",data:"Prompts + comparisons",judge:"People, or a model of their preferences",learns:"Helpfulness, tone, when to refuse",scale:"Tens of thousands of comparisons and more",result:"Chat assistant",risk:"Flattery, reward hacking"},
+ rl:{order:"3–4",data:"Problems with checkable results",judge:"A program",learns:"Step-by-step problem solving",scale:"Many attempts per problem",result:"Reasoning model",risk:"Cheating the checker, overlong answers"},
+ prompt:{best:"Format, tone, one-off tasks",weights:"No",fresh:"Only what you paste in",effort:"Minutes",per:"A few more tokens",risk:"Vague instructions"},
+ rag:{best:"Questions about your documents",weights:"No",fresh:"Yes, as fresh as the index",effort:"Days to weeks",per:"A search + longer prompt",risk:"Search finds the wrong passages"},
+ tools:{best:"Live data, calculations, taking action",weights:"No",fresh:"Yes, live",effort:"Days to weeks",per:"Several model calls",risk:"Unwanted actions, instructions hidden in content it reads (prompt injection)"},
+ lora:{best:"Consistent style or a narrow skill at scale",weights:"Yes, a small add-on",fresh:"No, frozen again after training",effort:"Weeks, mostly preparing examples",per:"Little or none",risk:"Too few examples, redo for each new base model"}
+};
+
+/* Concepts: [term, meaning, stage id] */
+const CONCEPTS=[
+ {label:"The model",q:"What is an LLM made of?",intro:`The parts of the model itself. All of them are fixed once training ends.`,terms:[
+  ["Large language model (LLM)","A neural network trained to predict the next token of text. Everything else it does builds on that.","design"],
+  ["Neural network","Many simple calculations (multiply, add, bend the result) in layers, with adjustable numbers in between.","design"],
+  ["Parameter / weight","One adjustable number in the network. '8B' in a model name means 8 billion of them.","design"],
+  ["Token","A chunk of text with a number: a word, part of a word or a symbol. About four characters of English.","tokens"],
+  ["Embedding","A list of numbers that stands for a token or a text. Similar meanings get similar numbers.","design"],
+  ["Transformer","The layered design behind nearly all LLMs, published by Google researchers in 2017.","design"],
+  ["Attention","The step where each token looks at earlier tokens and collects what's relevant to it.","design"],
+  ["Mixture of experts (MoE)","A model with many sub-networks, of which only a few are used for each token. Large, but cheaper to run.","design"]]},
+ {label:"Training",q:"Which words describe learning?",intro:`The vocabulary of the training loop. You can watch most of these in the Tiny model view.`,terms:[
+  ["Loss","One number for how wrong the predictions are. Training tries to lower it.","pretrain"],
+  ["Gradient","For each weight: which direction, and how strongly, would changing it affect the loss?","pretrain"],
+  ["Backpropagation","The method that calculates all gradients in one backward sweep through the network.","pretrain"],
+  ["Gradient descent","Moving all weights a small step in the direction that lowers the loss, again and again.","pretrain"],
+  ["Learning rate","How big each step is. Too small is slow, too large makes the model unstable.","pretrain"],
+  ["Batch, step, epoch","A batch is the text processed at once, a step is one weight update, an epoch is one pass through all the data.","pretrain"],
+  ["Overfitting","Memorising the training examples instead of learning the pattern. Works on known data, fails on new data.","pretrain"],
+  ["Checkpoint","A saved copy of the weights during training, to resume from or to compare.","pretrain"]]},
+ {label:"Kinds of model",q:"What do the labels on a model mean?",intro:`Words you'll find in model names and release notes.`,terms:[
+  ["Base model","Straight out of pre-training. Continues text, doesn't reliably answer questions.","pretrain"],
+  ["Instruct / chat model","A base model after post-training. Follows instructions in a conversation.","posttrain"],
+  ["Reasoning model","Trained to write out its thinking before answering. Better at hard problems, slower and more expensive.","posttrain"],
+  ["RLHF","Reinforcement learning from human feedback: training on which answers people prefer.","posttrain"],
+  ["Distillation","Training a small model to imitate a large one.","posttrain"],
+  ["Quantisation","Storing the weights with fewer bits. Smaller and faster, with a small loss of quality.","ship"],
+  ["Open-weight model","The weights can be downloaded and run by anyone. The training data and code are often still private.","ship"],
+  ["Multimodal model","Also handles images, audio or video, usually by turning them into tokens or embeddings as well.","design"]]},
+ {label:"Using it",q:"Which words matter when I use one?",intro:`Everything here happens at inference, with frozen weights.`,terms:[
+  ["Prompt and system prompt","The text you send, and the standing instructions the app adds in front of it.","infer"],
+  ["Context window","The most tokens the model can take into account at once, usually including its own answer.","infer"],
+  ["Temperature","How adventurous the choice of the next token is. 0 always takes the most likely one.","infer"],
+  ["Hallucination","A fluent, confident statement that's false or made up.","infer"],
+  ["RAG","Retrieval-augmented generation: search for relevant documents first, then answer using them.","infer"],
+  ["Tool use / agent","The model asks an app to run something, reads the result and carries on, possibly over many steps.","infer"],
+  ["KV cache","Saved intermediate results for earlier tokens, so they aren't recalculated for each new one.","infer"],
+  ["Knowledge cutoff","The date after which the training data contains nothing.","data"]]}
+];
+
+/* ============================================================
+   HELPERS + ANIMATION ENGINE (shared with the other mini projects)
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+function S(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ANIM={paused:false};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+class Flow{
+  constructor(layer,items,{label=true,vbw=1000,onActive=null}={}){
+    this.items=items;this.vbw=vbw;this.last=-2;this.onActive=onActive;
+    let t=0;items.forEach(it=>{let L=0,seg=[];for(let i=1;i<it.pts.length;i++){const d=Math.hypot(it.pts[i][0]-it.pts[i-1][0],it.pts[i][1]-it.pts[i-1][1]);seg.push(d);L+=d;}
+      it.seg=seg;it.len=L;it.dur=Math.max(1600,Math.min(4200,L*4.2));it.start=t;t+=it.dur+450;});
+    this.total=t+1800;
+    this.trails=items.map(it=>S("polyline",{class:"trail",points:it.pts.map(p=>p.join(",")).join(" ")},layer));
+    this.dot=S("circle",{class:"pkt",r:7,cx:-50,cy:-50},layer);
+    if(label){this.pill=S("g",{class:"pill"},layer);this.pr=S("rect",{rx:5,height:20},this.pill);this.pt=S("text",{y:14,x:7},this.pill);}
+  }
+  at(it,f){let d=f*it.len;for(let i=0;i<it.seg.length;i++){if(d<=it.seg[i]||i===it.seg.length-1){const r=it.seg[i]?Math.min(1,d/it.seg[i]):1,a=it.pts[i],b=it.pts[i+1];return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r];}d-=it.seg[i];}return it.pts[0];}
+  start(){
+    if(!this.items.length)return;
+    if(reduced){this.trails.forEach(t=>t.classList.add("act"));this.dot.remove();if(this.pill)this.pill.remove();return;}
+    let last=performance.now(),el=0;
+    const loop=now=>{
+      if(!ANIM.paused)el+=now-last;last=now;
+      const tt=el%this.total;let idx=-1;
+      this.items.forEach((it,i)=>{if(tt>=it.start&&tt<it.start+it.dur)idx=i;});
+      if(idx!==this.last){this.trails.forEach((t,i)=>t.classList.toggle("act",i===idx));this.onActive&&this.onActive(idx);this.last=idx;}
+      if(idx<0){this.dot.setAttribute("cx",-50);if(this.pill)this.pill.setAttribute("transform","translate(-999,-999)");}
+      else{const it=this.items[idx],f=(tt-it.start)/it.dur,e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,[x,y]=this.at(it,e);
+        this.dot.setAttribute("cx",x);this.dot.setAttribute("cy",y);
+        if(this.pill){if(this.pt.textContent!==it.label)this.pt.textContent=it.label;const w=it.label.length*6.7+14;this.pr.setAttribute("width",w);
+          const px=Math.max(4,Math.min(this.vbw-w-4,x-w/2)),py=Math.max(2,y-34);this.pill.setAttribute("transform",`translate(${px},${py})`);}}
+      this.raf=requestAnimationFrame(loop);
+    };
+    this.raf=requestAnimationFrame(loop);
+  }
+  stop(){cancelAnimationFrame(this.raf);}
+}
+/* Animated sequence diagram: actors [[id,label,sub]], rows [from,to,label] or [lane,"=",note]. */
+function seqDiagram(A,rows,aria,lane=150,min=.85){
+  const n=A.length,W=Math.max(380,n*lane),LW=(W-20)/n,X=i=>10+LW*(i+.5),xi=id=>X(A.findIndex(a=>a[0]===id));
+  const H=58+rows.length*36+6;
+  const box=document.createElement("div");box.className="pc-svg";
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":aria,style:`min-width:${Math.round(W*min)}px`},box);
+  A.forEach((a,i)=>{S("text",{class:"lane-h",x:X(i),y:18,"text-anchor":"middle"},svg,a[1]);S("text",{class:"lane-s",x:X(i),y:33,"text-anchor":"middle"},svg,a[2]);S("line",{class:"lifeline",x1:X(i),x2:X(i),y1:42,y2:H-2},svg);});
+  const items=[];
+  rows.forEach((r,ri)=>{const y=70+ri*36;
+    if(r[1]==="="){const x=xi(r[0]),w=Math.min(W-12,r[2].length*6.4+18),cx=Math.max(6+w/2,Math.min(W-6-w/2,x));const g=S("g",{class:"snote"},svg);S("rect",{x:cx-w/2,y:y-15,width:w,height:22,rx:5},g);S("text",{x:cx,y:y,"text-anchor":"middle"},g,r[2]);}
+    else{const x1=xi(r[0]),x2=xi(r[1]),dir=x2>x1?1:-1;
+      S("line",{class:"arrow",x1,y1:y,x2:x2-dir*7,y2:y},svg);S("polygon",{class:"arrowhead",points:`${x2},${y} ${x2-dir*9},${y-5} ${x2-dir*9},${y+5}`},svg);
+      const lw=r[2].length*6.3,cx=Math.max(6+lw/2,Math.min(W-6-lw/2,(x1+x2)/2));
+      S("text",{class:"alabel",x:cx,y:y-7,"text-anchor":"middle"},svg,r[2]);items.push({pts:[[x1,y],[x2,y]],label:r[2]});}
+  });
+  const layer=S("g",{},svg);
+  return {box,flow:new Flow(layer,items,{label:false,vbw:W})};
+}
+/* Graph renderer (Deep internals): nodes, links (optional waypoints and label), animated messages routed along links. */
+const NW=142,NH=52;
+function linkPts(g,l){const a=g.nodes[l[0]],b=g.nodes[l[1]];return [[a.x,a.y],...(l[2]||[]),[b.x,b.y]];}
+function route(g,from,to){
+  if(from===to)return [from];
+  const adj={};g.links.forEach(l=>{(adj[l[0]]=adj[l[0]]||[]).push(l[1]);(adj[l[1]]=adj[l[1]]||[]).push(l[0]);});
+  const prev={[from]:null},q=[from];
+  while(q.length){const n=q.shift();if(n===to)break;(adj[n]||[]).forEach(m=>{if(!(m in prev)){prev[m]=n;q.push(m);}});}
+  const path=[];let c=to;while(c!=null){path.unshift(c);c=prev[c];}return path;
+}
+function pathPts(g,nodes){let pts=[];for(let i=0;i<nodes.length-1;i++){const a=nodes[i],b=nodes[i+1];const l=g.links.find(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a));let p=linkPts(g,l);if(l[0]!==a)p=p.slice().reverse();pts=pts.concat(i?p.slice(1):p);}return pts;}
+function drawGraph(host,g,msgs,{notes=[],aria=""}){
+  const box=document.createElement("div");box.className="scroll-x";host.appendChild(box);
+  const svg=S("svg",{viewBox:`0 0 ${g.vb[0]} ${g.vb[1]}`,role:"img","aria-label":aria},box);
+  (g.frames||[]).forEach(f=>{S("rect",{class:"frame",x:f.x,y:f.y,width:f.w,height:f.h,rx:12},svg);S("text",{class:"frame-lbl",x:f.x+12,y:f.y+16},svg,f.label);});
+  const active=new Set(),hot=new Set();
+  msgs.forEach(m=>{const r=route(g,m[0],m[1]);r.forEach(n=>active.add(n));for(let i=0;i<r.length-1;i++)hot.add([r[i],r[i+1]].sort().join("|"));});
+  g.links.forEach(l=>{const p=linkPts(g,l);S("polyline",{class:"link"+(hot.has([l[0],l[1]].sort().join("|"))?" hot":""),points:p.map(q=>q.join(",")).join(" ")},svg);
+    if(l[3]){const a=l[2]?p[1]:p[0],b=l[2]?p[2]:p[p.length-1];S("text",{class:"link-lbl",x:(a[0]+b[0])/2,y:(a[1]+b[1])/2-8,"text-anchor":"middle"},svg,l[3]);}});
+  for(const id in g.nodes){const n=g.nodes[id];const G=S("g",{class:"node"+(active.has(id)?" on":" dim"),transform:`translate(${n.x-NW/2},${n.y-NH/2})`},svg);
+    S("rect",{width:NW,height:NH,rx:9},G);S("text",{class:"t",x:NW/2,y:22,"text-anchor":"middle"},G,n.t);S("text",{class:"s",x:NW/2,y:39,"text-anchor":"middle"},G,n.s);}
+  const layer=S("g",{},svg);
+  const ol=document.createElement("ol");ol.className="log";
+  ol.innerHTML=msgs.map((m,i)=>`<li data-i="${i}"><span class="n">${i+1}</span><span><span class="who">${esc(g.nodes[m[0]].t)} → ${esc(g.nodes[m[1]].t)}</span><br>${esc(m[2])}</span></li>`).join("")+notes.map(t=>`<li class="note"><span class="n">·</span><span>${esc(t)}</span></li>`).join("");
+  host.appendChild(ol);
+  const flow=new Flow(layer,msgs.map(m=>({pts:pathPts(g,route(g,m[0],m[1])),label:m[2]})),{onActive:i=>ol.querySelectorAll("li[data-i]").forEach(li=>li.classList.toggle("act",+li.dataset.i===i)),vbw:g.vb[0]});
+  flow.start();return flow;
+}
+/* Cycles a highlight through a list of elements (respects Pause); click jumps. */
+function cycler(els,show,ms=3400){let idx=0,t=null;const go=i=>{idx=i;els.forEach((e,j)=>e.classList.toggle("on",j===i));show(i);};
+  els.forEach((e,i)=>e.addEventListener("click",()=>go(i)));go(0);
+  const tick=()=>{if(!ANIM.paused)go((idx+1)%els.length);t=setTimeout(tick,ms);};if(!reduced)t=setTimeout(tick,ms);
+  return {stop(){clearTimeout(t);}};}
+const head=(host,title,hint)=>{const h=document.createElement("div");h.className="viz-head";h.innerHTML=`<h2>${title}</h2><span class="hint">${hint}</span>`;host.appendChild(h);};
+
+/* ============================================================
+   VIEW · HIGH LEVEL
+   ============================================================ */
+const ICONS={
+ data:g=>{S("path",{d:"M-16 -12 V12 M16 -12 V12"},g);S("ellipse",{cx:0,cy:-12,rx:16,ry:6},g);S("path",{d:"M-16 0 A16 6 0 0 0 16 0 M-16 12 A16 6 0 0 0 16 12"},g);},
+ tokens:g=>{S("rect",{x:-20,y:-8,width:16,height:16,rx:3},g);S("rect",{x:0,y:-8,width:8,height:16,rx:3},g);S("rect",{x:12,y:-8,width:9,height:16,rx:3},g);},
+ design:g=>{[[-14,-10],[-14,10],[14,0]].forEach(([x,y])=>[-14,0,14].forEach(y2=>x<0&&S("line",{x1:x,y1:y,x2:0,y2},g)));[-14,0,14].forEach(y=>S("line",{x1:0,y1:y,x2:15,y2:0},g));[[-14,-10],[-14,10],[0,-14],[0,0],[0,14],[15,0]].forEach(([x,y])=>S("circle",{class:"fillc",cx:x,cy:y,r:3.6},g));},
+ pretrain:g=>{S("path",{d:"M-17 -16 V16 H18"},g);S("path",{d:"M-11 -12 C-6 8 2 8 17 10"},g);},
+ posttrain:g=>{S("path",{d:"M-18 -14 H18 V8 H-4 L-12 16 V8 H-18 Z"},g);S("path",{d:"M-7 -3 L-1 3 L9 -8"},g);},
+ ship:g=>{S("rect",{x:-15,y:-16,width:30,height:13,rx:3},g);S("rect",{x:-15,y:3,width:30,height:13,rx:3},g);S("circle",{class:"fillc",cx:-8,cy:-9.5,r:2.4},g);S("circle",{class:"fillc",cx:-8,cy:9.5,r:2.4},g);},
+ infer:g=>{S("line",{x1:-18,y1:-10,x2:14,y2:-10},g);S("line",{x1:-18,y1:0,x2:8,y2:0},g);S("line",{x1:-18,y1:10,x2:-6,y2:10},g);S("rect",{class:"fillc",x:-1,y:4,width:5,height:12},g);}
+};
+const HighView={
+  label:"High level",short:"The big picture",groups:null,
+  desc:"The life of a language model in plain language, from raw text to the answer on your screen. Click a stage, or pick a familiar oddity to see which stage causes it.",
+  steps(){return STAGES.map(s=>s.plain.label);},
+  render(host){
+    const si=state.i,X=i=>70+i*143,hit=state.why!=null?SI[WHY[state.why][1]]:-1;
+    head(host,"From raw text to an answer in seven stages","Stages 1–6 happen before you ever type a question");
+    host.insertAdjacentHTML("beforeend",`<p class="hl-summary">A large language model is a very big set of numbers that has been adjusted until it predicts the next piece of text well. Making those adjustments is <b>training</b>. Using the finished numbers to write text is <b>inference</b>.</p>`);
+    const box=document.createElement("div");box.className="scroll-x";host.appendChild(box);
+    const svg=S("svg",{viewBox:"0 0 1000 215",role:"img","aria-label":`Seven stages of a language model's life, now at ${STAGES[si].plain.title}`},box);
+    S("line",{class:"link",x1:X(0),y1:105,x2:X(6),y2:105},svg);
+    S("line",{class:"link hot",x1:X(0),y1:105,x2:X(si),y2:105,style:`--c:${STAGES[si].color}`},svg);
+    [[0,2,"prepare: no learning yet"],[3,4,"training: weights change"],[5,6,"use: weights are frozen"]].forEach(([a,b,l])=>{
+      S("text",{class:"st-s",x:(X(a)+X(b))/2,y:18,"text-anchor":"middle"},svg,l);S("path",{class:"link",d:`M${X(a)-40} 34 V26 H${X(b)+40} V34`},svg);});
+    STAGES.forEach((st,i)=>{
+      const g=S("g",{class:"station "+(i===hit?"fail":i<si?"past":i===si?"cur":"future"),transform:`translate(${X(i)},105)`,style:`--c:${st.color}`,tabindex:"0",role:"button","aria-label":`Stage ${i+1}: ${st.plain.title}`},svg);
+      S("circle",{class:"st-bg",r:34},g);ICONS[st.id](S("g",{class:"ico"},g));
+      S("text",{class:"st-n",y:-44,"text-anchor":"middle"},g,String(i+1));
+      S("text",{class:"st-l",y:58,"text-anchor":"middle"},g,st.plain.label);
+      S("text",{class:"st-s",y:75,"text-anchor":"middle"},g,st.plain.sub);
+      const pick=()=>{state.why=null;go(i);};
+      g.addEventListener("click",pick);g.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();pick();}});
+    });
+    const layer=S("g",{style:`--c:${STAGES[si].color}`},svg);
+    this.flow=new Flow(layer,[{pts:[[X(0),105],[X(si)+.01,105]],label:STAGES[si].plain.title.toLowerCase()}],{vbw:1000});this.flow.start();
+    host.insertAdjacentHTML("beforeend",`<h3 class="sub">Why does it do that?</h3><p class="subtext">Pick something you've noticed. The stage behind it is marked with a dashed red ring above.</p>`);
+    const tb=document.createElement("div");tb.className="trouble";
+    tb.innerHTML=WHY.map((t,i)=>`<button type="button" class="tbtn${state.why===i?" on":""}" data-why="${i}" aria-pressed="${state.why===i}">${esc(t[0])}</button>`).join("");
+    host.appendChild(tb);
+    if(hit>=0){const t=WHY[state.why];host.insertAdjacentHTML("beforeend",`<div class="tres"><b>Stage ${hit+1}: ${esc(STAGES[hit].plain.title)}.</b> ${esc(t[2])}</div>`);}
+  },
+  notes(n){const st=STAGES[state.i],p=st.plain;n.style.setProperty("--c",st.color);
+    return `<p class="kicker">Stage ${state.i+1} of 7 · High level</p><h2>${esc(p.title)}</h2><p class="sum">${esc(p.line)}</p>
+      ${p.text.map(t=>`<p>${esc(t)}</p>`).join("")}
+      <div class="say"><h3>Everyday comparison</h3><p>${esc(p.analogy)}</p></div>
+      <h3>Remember</h3><p>${esc(p.remember)}</p><h3>In real numbers</h3><p>${esc(p.real)}</p>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · INSIDE THE MODEL
+   One forward pass, row by row. Attention shares and probabilities are illustrative.
+   ============================================================ */
+const SENT=["The","cat","sat","on","the","mat","because","it","was"];
+const FAKE_ID=[791,8415,7731,389,279,5634,1606,433,574];
+const ATT=[[1],[.35,.65],[.1,.6,.3],[.05,.15,.5,.3],[.1,.1,.2,.35,.25],[.05,.1,.25,.2,.25,.15],[.05,.15,.35,.05,.05,.2,.15],[.05,.52,.06,.02,.04,.17,.06,.08],[.03,.3,.05,.02,.03,.12,.13,.22,.1]];
+const NEXT=[["tired",.31],["warm",.17],["soft",.12],["comfortable",.09],["hungry",.05]];
+const INSIDE=[
+ {t:"Tokens",c:"--s2",h:"Cut the text into tokens",sum:"The sentence so far becomes a row of numbers.",text:["Every token is looked up in the vocabulary and replaced by its number. In this example each word is one token; longer or rarer words would be split.","From here on, the model never sees the letters again."],say:"Tokenisation maps text to integers from a fixed vocabulary."},
+ {t:"Embeddings",c:"--s2",h:"Look up a vector for each token",sum:"Each number is swapped for a long list of numbers that captures its meaning.",text:["The embedding table has one row per token in the vocabulary. In Llama 3.1 8B, each row holds 4,096 numbers. Tokens used in similar ways end up with similar rows, purely as a result of training.","The model also needs to know the order of the tokens. Modern models usually add that inside the attention step, by rotating the vectors depending on their position (RoPE)."],say:"An embedding is a learned vector per token; position information is added so that order matters."},
+ {t:"Attention",c:"--s5",h:"Attention: look back for context",sum:"Each token collects information from the tokens before it.",text:["What does \"it\" refer to? The word alone doesn't say. In attention, \"it\" compares itself with all earlier tokens and takes in most from the ones that match, here \"cat\". Afterwards, the vector for \"it\" also carries cat-ness.","A token can only look back, never ahead. Otherwise the model could cheat in training by peeking at the answer.","Click a token to see where it looks. The thickness of an arc is its share of attention. A real model does this many times in parallel, with \"heads\" that each look for something different."],say:"Self-attention lets every token take a weighted mix of information from earlier tokens, with weights computed from how well they match."},
+ {t:"Feed-forward",c:"--s4",h:"Feed-forward: process each token",sum:"Each token's vector is now processed on its own.",text:["After collecting context, every vector passes through a small two-step network: expand to more numbers, apply a non-linear function, and shrink again.","Most of the weights sit here, and research suggests that much of the factual knowledge does too. The result is added to the vector rather than replacing it, so nothing gets lost along the way (a residual connection)."],say:"Attention moves information between tokens; the feed-forward block transforms each token on its own."},
+ {t:"Repeat",c:"--s6",h:"Repeat, layer after layer",sum:"Attention and feed-forward together form one layer. A model stacks dozens of them.",text:["Llama 3.1 8B has 32 layers. Each has the same structure but its own weights. Roughly speaking, early layers deal with word forms and grammar, later ones with meaning and with what should come next.","The amount of calculation is the same for an easy question and a hard one. If a model needs to \"think longer\", it has to write more tokens."],say:"A transformer is the same block stacked many times, with separately learned weights in each layer."},
+ {t:"Prediction",c:"--s7",h:"Predict the next token",sum:"The last token's vector is turned into a probability for every token in the vocabulary.",text:["The final vector is compared with every token in the vocabulary, giving about 128,000 scores (logits). The softmax function turns the scores into probabilities that add up to 100%.","In training, this is the point where the paths split. Training compares these probabilities with the real next word and sends the error back. Inference picks a token and carries on."],say:"The output is a probability distribution over the vocabulary, not a sentence."},
+ {t:"Append",c:"--s7",h:"Add the token and start again",sum:"The chosen token joins the text, and the whole process runs again for the next one.",text:["A single run of the model produces a single token. An answer of 500 tokens takes 500 runs. This is called autoregressive generation.","It stops when the model predicts a special end token or reaches a length limit. To avoid repeating work, results for the earlier tokens are kept in a cache; see KV cache in Deep internals."],say:"LLMs generate autoregressively: predict one token, append it, repeat until an end token."}
+];
+const InsideView={
+  label:"Inside",short:"One prediction, step by step",groups:null,
+  desc:"What happens between a sentence and the next token. This forward pass is the same in training and inference. Attention shares and probabilities are illustrative.",
+  steps(){return INSIDE.map(s=>s.t);},
+  render(host){
+    const i=state.i,cur=INSIDE[i],X=k=>150+k*88,sel=state.tok,W=1060,arcY=d=>222-Math.min(84,30+d*.13);
+    head(host,`${i+1}. ${esc(cur.h)}`,i===2?"Click a token to see where it looks":"Read from top to bottom");
+    const box=document.createElement("div");box.className="scroll-x";host.appendChild(box);
+    const svg=S("svg",{viewBox:`0 0 ${W} 490`,role:"img","aria-label":`Forward pass through a transformer: ${cur.h}`},box);
+    const row=(from,color)=>S("g",{class:"in-row"+(i>=from?"":" off"),style:`--c:var(${color})`},svg);
+    const lbl=(g,y,a,b)=>{S("text",{class:"in-lbl",x:8,y},g,a);S("text",{class:"in-sub",x:8,y:y+15},g,b);};
+    /* tokens */
+    let g=row(0,"--s2");lbl(g,30,"Tokens","text → numbers");
+    SENT.forEach((w,k)=>{const t=S("g",{class:"tok"+(i===2?" pick":"")+(i===2&&k===sel?" sel":""),transform:`translate(${X(k)-39},12)`,style:i===2?"--c:var(--s5)":""},g);
+      S("rect",{width:78,height:28,rx:6},t);S("text",{x:39,y:19,"text-anchor":"middle"},t,w);S("text",{class:"in-sub",x:X(k),y:56,"text-anchor":"middle"},g,FAKE_ID[k]);
+      if(i===2){t.setAttribute("tabindex","0");t.setAttribute("role","button");t.setAttribute("aria-label",`Show where "${w}" looks`);const f=()=>{state.tok=k;render();};t.addEventListener("click",f);t.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();f();}});}});
+    /* embeddings */
+    g=row(1,"--s2");lbl(g,92,"Embeddings","now vectors");
+    SENT.forEach((w,k)=>{for(let b=0;b<7;b++){const h=5+(((k+3)*(b+2)*37+k*11)%23);S("rect",{class:"vec",x:X(k)-27+b*8,y:112-h,width:6,height:h,rx:1.5},g);}});
+    /* attention */
+    g=row(2,"--s5");S("rect",{class:"in-band",x:104,y:132,width:810,height:116,rx:10},g);lbl(g,178,"Attention","look back");
+    SENT.forEach((w,k)=>{S("circle",{class:"vec",cx:X(k),cy:222,r:4.5},g);S("text",{class:"in-sub",x:X(k),y:241,"text-anchor":"middle"},g,i===2&&ATT[sel][k]!=null?Math.round(ATT[sel][k]*100)+"%":"");});
+    ATT[sel].forEach((a,k)=>{if(k===sel)return;const d=X(sel)-X(k);S("path",{class:"arc",d:`M${X(sel)} 222 C${X(sel)-d*.2} ${arcY(d)} ${X(k)+d*.2} ${arcY(d)} ${X(k)} 222`,"stroke-width":(1+a*14).toFixed(1),opacity:(.25+a*1.2).toFixed(2)},g);});
+    /* feed-forward */
+    g=row(3,"--s4");S("rect",{class:"in-band",x:104,y:262,width:810,height:62,rx:10},g);lbl(g,290,"Feed-forward","one by one");
+    SENT.forEach((w,k)=>{S("path",{class:"arc","stroke-width":2,d:`M${X(k)-9} 272 L${X(k)-24} 293 L${X(k)-9} 314 H${X(k)+9} L${X(k)+24} 293 L${X(k)+9} 272 Z`},g);});
+    /* repeat */
+    g=row(4,"--s6");S("path",{class:"arc","stroke-width":2.5,d:"M922 324 H946 V132 H926"},g);S("polygon",{class:"vec",points:"918,132 929,126 929,138"},g);
+    S("text",{class:"in-lbl",x:956,y:224},g,"× 32 layers");S("text",{class:"in-sub",x:956,y:240},g,"own weights");
+    /* prediction */
+    g=row(5,"--s7");lbl(g,372,"Prediction","for the last token");
+    S("path",{class:"arc","stroke-width":2,"stroke-dasharray":"4 4",d:`M${X(8)} 326 V370 H748`},g);S("polygon",{class:"vec",points:"738,370 749,364 749,376"},g);
+    NEXT.forEach(([w,p],k)=>{const y=346+k*24;S("text",{class:"in-lbl",x:330,y:y+13,"text-anchor":"end"},g,w);S("rect",{class:"pbar",x:340,y,width:p*1100,height:16,rx:3},g);S("text",{class:"in-sub",x:348+p*1100,y:y+12},g,Math.round(p*100)+"%");});
+    S("text",{class:"in-sub",x:340,y:478},g,"… and small shares for the other ~128,000 tokens");
+    /* append */
+    if(i===6){g=row(6,"--s7");const t=S("g",{class:"tok new",transform:`translate(${X(9)-39},12)`},g);S("rect",{width:78,height:28,rx:6},t);S("text",{x:39,y:19,"text-anchor":"middle"},t,"tired");}
+    const top=ATT[sel].reduce((m,a,k,A)=>k!==sel&&a>(A[m]??0)?k:m,0),D=X(sel)-X(top);
+    const arcPts=[...Array(21)].map((_,n)=>{const t=n/20,u=1-t,b=(p,q,r,s)=>u*u*u*p+3*u*u*t*q+3*u*t*t*r+t*t*t*s;return [b(X(top),X(top)+D*.2,X(sel)-D*.2,X(sel))+t*.01,b(222,arcY(D),arcY(D),222)];});
+    const Y=[26,100,222,293,293,370][Math.min(i,5)],layer=S("g",{style:`--c:var(${cur.c})`},svg);
+    const pts=i===6?[[725,354],[1040,354],[1040,60],[X(9),60],[X(9),42]]:i===4?[[X(8),293],[946,293],[946,132],[X(8),132],[X(8),293]]:i===5?[[X(8),40],[X(8),370],[740,370]]:i===2?arcPts:[[X(8),i?40:12],[X(8),Y]];
+    this.flow=new Flow(layer,[{pts,label:cur.t.toLowerCase()}],{label:i>2,vbw:W});this.flow.start();
+  },
+  notes(n){const c=INSIDE[state.i];n.style.setProperty("--c",`var(${c.c})`);
+    return `<p class="kicker">Forward pass · step ${state.i+1} of ${INSIDE.length}</p><h2>${esc(c.h)}</h2><p class="sum">${esc(c.sum)}</p>${c.text.map(t=>`<p>${esc(t)}</p>`).join("")}<div class="say"><h3>In one sentence</h3><p>${esc(c.say)}</p></div>`;},
+  stop(){this.flow&&this.flow.stop();}
+};
+
+/* ============================================================
+   VIEW · SIDE BY SIDE
+   ============================================================ */
+const SideView={
+  label:"Side by side",short:"Training vs inference, and more",groups:"cmp",
+  desc:"The same five questions for every process: what goes in, what is computed, what comes out, what changes and what it costs. Start with training vs inference, then compare the kinds of training and the ways to customise a model.",
+  steps(){return PHASES.map(p=>p.short);},
+  render(host){
+    const G=GROUPS[state.g.cmp],p=PHASES[state.i];
+    head(host,`${esc(G.name)} · ${esc(p.name)}`,esc(p.q));
+    const grid=document.createElement("div");grid.className="pgrid";host.appendChild(grid);
+    this.flows=G.items.map(id=>{const it=ITEMS[id],ph=it.ph[p.id];
+      const card=document.createElement("div");card.className="pcard";card.style.setProperty("--c",it.color);
+      card.innerHTML=`<div class="pc-head"><b>${esc(it.name)}</b><span>${esc(it.full)}</span></div>`;
+      const d=seqDiagram(it.actors,ph.s,`${it.name}: ${p.name}`,it.actors.length>3?128:150,.76);card.appendChild(d.box);
+      card.insertAdjacentHTML("beforeend",`<p class="pc-text">${esc(ph.t)}</p>`);grid.appendChild(card);d.flow.start();return d.flow;});
+  },
+  notes(n){const G=GROUPS[state.g.cmp],p=PHASES[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Question ${state.i+1} of 5 · ${esc(G.name)}</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.q)}</p><p>${esc(p.text)}</p>
+      <div class="say"><h3>The difference in this group</h3><p>${esc(G.diff[p.id])}</p></div><h3>Rule of thumb</h3><p>${esc(G.verdict)}</p>`;},
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
+};
+
+/* ============================================================
+   VIEW · TINY MODEL
+   A real model, trained live in the page: a 9×9 table of weights W. P(next | current) = softmax(W[current]).
+   Loss = mean cross-entropy over all pairs; gradient of a row = (predicted − actual), averaged.
+   ============================================================ */
+const TEXT_A="the cat sat on the mat . the dog sat on the rug . the cat saw the dog .";
+const TEXT_B="the dog saw the cat . the dog saw the rug . the dog saw the mat .";
+const pairsOf=t=>{const w=t.split(" ");return w.slice(0,-1).map((a,i)=>[a,w[i+1]]);};
+const VOC=[...new Set(TEXT_A.split(" "))],VI=Object.fromEntries(VOC.map((w,i)=>[w,i]));
+const PA=pairsOf(TEXT_A),PB=pairsOf(TEXT_B);
+const softmax=z=>{const m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s);};
+function initWeights(){let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;return VOC.map(()=>VOC.map(()=>(r()-.5)*1.6));}
+function lossOf(W,P){const Q=W.map(softmax);return -P.reduce((a,[x,y])=>a+Math.log(Math.max(Q[VI[x]][VI[y]],1e-12)),0)/P.length;}
+function trainStep(W,P,lr){const Q=W.map(softmax),G=W.map(r=>r.map(()=>0));
+  P.forEach(([x,y])=>{const i=VI[x];VOC.forEach((_,j)=>{G[i][j]+=(Q[i][j]-(j===VI[y]?1:0))/P.length;});});
+  W.forEach((r,i)=>r.forEach((_,j)=>{r[j]-=lr*G[i][j];}));}
+const LAB=[
+ {t:"Untrained",n:0,h:"Random weights",sum:"81 random numbers. The model exists, but it knows nothing.",text:["This is a real language model, just a tiny one. It knows nine tokens and has one weight for each pair: how likely is this token to follow that one? Each row of the table shows its prediction after one token.","Press Generate and you get word salad. The loss is close to 2.2, which is what pure guessing among nine tokens gives you (ln 9)."],say:"A new model has the right structure and meaningless weights."},
+ {t:"One step",n:1,h:"One training step",sum:"Predict, compare with the text, nudge the weights. The loss drops a little.",text:["One step runs through all four parts of training: forward pass (predict), loss (compare with the real next word), backward pass (find the direction for each weight) and update (nudge).","The change is small but visible. Press \"Train 1 step\" a few times and watch the row for \"sat\": the text always continues with \"on\"."],say:"Training is one simple step, forward, loss, backward, update, repeated a huge number of times."},
+ {t:"Training",n:0,auto:"train",h:"Training runs",sum:"The same step again and again. The loss falls quickly at first, then levels off.",text:["Watch patterns appear in the table: \"sat\" is followed by \"on\", \"on\" by \"the\". Nobody wrote these rules down. They come from the text.","The loss doesn't reach zero. After \"the\", the text really does continue in different ways (cat, dog, mat, rug), so spreading the bet is the best answer.","Try the learning rate: at 0.5 it crawls. At 120 it overshoots and the loss jumps around."],say:"The loss curve falls steeply, then flattens as it approaches the uncertainty that's really in the data."},
+ {t:"Fine-tuned",n:300,ft:80,h:"Fine-tuning on new text",sum:"Carry on training with a small, different text. The behaviour shifts.",text:["The trained model now sees a second text in which the dog keeps seeing things. After a few steps, \"dog\" is mostly followed by \"saw\", and \"the\" by \"dog\".","Compare the two losses: the new text gets better and the original gets worse. This is catastrophic forgetting, and it's why real fine-tuning uses small learning rates and mixed data."],say:"Fine-tuning is the same training on different data, starting from trained weights, and it can overwrite what was there."},
+ {t:"Inference",n:300,auto:"gen",h:"Inference: just use it",sum:"Tokens come out, one after another. Not a single weight changes.",text:["The model looks up the row for the latest token (outlined), picks the next token according to the probabilities, and moves on to that row.","Watch the counters: tokens generated goes up, weight updates stays the same. That's the whole difference between training and inference.","This tiny model only sees the last token, so it forgets how its sentence started. A transformer looks at the whole context, and that's what makes it so much better."],say:"Inference reads the weights and writes text. Training reads text and writes the weights."}
+];
+const LabView={
+  label:"Tiny model",short:"Train a real one, right here",groups:null,live:true,
+  desc:"A real language model with 81 weights, trained live in your browser. Train it, fine-tune it, then only use it, and watch which numbers move.",
+  steps(){return LAB.map(s=>s.t);},
+  train(n,P){const L=this.L;for(let k=0;k<n;k++){trainStep(L.W,P,L.lr);L.upd++;L.hist.push([lossOf(L.W,PA),lossOf(L.W,PB)]);if(P===PB&&L.ftAt==null)L.ftAt=L.hist.length-2;}L.mode="train";},
+  gen(){const L=this.L;if(L.out.length>=26)L.out=["the"];const p=softmax(L.W[VI[L.out[L.out.length-1]]]);let r=Math.random(),j=0;while(j<p.length-1&&(r-=p[j])>0)j++;L.out.push(VOC[j]);L.made++;L.mode="infer";},
+  reset(){const W=initWeights();this.L={W,lr:5,upd:0,made:0,out:["the"],hist:[[lossOf(W,PA),lossOf(W,PB)]],ftAt:null,mode:"idle",job:null};},
+  render(host){
+    const P=LAB[state.i];this.reset();this.train(P.n,PA);if(P.ft)this.train(P.ft,PB);if(!P.n)this.L.mode="idle";
+    head(host,`${state.i+1}. ${esc(P.h)}`,"Real calculations, no recording");
+    const d=document.createElement("div");
+    d.innerHTML=`<div class="mode" data-r="mode"></div>
+      <div class="lbtns"><button type="button" class="btn" data-a="1">Train 1 step</button><button type="button" class="btn" data-a="run">Train 200 steps</button><button type="button" class="btn" data-a="ft">Fine-tune 50 steps</button><button type="button" class="btn" data-a="gen">Generate</button><button type="button" class="btn" data-a="reset">Reset</button>
+       <label>Learning rate <select data-a="lr"><option value="0.5">0.5 (slow)</option><option value="5" selected>5 (good)</option><option value="120">120 (too high)</option></select></label></div>
+      <div class="lab"><div><h3>What the model predicts</h3><p class="cap">Row: current token. Column: next token. Numbers are percentages.</p><div class="scroll-x"><table class="heat"><thead><tr><th></th>${VOC.map(w=>`<th scope="col">${w}</th>`).join("")}</tr></thead><tbody>${VOC.map(w=>`<tr><th scope="row">${w}</th>${VOC.map(()=>"<td></td>").join("")}</tr>`).join("")}</tbody></table></div>
+        <h3 style="margin-top:16px">Training text</h3><p class="corpus">${TEXT_A}</p><h3>Fine-tuning text</h3><p class="corpus">${TEXT_B}</p></div>
+       <div><div class="stats"><div class="stat"><span>Weight updates</span><b data-r="upd"></b></div><div class="stat"><span>Tokens generated</span><b data-r="made"></b></div><div class="stat"><span>Loss, training text</span><b data-r="la"></b></div><div class="stat"><span>Loss, fine-tuning text</span><b data-r="lb"></b></div></div>
+        <h3>Generated text</h3><p class="cap">Starts with "the"; every further token is drawn from the table.</p><p class="genout" data-r="out"></p>
+        <h3>Loss on the training text</h3><p class="cap" data-r="cap"></p><svg viewBox="0 0 400 190" role="img" aria-label="Loss per training step" data-r="chart" style="display:block;width:100%"></svg></div></div>`;
+    host.appendChild(d);this.d=d;this.r=Object.fromEntries([...d.querySelectorAll("[data-r]")].map(e=>[e.dataset.r,e]));
+    this.cells=[...d.querySelectorAll(".heat tbody tr")].map(tr=>[tr,[...tr.querySelectorAll("td")]]);
+    d.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,L=this.L;
+      if(a==="reset"){const lr=L.lr;this.reset();this.L.lr=lr;}
+      else if(a==="1"){L.job=null;this.train(1,PA);}
+      else if(a==="run")this.start("train",200,PA);else if(a==="ft")this.start("train",50,PB);
+      else {L.out=["the"];this.start("gen",20);}
+      this.paint();});
+    d.querySelector("select").addEventListener("change",e=>{this.L.lr=+e.target.value;});
+    this.r.chart.addEventListener("pointermove",e=>{const b=this.r.chart.getBoundingClientRect(),n=this.L.hist.length-1,x=(e.clientX-b.left)/b.width*400;this.hover=Math.max(0,Math.min(n,Math.round((x-34)/356*Math.max(n,1))));this.chart();});
+    this.r.chart.addEventListener("pointerleave",()=>{this.hover=null;this.chart();});
+    this.hover=null;if(P.auto==="train")this.start("train",200,PA);if(P.auto==="gen")this.start("gen",Infinity);
+    this.paint();
+    const tick=()=>{const J=this.L.job;if(J&&!ANIM.paused){if(J.k==="train")this.train(1,J.P);else this.gen();if(--J.n<=0)this.L.job=null;this.paint();}
+      this.t=setTimeout(tick,this.L.job&&this.L.job.k==="gen"?550:60);};
+    this.t=setTimeout(tick,600);
+  },
+  start(k,n,P){if(reduced){const m=k==="gen"?Math.min(n,20):n;if(k==="train")this.train(m,P);else for(let i=0;i<m;i++)this.gen();return;}this.L.job={k,n,P};this.L.mode=k==="gen"?"infer":"train";},
+  paint(){const L=this.L,r=this.r,last=L.hist[L.hist.length-1],M={idle:["var(--s3)","Not trained yet","The weights are random."],train:["var(--k2)","Training","Text goes in, weights change."],infer:["var(--k1)","Inference","Weights are frozen, tokens come out."]}[L.mode];
+    r.mode.style.setProperty("--c",M[0]);r.mode.innerHTML=`<b>${M[1]}</b><span>${M[2]}</span>`;
+    r.upd.textContent=L.upd;r.made.textContent=L.made;r.la.textContent=last[0].toFixed(2);r.lb.textContent=last[1].toFixed(2);
+    r.out.innerHTML=L.out.map((w,i)=>i===L.out.length-1?`<span class="last">${w}</span>`:w).join(" ");
+    const now=L.mode==="infer"?VI[L.out[L.out.length-1]]:-1;
+    this.cells.forEach(([tr,td],i)=>{tr.classList.toggle("now",i===now);softmax(L.W[i]).forEach((p,j)=>{td[j].style.setProperty("--p",p.toFixed(3));td[j].textContent=Math.round(p*100);td[j].title=`After "${VOC[i]}": "${VOC[j]}" ${(p*100).toFixed(1)}% (weight ${L.W[i][j].toFixed(2)})`;});});
+    this.chart();},
+  chart(){const L=this.L,svg=this.r.chart,H=L.hist.map(h=>h[0]),n=H.length-1,top=Math.max(2.5,Math.ceil(Math.max(...H))),X=i=>34+356*i/Math.max(n,1),Y=v=>160-145*v/top;svg.innerHTML="";
+    [0,top/2,top].forEach(v=>{S("line",{class:"axis",x1:34,x2:390,y1:Y(v),y2:Y(v)},svg);S("text",{class:"ax-t",x:28,y:Y(v)+4,"text-anchor":"end"},svg,v.toFixed(v%1?(v*2%1?2:1):0));});
+    S("text",{class:"ax-t",x:34,y:178},svg,"0");S("text",{class:"ax-t",x:390,y:178,"text-anchor":"end"},svg,`${n} steps`);
+    if(L.ftAt!=null){S("line",{class:"lifeline",x1:X(L.ftAt),x2:X(L.ftAt),y1:15,y2:160},svg);S("text",{class:"ax-t",x:X(L.ftAt)-5,y:24,"text-anchor":"end"},svg,"fine-tuning starts");}
+    if(n)S("polyline",{class:"lossline",points:H.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")},svg);
+    const k=this.hover!=null?Math.min(this.hover,n):n;S("circle",{class:"pkt",cx:X(k),cy:Y(H[k]),r:5,style:"--c:var(--accent)"},svg);
+    this.r.cap.textContent=`Step ${k}: ${H[k].toFixed(2)}. Lower is better; pure guessing is 2.20.`;},
+  notes(n){const c=LAB[state.i];n.style.setProperty("--c",c.auto==="gen"?"var(--k1)":"var(--k2)");
+    return `<p class="kicker">Tiny model · ${state.i+1} of ${LAB.length}</p><h2>${esc(c.h)}</h2><p class="sum">${esc(c.sum)}</p>${c.text.map(t=>`<p>${esc(t)}</p>`).join("")}<div class="say"><h3>In one sentence</h3><p>${esc(c.say)}</p></div>`;},
+  stop(){clearTimeout(this.t);}
+};
+
+/* ============================================================
+   VIEW · SAMPLING
+   ============================================================ */
+const CAND=[["blue",.46],["clear",.17],["grey",.11],["falling",.08],["dark",.07],["full",.05],["the",.03],["beautiful",.015],["green",.01],["cheese",.005]];
+const SAMPLE=[
+ {t:"Greedy",T:0,k:10,p:1,h:"Temperature 0: always the favourite",sum:"The most likely token wins every time.",text:["The answer is (almost) the same on every run. That's useful for extracting data or for tests.","It can sound flat, and it isn't more truthful: if the favourite is wrong, you get the same mistake every time. Even at 0, real services can vary slightly because of how calculations are grouped on GPUs."],say:"Temperature 0 makes the output predictable, not correct."},
+ {t:"As trained",T:1,k:10,p:1,h:"Temperature 1: the model's own odds",sum:"Tokens are drawn exactly as often as the model thinks they should be.",text:["\"blue\" comes up in a bit less than half of the draws, and now and then you'll get something odd.","One odd token matters more than it seems: it becomes part of the text, and everything after it has to continue from there."],say:"At temperature 1, sampling follows the model's predicted distribution unchanged."},
+ {t:"Careful",T:.5,k:10,p:1,h:"Low temperature: play it safe",sum:"Likely tokens become even more likely. Unlikely ones all but disappear.",text:["The scores are divided by the temperature before softmax. Dividing by a number below 1 stretches the gaps between them, so the favourites pull ahead.","This is a common choice for factual answers and code."],say:"Temperature divides the logits: below 1 sharpens the distribution, above 1 flattens it."},
+ {t:"Too hot",T:2,k:10,p:1,h:"High temperature: anything goes",sum:"The gaps shrink, and unlikely tokens get a real chance.",text:["Good for brainstorming, in moderation. Too high, and the text falls apart, because sooner or later a nonsense token slips in: \"The sky is cheese\"."],say:"A high temperature buys variety at the cost of coherence."},
+ {t:"Top-k",T:1,k:3,p:1,h:"Top-k: only the best few",sum:"Keep the k most likely tokens and drop the rest.",text:["With k = 3, only blue, clear and grey stay in the draw. Their shares are scaled up so they add up to 100% again.","The weakness: k is fixed. Sometimes ten continuations make sense, sometimes only one does."],say:"Top-k cuts off the long tail at a fixed number of tokens."},
+ {t:"Top-p",T:1,k:10,p:.8,h:"Top-p: only as many as needed",sum:"Keep the most likely tokens until together they reach p.",text:["With p = 0.8, tokens are added from the top until their shares reach 80%. If the model is certain, that may be a single token; if it's unsure, many.","It's also called nucleus sampling. It is often combined with temperature."],say:"Top-p adapts the shortlist to how certain the model is."}
+];
+function dist(c){
+  let p=c.T<.01?CAND.map((_,i)=>i?0:1):softmax(CAND.map(x=>Math.log(x[1])/c.T));
+  p=p.map((v,i)=>i<c.k?v:0);let s=p.reduce((a,b)=>a+b,0),cum=0;p=p.map(v=>v/s);
+  p=p.map(v=>{const keep=cum<c.p-1e-9;cum+=v;return keep?v:0;});s=p.reduce((a,b)=>a+b,0);return p.map(v=>v/s);
+}
+const SampleView={
+  label:"Sampling",short:"Pick the next token yourself",groups:null,live:true,
+  desc:"The model only gives probabilities. How the next token is picked from them is a setting. Move the sliders, or step through the ready-made examples. The probabilities are illustrative.",
+  steps(){return SAMPLE.map(s=>s.t);},
+  render(host){
+    const c=this.c={...SAMPLE[state.i]};this.tally=CAND.map(()=>0);this.last=0;
+    head(host,`${state.i+1}. ${esc(c.h)}`,"Dashed: the model's own odds. Filled: after your settings.");
+    const d=document.createElement("div");
+    d.innerHTML=`<div class="knobs">${[["T","Temperature",0,2,.1],["k","Top-k",1,10,1],["p","Top-p",.1,1,.05]].map(([k,l,a,b,s])=>`<label><span>${l}<output data-o="${k}"></output></span><input type="range" min="${a}" max="${b}" step="${s}" value="${c[k]}" data-k="${k}"></label>`).join("")}</div>
+      <p class="sentence">The sky is <b data-r="w">…</b></p>
+      <div class="cand hd"><span>Next token</span><span></span><span class="v">Chance</span><span class="v">Drawn</span></div>
+      ${CAND.map(x=>`<div class="cand" title="Model's own odds: ${(x[1]*100).toFixed(1)}%"><span class="w">${x[0]}</span><span class="trk"><i class="raw" style="width:${x[1]*100}%"></i><i class="now"></i></span><span class="v"></span><span class="v t"></span></div>`).join("")}
+      <div class="lbtns" style="margin:14px 0 0"><button type="button" class="btn" data-n="1">Draw once</button><button type="button" class="btn" data-n="100">Draw 100 times</button><button type="button" class="btn" data-n="0">Clear the count</button></div>`;
+    host.appendChild(d);this.d=d;this.rows=[...d.querySelectorAll(".cand:not(.hd)")];
+    d.addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;c[k]=+e.target.value;this.tally.fill(0);this.paint();});
+    d.addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=+b.dataset.n;if(!n)this.tally.fill(0);for(let i=0;i<n;i++)this.draw();this.paint();});
+    this.draw();this.paint();
+    const tick=()=>{if(!ANIM.paused){this.draw();this.paint();}this.t=setTimeout(tick,1300);};if(!reduced)this.t=setTimeout(tick,1300);
+  },
+  draw(){const p=dist(this.c);let r=Math.random(),j=0;while(j<p.length-1&&(r-=p[j])>0)j++;while(!p[j])j--;this.tally[j]++;this.last=j;},
+  paint(){const p=dist(this.c),o=k=>this.d.querySelector(`[data-o="${k}"]`);
+    o("T").textContent=this.c.T.toFixed(1);o("k").textContent=this.c.k>=CAND.length?"off":this.c.k;o("p").textContent=this.c.p>=1?"off":this.c.p.toFixed(2);
+    this.d.querySelector('[data-r="w"]').textContent=CAND[this.last][0];
+    this.rows.forEach((el,i)=>{el.querySelector(".now").style.width=p[i]*100+"%";const v=el.querySelectorAll(".v");v[0].textContent=p[i]&&p[i]<.01?"<1%":Math.round(p[i]*100)+"%";v[1].textContent=this.tally[i]+"×";el.classList.toggle("cut",!p[i]);el.classList.toggle("hit",i===this.last);});},
+  notes(n){const c=SAMPLE[state.i];n.style.setProperty("--c","var(--s7)");
+    return `<p class="kicker">Sampling · inference only</p><h2>${esc(c.h)}</h2><p class="sum">${esc(c.sum)}</p>${c.text.map(t=>`<p>${esc(t)}</p>`).join("")}<div class="say"><h3>In one sentence</h3><p>${esc(c.say)}</p></div>
+      <h3>Order of the settings</h3><p>Here: temperature first, then top-k, then top-p. Real systems differ in the order, and not all of them offer every setting.</p>`;},
+  stop(){clearTimeout(this.t);}
+};
+
+/* ============================================================
+   VIEW · CONCEPTS
+   ============================================================ */
+const ConceptView={
+  label:"Concepts",short:"The words, explained",groups:null,
+  desc:"32 terms you'll keep meeting, one or two plain sentences each. The colour shows which stage of a model's life they belong to.",
+  steps(){return CONCEPTS.map(c=>c.label);},
+  render(host){const c=CONCEPTS[state.i];head(host,esc(c.label),esc(c.q));
+    host.insertAdjacentHTML("beforeend",`<div class="terms">${c.terms.map(([t,m,s])=>`<div class="term" style="--c:${STAGES[SI[s]].color}"><b>${esc(t)}</b><p>${esc(m)}</p><small>stage ${SI[s]+1} · ${esc(STAGES[SI[s]].plain.label)}</small></div>`).join("")}</div>`);},
+  notes(n){const c=CONCEPTS[state.i];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Concepts · ${state.i+1} of ${CONCEPTS.length}</p><h2>${esc(c.label)}</h2><p class="sum">${esc(c.q)}</p><p>${esc(c.intro)}</p>
+      <div class="say"><h3>All in one breath</h3><p>An LLM is a transformer with billions of weights. Pre-training sets them by predicting the next token, post-training turns the result into an assistant, and inference uses the frozen weights to write one token at a time.</p></div>`;},
+  stop(){}
+};
+
+/* ============================================================
+   VIEW · COMPARE
+   ============================================================ */
+const CompareView={
+  label:"Compare",short:"The whole group in a table",groups:"cmp",
+  desc:"Every process in the group against the same questions, with a rule of thumb.",
+  steps(){return null;},
+  render(host){
+    const G=GROUPS[state.g.cmp];head(host,`${esc(G.name)} · ${esc(G.q)}`,"Columns are processes, rows are the same questions");
+    const box=document.createElement("div");box.className="scroll-x";
+    box.innerHTML=`<table class="ctable"><thead><tr><th></th>${G.items.map(id=>`<th scope="col" style="--c:${ITEMS[id].color}">${esc(ITEMS[id].name)}<small>${esc(ITEMS[id].full)}</small></th>`).join("")}</tr></thead><tbody>`+
+      COMPARE[state.g.cmp].map(([k,l])=>`<tr><th scope="row">${esc(l)}</th>${G.items.map(id=>`<td>${esc(CMP[id][k])}</td>`).join("")}</tr>`).join("")+`</tbody></table>`;
+    host.appendChild(box);host.insertAdjacentHTML("beforeend",`<div class="verdict"><b>Rule of thumb.</b> ${esc(G.verdict)}</div>`);
+  },
+  notes(n){const k=state.g.cmp,G=GROUPS[k];n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Compare · group ${GS.cmp.indexOf(k)+1} of ${GS.cmp.length}</p><h2>${esc(G.name)}</h2><p class="sum">${esc(G.q)}</p><div class="say"><h3>Rule of thumb</h3><p>${esc(G.verdict)}</p></div>
+      <h3>Question by question</h3><ul>${PHASES.map(p=>`<li><b>${esc(p.short)}:</b> ${esc(G.diff[p.id])}</li>`).join("")}</ul>`;},
+  stop(){}
+};
+
+/* ============================================================
+   DEPTH 3 · DEEP INTERNALS
+   kind "graph" (DGRAPH id + messages), "seq" (actors + rows), "bars" (segments per bar), "table" or "bpe" (live byte-pair merges).
+   stage = which stage the topic belongs to (sets the colour).
+   ============================================================ */
+const DGRAPH={
+ attn:{vb:[1060,370],frames:[{x:210,y:20,w:640,h:330,label:"one attention head"}],
+  nodes:{x:{x:110,y:190,t:"Token vectors",s:"4,096 numbers each"},q:{x:310,y:80,t:"Query",s:"what am I looking for?"},k:{x:310,y:190,t:"Key",s:"what do I offer?"},v:{x:310,y:300,t:"Value",s:"what do I pass on?"},dot:{x:530,y:135,t:"Q · K ÷ √d",s:"match scores"},sm:{x:750,y:135,t:"Mask + softmax",s:"shares, sum = 100%"},mix:{x:750,y:300,t:"Weighted sum",s:"shares × values"},out:{x:950,y:300,t:"Join the heads",s:"add to the vector"}},
+  links:[["x","q"],["x","k"],["x","v"],["q","dot"],["k","dot"],["dot","sm"],["sm","mix"],["v","mix"],["mix","out"]]},
+ moe:{vb:[1060,340],frames:[{x:440,y:15,w:180,h:310,label:"experts"}],
+  nodes:{tok:{x:110,y:170,t:"Token vector",s:"after attention"},r:{x:320,y:170,t:"Router",s:"scores every expert"},e1:{x:530,y:70,t:"Expert 1",s:"chosen"},e2:{x:530,y:140,t:"Expert 2",s:"skipped"},e3:{x:530,y:210,t:"Expert 3",s:"chosen"},e4:{x:530,y:280,t:"Expert …n",s:"skipped"},sum:{x:760,y:170,t:"Weighted sum",s:"by router score"},out:{x:960,y:170,t:"Next layer",s:"routes again"}},
+  links:[["tok","r"],["r","e1"],["r","e2"],["r","e3"],["r","e4"],["e1","sum"],["e2","sum"],["e3","sum"],["e4","sum"],["sum","out"]]},
+ scale:{vb:[1060,350],frames:[{x:230,y:20,w:400,h:310,label:"copy A of the model"},{x:660,y:20,w:180,h:310,label:"copy B"}],
+  nodes:{data:{x:110,y:175,t:"Training data",s:"split into shards"},a1:{x:320,y:100,t:"GPU 1",s:"layers 1–16, left"},a2:{x:540,y:100,t:"GPU 2",s:"layers 1–16, right"},a3:{x:320,y:260,t:"GPU 3",s:"layers 17–32, left"},a4:{x:540,y:260,t:"GPU 4",s:"layers 17–32, right"},b:{x:750,y:175,t:"GPUs 5–8",s:"same weights"},ck:{x:950,y:175,t:"Checkpoint",s:"saved regularly"}},
+  links:[["data","a1"],["a1","a2",null,"tensor"],["a1","a3",null,""],["a2","a4"],["a3","a4"],["a4","b"],["data","b",[[110,340],[750,340]]],["b","ck"]]},
+ lora:{vb:[1060,320],frames:[],
+  nodes:{x:{x:110,y:160,t:"Input vector",s:"4,096 numbers"},w:{x:420,y:70,t:"Weights W",s:"frozen · 16.8M"},a:{x:320,y:250,t:"Matrix A",s:"4,096 → 8"},b:{x:530,y:250,t:"Matrix B",s:"8 → 4,096"},add:{x:740,y:160,t:"Add",s:"W·x + B·A·x"},out:{x:950,y:160,t:"Output vector",s:"adjusted behaviour"}},
+  links:[["x","w"],["x","a"],["a","b"],["w","add"],["b","add"],["add","out"]]},
+ agent:{vb:[1060,350],frames:[],
+  nodes:{user:{x:110,y:90,t:"You",s:"a goal"},ctx:{x:330,y:90,t:"Context",s:"everything so far"},llm:{x:560,y:90,t:"LLM",s:"frozen weights"},app:{x:790,y:90,t:"App / harness",s:"parses, checks"},perm:{x:950,y:260,t:"Permission check",s:"may it do this?"},tool:{x:620,y:260,t:"Tool",s:"search, code, API"},ans:{x:950,y:180,t:"Answer",s:"no more tool calls"}},
+  links:[["user","ctx"],["ctx","llm"],["llm","app"],["app","perm",[[860,175],[860,260]]],["perm","tool"],["tool","ctx",[[330,260]]],["app","ans"]]}
+};
+const DG={dm:{name:"The model",short:"architecture"},dt:{name:"Training",short:"writing the weights"},di:{name:"Inference",short:"reading the weights"}};
+const DEEPT={
+ dm:[
+  {title:"How a tokeniser is built (BPE)",stage:"tokens",kind:"bpe",
+   sum:`Start with single letters and keep merging the most frequent neighbouring pair.`,
+   text:[`Byte-pair encoding (BPE) is a common way to build the vocabulary. The table runs the real algorithm on a mini text in which "low" occurs 5 times, "lower" 2, "newest" 6 and "widest" 3 times. Every merge adds one token to the vocabulary.`,`After a few merges, "est" is a token of its own, without anyone knowing grammar: it's simply frequent. Real tokenisers do about 100,000 merges or more, starting from bytes, so any text, emoji or language can be represented.`,`This is a separate, short training step with no neural network. The merges are then fixed, because the model's embeddings depend on them.`],
+   facts:[`BPE`,`merges are ordered`,`starts from bytes`,`vocabulary fixed before pre-training`],
+   say:`BPE repeatedly merges the most frequent adjacent pair, so common words become one token and rare words fall apart into pieces.`},
+  {title:"Attention: query, key, value",stage:"design",kind:"graph",g:"attn",
+   sum:`Every token asks a question, every earlier token offers a label, and good matches pass on their content.`,
+   m:[["x","q","multiply by W_Q"],["x","k","multiply by W_K"],["x","v","multiply by W_V"],["q","dot","compare each query…"],["k","dot","…with each earlier key"],["dot","sm","hide future tokens, turn into shares"],["sm","mix","how much to take from each token"],["v","mix","the content itself"],["mix","out","combine all heads, project back"]],
+   text:[`Three learned matrices turn each vector into a query, a key and a value. The dot product of a query and a key measures how well they match. Dividing by √d keeps the scores in a range where softmax still has useful gradients.`,`The causal mask sets scores for future tokens to minus infinity, so softmax gives them exactly 0%. Several heads run in parallel, each with its own matrices.`,`Comparing every token with every earlier one means the work grows with the square of the length, which is why long contexts are expensive. Many models let several query heads share keys and values (grouped-query attention); Llama 3.1 8B has 32 query heads but only 8 key/value heads.`],
+   facts:[`softmax(QKᵀ/√d)·V`,`causal mask`,`multi-head`,`GQA`,`O(n²)`],
+   say:`Attention computes softmax(QKᵀ/√d)·V: matches between queries and keys decide how much of each value flows into a token.`},
+  {title:"Where 8 billion parameters sit",stage:"design",kind:"bars",unit:"billion parameters",
+   sum:`Llama 3.1 8B taken apart. Most weights are in the feed-forward blocks, not in attention.`,
+   legend:[["Embedding + output","--k1"],["Attention","--k2"],["Feed-forward","--k3"]],
+   bars:[["Whole model",[1.051,1.342,5.637],"8.03 billion","All 32 layers plus the tables at the start and end."],["One layer",[0,.0419,.1762],"0.22 billion","Attention 41.9 million, feed-forward 176.2 million."]],
+   text:[`You can work this out from the published sizes: width 4,096, 32 layers, feed-forward width 14,336, 32 query heads, 8 key/value heads and 128,256 vocabulary entries.`,`Attention per layer: W_Q and the output matrix are 4,096 × 4,096 each, W_K and W_V are 4,096 × 1,024 each. That's 41.9 million. Feed-forward: three matrices of 4,096 × 14,336, together 176.2 million.`,`The embedding table and the output table are 128,256 × 4,096 each, or 525 million apiece. The normalisation layers add well under a million.`],
+   facts:[`width 4,096`,`32 layers`,`FFN 14,336`,`70% feed-forward`],
+   say:`About 70% of the weights in a model like Llama 3.1 8B are in the feed-forward blocks, 17% in attention and 13% in the embedding and output tables.`},
+  {title:"Mixture of experts",stage:"design",kind:"graph",g:"moe",
+   sum:`A big model that only uses a small part of itself for each token.`,
+   m:[["tok","r","which experts fit?"],["r","e1","score 0.7"],["r","e3","score 0.3"],["e1","sum","result 1"],["e3","sum","result 3"],["sum","out","combined vector"]],
+   text:[`Instead of one large feed-forward block per layer, there are many smaller ones, the experts. A small router picks a few of them for each token, and only those are calculated.`,`DeepSeek-V3, for example, has 671 billion parameters but uses only 37 billion for each token. That gives it the knowledge capacity of a large model at closer to the computing cost of a small one.`,`All experts still have to be in memory, and training must keep the router from always picking the same ones. The specialisation rarely matches human subjects: it's more often about kinds of tokens than "the maths expert".`],
+   facts:[`total vs active parameters`,`router`,`DeepSeek-V3: 671B / 37B`,`load balancing`],
+   say:`MoE decouples model size from cost per token: many experts in memory, only a few used for each token.`}
+ ],
+ dt:[
+  {title:"One training step in detail",stage:"pretrain",kind:"seq",
+   sum:`Forward, loss, backward, clip, update: the loop that runs hundreds of thousands of times.`,
+   actors:[["d","Data loader","next batch"],["f","Layers 1 … n","weights W"],["l","Loss","cross-entropy"],["o","AdamW","optimiser state m, v"]],
+   rows:[["d","f","tokens 1 … n"],["f","=","forward: keep every layer's results"],["f","l","logits for every position"],["d","l","targets: tokens 2 … n+1"],["l","f","backward: ∂loss/∂W, last layer first"],["f","o","gradients"],["o","=","clip large gradients, average with history"],["o","f","W ← W − lr · m/√v − weight decay"],["f","=","clear the gradients, next batch"]],
+   text:[`The loss is cross-entropy: minus the logarithm of the probability given to the correct token. A probability of 1 gives a loss of 0; a probability of 0.01 gives 4.6.`,`Backpropagation is the chain rule from calculus, applied from the last layer to the first. It needs the intermediate results of the forward pass, which is why training needs so much memory.`,`AdamW keeps two running averages for every weight: the gradient (m) and its square (v). Weights with consistently small gradients still make progress, and noisy ones are damped. The learning rate starts low, rises during a warm-up and then declines.`],
+   facts:[`−log p(correct)`,`chain rule`,`AdamW`,`warm-up + decay`,`gradient clipping`],
+   say:`A step is forward, cross-entropy loss, backpropagation, gradient clipping and an AdamW update, with a learning rate that warms up and then decays.`},
+  {title:"Why training needs more memory",stage:"pretrain",kind:"bars",unit:"GB",
+   sum:`The same 8-billion-parameter model needs about eight times the memory to train as to run.`,
+   legend:[["Weights","--k1"],["Gradients","--k2"],["Optimiser state","--k3"]],
+   bars:[["Training, 32-bit",[32.1,32.1,64.2],"128 GB","4 bytes each for the weight, its gradient and Adam's two averages: 16 bytes per parameter. Activations come on top."],["Inference, 16-bit",[16.1,0,0],"16 GB","Weights only. The KV cache comes on top."],["Inference, 4-bit",[4,0,0],"4 GB","Quantised weights, small enough for many laptops."]],
+   text:[`Inference needs the weights and a cache. Training also needs a gradient for each weight, two running averages for AdamW, and the intermediate results of every layer until the backward pass has used them.`,`The chart shows the simple textbook case of training in 32-bit. Real training mixes precisions: 16-bit or even 8-bit for the calculations, higher precision for the update. That saves a good part, but the gap remains.`,`One trick is to discard intermediate results and recalculate them during the backward pass (activation checkpointing): less memory, more computing.`],
+   facts:[`16 bytes per parameter`,`mixed precision`,`activation checkpointing`,`8.03B parameters`],
+   say:`Training stores weights, gradients, optimiser state and activations; inference only stores weights and the KV cache.`},
+  {title:"Training on thousands of GPUs",stage:"pretrain",kind:"graph",g:"scale",
+   sum:`Split the data, split the layers, split the matrices, and keep everything in step.`,
+   m:[["data","a1","batch for copy A"],["data","b","different batch for copy B"],["a1","a2","tensor parallel: each matrix is split"],["a2","a4","pipeline parallel: later layers elsewhere"],["a4","b","data parallel: average the gradients"],["b","ck","save weights + optimiser state"]],
+   text:[`A large model doesn't fit on one GPU, so three splits are combined. Data parallelism: several copies work on different data and average their gradients. Tensor parallelism: each large matrix is divided among GPUs. Pipeline parallelism: different GPUs hold different layers.`,`After every step the GPUs must exchange their gradients, so the network between them matters as much as the chips do.`,`At this scale something is always failing. In a 54-day period of training Llama 3 405B, Meta counted 466 interruptions, 419 of them unplanned. Regular checkpoints and automatic restarts keep the loss of time small.`],
+   facts:[`data / tensor / pipeline`,`all-reduce`,`up to 16K GPUs`,`466 interruptions in 54 days`],
+   say:`Large runs combine data, tensor and pipeline parallelism, and rely on fast networks and checkpoints because hardware failures are routine.`},
+  {title:"Scaling: size, data and compute",stage:"pretrain",kind:"table",
+   sum:`More parameters, more data and more compute lower the loss predictably. The balance between them matters.`,
+   cols:["Model","Parameters","Training tokens","Tokens per parameter"],
+   rows:[["GPT-3 (2020)","175 billion","0.3 trillion","about 2"],["Chinchilla (2022)","70 billion","1.4 trillion","20"],["Llama 3 405B (2024)","405 billion","15.6 trillion","about 39"],["DeepSeek-V3 (2024)","671 billion (37 active)","14.8 trillion","about 22 (400 active)"],["Llama 3.1 8B (2024)","8 billion","15+ trillion","about 1,900"]],
+   text:[`Scaling laws describe how the loss falls as a smooth curve when you add parameters, data and compute. That lets teams test small models first and predict how a large one will turn out.`,`In 2022, DeepMind's Chinchilla showed that earlier models were too big for the amount of text they had seen. With 70 billion parameters and more data, it beat much larger models.`,`Since then, small models have been trained on far more text than that balance suggests. It wastes some training compute, but gives a small model that's cheap to run for years. The last column is our own division of the published figures.`],
+   facts:[`loss ∝ power law`,`Chinchilla`,`overtraining on purpose`],
+   say:`Chinchilla found that data should grow along with model size; today's small models are deliberately trained far longer because that makes inference cheaper.`},
+  {title:"RLHF and DPO",stage:"posttrain",kind:"seq",
+   sum:`Two ways to turn "A is better than B" into weight updates.`,
+   actors:[["p","People","compare answers"],["r","Reward model","imitates people"],["m","LLM","being trained"],["ref","Old copy","frozen reference"]],
+   rows:[["m","p","answer A, answer B"],["p","r","A > B, thousands of times"],["r","=","RLHF 1: learn to predict the score"],["m","r","new answers"],["r","m","RLHF 2: score → update (PPO)"],["ref","m","penalty for drifting too far"],["p","m","DPO: learn from A > B directly"]],
+   text:[`RLHF works in two steps. A reward model learns to predict which answer people would prefer. Then the LLM generates answers, the reward model scores them, and reinforcement learning (for example PPO) makes high-scoring answers more likely.`,`The reward model is only an approximation, and a model that's pushed too hard finds its gaps, for example that longer or more flattering answers score better. The penalty for moving away from the old copy (KL divergence) limits this.`,`Direct preference optimisation (DPO, 2023) removes the reward model: a formula raises the probability of the preferred answer relative to the rejected one. It's simpler and more stable, but it learns from existing pairs instead of trying out new answers.`],
+   facts:[`reward model`,`PPO`,`KL penalty`,`DPO`,`reward hacking`],
+   say:`RLHF trains a reward model and optimises against it with RL; DPO optimises directly on preference pairs with an ordinary loss.`},
+  {title:"LoRA: training a small add-on",stage:"posttrain",kind:"graph",g:"lora",
+   sum:`Leave the big matrix alone and learn a slim correction next to it.`,
+   m:[["x","w","original path, frozen"],["x","a","squeeze to 8 numbers"],["a","b","expand again"],["w","add","original result"],["b","add","learned correction"],["add","out","sum of both"]],
+   text:[`A 4,096 × 4,096 matrix has 16.8 million weights. LoRA adds two slim matrices, 4,096 × 8 and 8 × 4,096, with 65,536 weights together: 256 times fewer. Only these are trained.`,`It works because the change needed for a new task is usually simple, even though the original matrix isn't. Fewer trainable weights also mean fewer gradients and less optimiser state, so it fits on a single GPU.`,`The adapter is a small file. It can be merged into the weights, or many adapters can share one base model on the same server. QLoRA goes further and keeps the frozen base in 4-bit.`],
+   facts:[`rank r = 8`,`65,536 vs 16.8M`,`QLoRA`,`adapters can be swapped`],
+   say:`LoRA freezes the weights W and learns a low-rank correction B·A, which cuts the trainable parameters by orders of magnitude.`}
+ ],
+ di:[
+  {title:"Prefill, decode and the KV cache",stage:"infer",kind:"seq",
+   sum:`Why there's a short wait before the first word, and a steady flow after it.`,
+   actors:[["u","You","prompt"],["g","GPU","forward passes"],["c","KV cache","keys + values so far"],["o","Output","tokens"]],
+   rows:[["u","g","prompt: 1,000 tokens"],["g","=","PREFILL: all 1,000 in one parallel pass"],["g","c","store keys + values for 1,000 tokens"],["g","o","token 1 (end of the first wait)"],["o","g","DECODE: only the new token goes in"],["c","g","read the keys + values of all earlier ones"],["g","c","add one more entry"],["g","o","token 2, then 3, 4, 5 …"]],
+   text:[`Prefill reads the whole prompt in parallel. It keeps the GPU's calculators busy and determines the time to the first token.`,`Decode produces one token at a time. Thanks to the KV cache, only the newest token has to be calculated; the keys and values of all earlier tokens are read from memory.`,`Decode is usually limited by memory speed, not by calculation: for every token, all the weights have to be read once. A 16 GB model on a GPU that reads about 3,350 GB per second can't exceed roughly 200 tokens per second for a single user.`],
+   facts:[`time to first token`,`tokens per second`,`compute-bound vs memory-bound`,`prompt caching`],
+   say:`Prefill processes the prompt in parallel and is limited by compute; decode goes token by token with a KV cache and is limited by memory bandwidth.`},
+  {title:"What a long context costs",stage:"infer",kind:"bars",unit:"GB",
+   sum:`The KV cache grows with every token. At full context it's as big as the model itself.`,
+   legend:[["Weights (16-bit)","--k1"],["KV cache, one user","--k5"]],
+   bars:[["8,000 tokens",[16.1,1.05],"17 GB","A long article."],["32,000 tokens",[16.1,4.2],"20 GB","A short book."],["128,000 tokens",[16.1,16.8],"33 GB","The full context window of Llama 3.1 8B."]],
+   text:[`For Llama 3.1 8B, each token stores a key and a value in 32 layers, for 8 heads of 128 numbers, with 2 bytes each: 2 × 32 × 8 × 128 × 2 = 131,072 bytes, or 128 KB per token.`,`That's for one conversation. With 50 users at the same time, the cache can take far more room than the weights. This is why providers charge for long inputs, and why much research goes into smaller caches.`,`If many requests start with the same text, such as a long system prompt, its cache can be stored and reused (prompt caching).`],
+   facts:[`128 KB per token`,`per conversation`,`GQA shrinks it`,`prompt caching`],
+   say:`KV cache size is 2 × layers × KV heads × head size × bytes × tokens, and at long contexts it rivals the weights.`},
+  {title:"Quantisation",stage:"ship",kind:"bars",unit:"GB",
+   sum:`Store each weight with fewer bits: smaller, faster and usually almost as good.`,
+   legend:[["Llama 3.1 8B weights","--k1"]],
+   bars:[["32-bit",[32.1],"32 GB","Full precision. Rarely used for running a model."],["16-bit",[16.1],"16 GB","The usual starting point."],["8-bit",[8],"8 GB","Hardly any measurable loss in most tests."],["4-bit",[4],"4 GB","A small loss, popular on laptops. Below this, quality drops faster."]],
+   text:[`The weights are divided into small blocks. For each block, a scale factor is stored, and every weight becomes a small whole number. At run time: weight ≈ number × scale.`,`Because decode is limited by reading memory, a model of half the size can also write almost twice as fast.`,`Usually it's applied after training. In quantisation-aware training, the model already practises with rounded weights and copes better with them. Small models tend to suffer more than large ones.`],
+   facts:[`block-wise scale`,`GPTQ, AWQ, GGUF`,`quantisation-aware training`,`real files slightly larger`],
+   say:`Quantisation maps weights to low-bit integers with a scale per block, trading a little accuracy for a lot of memory and speed.`},
+  {title:"Serving many users: continuous batching",stage:"infer",kind:"seq",
+   sum:`New requests jump on after every token instead of waiting for the whole group to finish.`,
+   actors:[["q","Queue","waiting requests"],["s","Scheduler","decides every step"],["g","GPU","one shared batch"],["u","Users","streams"]],
+   rows:[["q","s","A, B and C arrive"],["s","g","step 1: A B C"],["g","u","one token each"],["g","=","B is finished, its cache is freed"],["q","s","D has been waiting"],["s","g","step 2: A D C"],["g","u","one token each"],["s","=","cache full? pause or evict a request"]],
+   text:[`Reading the weights from memory is the slow part, and it costs the same for one user as for fifty. So servers calculate the next token for many conversations in the same pass.`,`Answers have different lengths. With fixed groups, everyone would wait for the longest. Continuous batching regroups after every token, which multiplies the number of requests a GPU can serve.`,`There's a trade-off: bigger batches mean lower cost per token, but each user's text appears a little more slowly.`],
+   facts:[`throughput vs latency`,`vLLM, TensorRT-LLM, SGLang`,`paged KV cache`],
+   say:`Continuous batching schedules per token instead of per request, so the GPU stays full while requests come and go.`},
+  {title:"Speculative decoding",stage:"infer",kind:"seq",
+   sum:`A small model guesses ahead, and the large one checks several tokens at once.`,
+   actors:[["d","Draft model","small, fast"],["b","Large model","slow, accurate"],["o","Output","tokens"]],
+   rows:[["d","=","guesses: on · the · mat · and"],["d","b","4 guesses"],["b","=","checks all 4 in one pass"],["b","o","accepts: on · the · mat"],["b","o","replaces \"and\" with \"because\""],["o","d","carry on from here"]],
+   text:[`Checking several tokens takes the large model hardly longer than producing one, because the pass over the weights is the same. If the guesses are right, it gets several tokens for the price of one.`,`Wrong guesses are rejected with a rule that guarantees the results follow exactly the large model's probabilities. So it's faster, not worse. The original paper reports 2 to 3 times the speed.`,`Variants do without a second model, for example by adding small prediction heads to the large one, or by guessing from text that already occurs in the prompt.`],
+   facts:[`draft + verify`,`same distribution`,`2–3× in the 2022 paper`],
+   say:`Speculative decoding drafts tokens with a cheap model and verifies them in parallel, without changing the output distribution.`},
+  {title:"The agent loop",stage:"infer",kind:"graph",g:"agent",
+   sum:`The model only writes text. The app around it turns that text into actions.`,
+   m:[["user","ctx","\"Fix the failing test\""],["ctx","llm","instructions + tools + history"],["llm","app","tool call: run_tests()"],["app","perm","is this allowed?"],["perm","tool","run it"],["tool","ctx","output is added to the context"],["ctx","llm","next round, longer context"],["llm","app","no tool call: final text"],["app","ans","done"]],
+   text:[`A tool call is just text in an agreed format, such as JSON with a name and parameters. The model doesn't execute anything. The app reads the text, runs the function and adds the result to the context.`,`Every round is a new inference over a longer context. Good agents therefore summarise, store notes in files, and reuse the cached start of the context.`,`Whatever a tool returns also becomes input. A web page can contain hidden instructions (prompt injection), so permissions belong in the app, not in the prompt.`],
+   facts:[`tool calls are text`,`context grows every round`,`prompt injection`,`MCP: a standard for connecting tools`],
+   say:`An agent is an LLM in a loop: it requests tools as text, the harness runs them, and the results go back into the context.`}
+ ]
+};
+/* Byte-pair encoding on a mini corpus: returns one entry per merge. */
+function runBPE(corpus,n){
+  let words=corpus.map(([w,c])=>[w.split(""),c]);const out=[];
+  for(let s=0;s<n;s++){const cnt=new Map();words.forEach(([t,c])=>{for(let i=0;i<t.length-1;i++){const k=t[i]+"\u0000"+t[i+1];cnt.set(k,(cnt.get(k)||0)+c);}});
+    let best=null,bc=0;cnt.forEach((c,k)=>{if(c>bc){bc=c;best=k;}});if(!best)break;const [a,b]=best.split("\u0000");
+    words=words.map(([t,c])=>{const r=[];for(let i=0;i<t.length;i++){if(t[i]===a&&t[i+1]===b){r.push(a+b);i++;}else r.push(t[i]);}return [r,c];});
+    out.push({a,b,n:bc,words:words.map(w=>w[0])});}
+  return out;
+}
+const DeepView={
+  label:"Deep internals",short:"Matrices, memory and GPUs",groups:"deep",
+  desc:"The next zoom level: tokeniser merges, attention maths, where the weights sit, the training step, GPU memory, parallel training, scaling laws, RLHF, LoRA, KV cache, quantisation, batching, speculative decoding and agents.",
+  steps(){return DEEPT[state.g.deep].map(t=>t.title);},
+  render(host){
+    const t=DEEPT[state.g.deep][state.i];host.style.setProperty("--c",STAGES[SI[t.stage]].color);this.h=null;
+    head(host,esc(t.title),esc(t.sum));
+    if(t.kind==="graph")this.h=drawGraph(host,DGRAPH[t.g],t.m,{aria:t.title});
+    else if(t.kind==="seq"){const d=seqDiagram(t.actors,t.rows,t.title);host.appendChild(d.box);d.flow.start();this.h=d.flow;}
+    else if(t.kind==="bars"){const tot=b=>b[1].reduce((a,x)=>a+x,0),max=Math.max(...t.bars.map(tot));
+      host.insertAdjacentHTML("beforeend",(t.legend.length>1?`<div class="hb-l">${t.legend.map(([l,c])=>`<span><i style="--sc:var(${c})"></i>${esc(l)}</span>`).join("")}</div>`:"")+
+        t.bars.map(b=>`<div class="hb"><div class="hb-h"><b>${esc(b[0])}</b><span>${esc(b[2])}</span></div><div class="hb-t">${b[1].map((v,i)=>v?`<i style="--sc:var(${t.legend[i][1]});width:${v/max*100}%" title="${esc(t.legend[i][0])}: ${v} ${t.unit}"></i>`:"").join("")}</div><p class="hb-n">${esc(b[3])}</p></div>`).join("")+
+        `<div class="scroll-x"><table class="ctable" style="min-width:420px"><thead><tr><th scope="col">In ${esc(t.unit)}</th>${t.legend.map(([l,c])=>`<th scope="col" style="--c:var(${c})">${esc(l)}</th>`).join("")}</tr></thead><tbody>${t.bars.map(b=>`<tr><th scope="row">${esc(b[0])}</th>${b[1].map(v=>`<td>${v?+v.toFixed(3):"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);}
+    else if(t.kind==="table")host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable"><thead><tr>${t.cols.map(c=>`<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th scope="row" style="text-transform:none">${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+    else{const ul=document.createElement("ol");ul.className="merges";
+      ul.innerHTML=runBPE([["low",5],["lower",2],["newest",6],["widest",3]],10).map((m,i)=>`<li><span>${i+1}. ${esc(m.a)} + ${esc(m.b)} → <b>${esc(m.a+m.b)}</b> (${m.n}×)</span><span>${m.words.map(w=>`<span class="wd">${w.map(x=>`<i class="${x===m.a+m.b?"m":""}">${esc(x)}</i>`).join("")}</span>`).join("")}</span></li>`).join("");
+      host.appendChild(ul);this.h=cycler([...ul.children],()=>{},2200);}
+  },
+  notes(n){const t=DEEPT[state.g.deep][state.i],st=STAGES[SI[t.stage]];n.style.setProperty("--c",st.color);
+    return `<p class="kicker">Deep internals · stage ${SI[t.stage]+1} · ${esc(st.name)}</p><h2>${esc(t.title)}</h2><p class="sum">${esc(t.sum)}</p>
+      <div class="facts">${t.facts.map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>
+      ${t.text.map(p=>`<p>${esc(p)}</p>`).join("")}
+      <div class="say"><h3>In one sentence</h3><p>${esc(t.say)}</p></div>`;},
+  stop(){this.h&&this.h.stop();}
+};
+
+/* ============================================================
+   APP SHELL
+   GS: the two sets of groups. A view names the set it uses ("cmp" or "deep"), or null for none.
+   ============================================================ */
+const VIEWS={overview:HighView,inside:InsideView,side:SideView,lab:LabView,sampling:SampleView,concepts:ConceptView,compare:CompareView,deep:DeepView};
+const GS={cmp:["tvi","ways","custom"],deep:["dm","dt","di"]},GI={...GROUPS,...DG};
+const state={view:"overview",g:{cmp:"tvi",deep:"dm"},i:0,why:null,tok:7,playing:false,timer:null};
+let active=null;
+function buildTabs(){
+  const t=document.getElementById("tabs");
+  const tab=k=>`<button class="tab" role="tab" type="button" id="tab-${k}" data-view="${k}" aria-selected="false"><b>${VIEWS[k].label}</b><span>${VIEWS[k].short}</span></button>`;
+  t.innerHTML=tab("overview")+`<div class="tab-group" role="group" aria-label="Interview depth"><span class="tg-label">Interview</span>${["inside","side","lab","sampling","concepts","compare"].map(tab).join("")}</div>`+tab("deep");
+  t.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view,true);});
+}
+function steps(){return VIEWS[state.view].steps();}
+function renderRail(){
+  const set=VIEWS[state.view].groups,gEl=document.getElementById("groups"),sEl=document.getElementById("steps"),st=steps();
+  gEl.hidden=!set;
+  gEl.innerHTML=set?GS[set].map(g=>`<button type="button" class="gbtn${g===state.g[set]?" on":""}" data-group="${g}" aria-pressed="${g===state.g[set]}">${esc(GI[g].name)}<small>${esc(GI[g].short)}</small></button>`).join(""):"";
+  sEl.innerHTML=st?st.map((s,i)=>`<button type="button" class="sbtn${i===state.i?" on":""}" data-step="${i}" aria-pressed="${i===state.i}"><i>${i+1}</i>${esc(s)}</button>`).join(""):"";
+  const gt=set?`group ${GS[set].indexOf(state.g[set])+1}/${GS[set].length}`:"";
+  document.getElementById("counter").textContent=[st?`${state.i+1} / ${st.length}`:"",gt].filter(Boolean).join(" · ");
+}
+function render(){
+  if(active)active.stop();
+  const host=document.getElementById("viz");host.innerHTML="";
+  active=VIEWS[state.view];host.setAttribute("aria-live",active.live?"off":"polite");active.render(host);
+  const n=document.getElementById("notes");n.innerHTML=active.notes(n);n.scrollTop=0;
+  renderRail();store.set("llm-cmp",state.g.cmp);store.set("llm-deep",state.g.deep);
+}
+function go(i){const st=steps();state.i=st?Math.max(0,Math.min(st.length-1,i)):0;render();if(state.playing)schedule();}
+function setGroup(g,i=0){state.g[VIEWS[state.view].groups]=g;state.i=i;render();if(state.playing)schedule();}
+function stepBy(d){
+  state.why=null;
+  const set=VIEWS[state.view].groups,st=steps();
+  if(st&&state.i+d>=0&&state.i+d<st.length){go(state.i+d);return;}
+  if(!set){go((state.i+d+st.length)%st.length);return;}
+  const ids=GS[set],ng=ids[(ids.indexOf(state.g[set])+d+ids.length)%ids.length];state.g[set]=ng;const ns=steps();setGroup(ng,d>0||!ns?0:ns.length-1);
+}
+function setView(v,push){
+  if(!VIEWS[v])v="overview";
+  if(v!==state.view)state.i=0;
+  state.view=v;
+  document.querySelectorAll(".tab[data-view]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.view===v)));
+  document.getElementById("viewdesc").textContent=VIEWS[v].desc;
+  if(push&&location.hash!=="#"+v){try{history.replaceState(null,"","#"+v);}catch(e){location.hash=v;}}
+  render();if(state.playing)schedule();
+}
+function schedule(){
+  clearTimeout(state.timer);
+  const d=state.view==="side"||state.view==="lab"?16000:12000,b=document.getElementById("auto");
+  b.style.setProperty("--adv",d+"ms");b.classList.remove("on");void b.offsetWidth;b.classList.add("on");
+  state.timer=setTimeout(()=>stepBy(1),d);
+}
+function togglePlay(on){state.playing=on??!state.playing;const b=document.getElementById("auto");b.classList.toggle("on",state.playing);b.setAttribute("aria-pressed",String(state.playing));if(state.playing)schedule();else clearTimeout(state.timer);}
+function toggleAnim(p){
+  ANIM.paused=p??!ANIM.paused;document.documentElement.classList.toggle("anim-paused",ANIM.paused);
+  const b=document.getElementById("anim");b.textContent=ANIM.paused?"Play animation":"Pause animation";b.setAttribute("aria-pressed",String(ANIM.paused));
+  b.title=ANIM.paused?"Resume the animations (space)":"Pause the animations (space)";store.set("llm-paused",ANIM.paused?"1":"0");
+}
+
+buildTabs();
+document.getElementById("groups").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b)setGroup(b.dataset.group);});
+document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(b){state.why=null;go(+b.dataset.step);}});
+document.getElementById("prev").onclick=()=>stepBy(-1);
+document.getElementById("next").onclick=()=>stepBy(1);
+document.getElementById("anim").onclick=()=>toggleAnim();
+document.getElementById("auto").onclick=()=>togglePlay();
+document.addEventListener("click",e=>{const t=e.target.closest("[data-why]");if(t){const i=+t.dataset.why;state.why=state.why===i?null:i;if(state.why!=null)state.i=SI[WHY[i][1]];render();}});
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea,select,summary"))return;
+  if(e.key==="ArrowRight"){e.preventDefault();stepBy(1);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();stepBy(-1);}
+  else if(e.key===" "&&!e.target.closest("button,[role=button]")){e.preventDefault();toggleAnim();}
+});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==state.view)setView(v,false);});
+["cmp","deep"].forEach(k=>{const g=store.get("llm-"+k);if(GS[k].includes(g))state.g[k]=g;});
+setView(VIEWS[location.hash.slice(1)]?location.hash.slice(1):"overview",false);
+toggleAnim(store.get("llm-paused")==="1");
+</script>
+<script>
+/* Back link to the collection: only on GitHub Pages or a local copy, not on the single published page. */
+(function(){var h=location.hostname;if(location.protocol==="file:"||/\.github\.io$/.test(h)||h==="localhost"){var a=document.querySelector(".home-link");if(a)a.hidden=false;}})();
+</script>

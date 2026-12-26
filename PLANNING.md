@@ -2,7 +2,7 @@
 
 Ideas, priorities and open items for the collection. This file is public along with the rest of the repository.
 
-_Last updated: November 2026._
+_Last updated: December 2026._
 
 ## Current topics
 
@@ -12,6 +12,7 @@ _Last updated: November 2026._
 | [Secure channels](secure-channels/) | High level · Interview · Deep internals | |
 | [Boot sequence](boot-sequence/) | High level · Interview · Deep internals | |
 | [Web attacks](web-attacks/) | High level · Interview · Deep internals | Based on OWASP Top 10:2025 |
+| [How LLMs work](how-llms-work/) | High level · Interview · Deep internals | Quotes Llama 3 / 3.1 figures, checked December 2026 |
 
 ## Next up
 
