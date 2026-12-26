@@ -13,10 +13,43 @@ _Last updated: December 2026._
 | [Boot sequence](boot-sequence/) | High level · Interview · Deep internals | |
 | [Web attacks](web-attacks/) | High level · Interview · Deep internals | Based on OWASP Top 10:2025 |
 | [How LLMs work](how-llms-work/) | High level · Interview · Deep internals | Quotes Llama 3 / 3.1 figures, checked December 2026 |
+| [Mobile networks](mobile-networks/) | High level · Interview · Deep internals | Page 1 of 3. Based on 3GPP specifications, checked December 2026. 6G dates are targets |
 
 ## Next up
 
-### 1. Authentication flows compared (next topic)
+### 1. Mobile networks (in progress, three linked pages)
+
+How mobile networks are built, what a phone does on them, and what happens when it moves or something breaks. Split by question, not by generation, so generations can always be compared side by side.
+
+| Page | Question | Contents | Status |
+|---|---|---|---|
+| 1. Mobile networks | What is it made of? | Zoomable map per generation, identities (IMSI, IMEI…), radio | Built |
+| 2. What your phone does | How does it connect and communicate? | Connect · SMS · call · web page | Planned |
+| 3. Staying connected | What happens when you move or something breaks? | Handover · lost signal · equipment failure | Planned |
+
+**Coverage:** GSM/GPRS, UMTS, LTE and standalone 5G. 6G is a "what's next" panel until it has specifications. 1G and the US CDMA family get a short mention. Every flow is checked against 3GPP specs while building, and each page carries a check date.
+
+**Page 1: Mobile networks**
+- **Six parts, the same in every generation:** phone and SIM · radio link · cell towers · subscriber records · control and mobility · gateways.
+- **Zoomable map** (the "real zoom" idea below): the whole network with all named equipment, then the inside of one box. Breadcrumb back out. Switching generation keeps the open box. The steps are four routes (sign in, call, text, web page). A separate zoom level per zone was tried and dropped: the whole map already shows it.
+- **Identities:** IMEI, IMSI, MSISDN, ICCID, Ki, TMSI/GUTI, with "what changes if…" buttons (move the SIM, switch operator, stolen phone). Example numbers are made up.
+- **Views:** High level · Network map, Identities, Radio, Side by side, Concepts, Compare · Deep internals.
+
+**Page 2: What your phone does**
+- Pick an activity, then 2–4 **routes** (LTE has two ways to carry an SMS, and so does 5G). Six phases per activity.
+- Networks are **stacked, not in columns,** with matching roles lined up, because the SMS paths have too many boxes to sit side by side.
+- SMS phases: get a channel · prove identity · hand over the message · find the recipient · deliver · confirm.
+- Connect phases: find a cell · choose a network · ask for a channel · prove identity · turn on encryption · register.
+- Each message shows which identifier it carries and whether it is readable over the air.
+
+**Page 3: Staying connected**
+- Three separate events: **handover** (link still works), **reconnection** (link lost), **failover** (equipment fails).
+- Handover phases: measure · report · decide · prepare the new cell · switch · clean up.
+- **Drive simulator:** drag a phone between two towers, change the handover margin, switch a tower off. Signal values are made up, and the page says so.
+
+**Pages 2 and 3 share** a Phone · Both · Operator switch that keeps its setting between steps, and a small version of the page 1 map that lights up the equipment in use.
+
+### 2. Authentication flows compared
 
 How a site knows who you are, and how each method can fail. It reuses the **attack picker** from Web attacks, so visitors choose 2–4 flows and compare them side by side.
 
@@ -53,7 +86,7 @@ Roughly in order of interest. Same formula each time: one "what actually happens
 ## Visualisation upgrades
 
 ### Within the single-file format
-- **Real zoom.** Click a box ("Web app", "Kernel") and the view zooms *into* it to reveal the diagram inside, with a breadcrumb back out. It makes the collection's "zoom" idea literal.
+- **Real zoom.** Click a box ("Web app", "Kernel") and the view zooms *into* it to reveal the diagram inside, with a breadcrumb back out. It makes the collection's "zoom" idea literal. First version: the Network map in Mobile networks.
 - **Guided story mode.** A step- or scroll-driven tour that moves the camera, highlights and explains; a gentler entry point than the tabs.
 - **More hands-on sandboxes,** like the boot order simulator: build a TLS handshake, tokenise your own injection attempt, configure a firewall rule and see what passes.
 - **Interview practice mode.** Questions per stage with hints, plus the "say it in the interview" answer to compare against.

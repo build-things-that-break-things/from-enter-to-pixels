@@ -13,6 +13,7 @@ Each topic lives in its own subfolder, with a single-file `index.html` you can o
 | Boot sequence | [`boot-sequence/`](boot-sequence/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/boot-sequence/) | What happens between the power button and the login screen, on PCs, servers and VMs, including network boot? | High level, Interview and Deep internals depths |
 | Web attacks | [`web-attacks/`](web-attacks/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/web-attacks/) | How do SQL injection, XSS, SSRF and other web attacks differ, and how do you stop them? (OWASP Top 10:2025) | High level, Interview and Deep internals depths |
 | How LLMs work | [`how-llms-work/`](how-llms-work/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/how-llms-work/) | How are large language models made and trained, and what is different when you use one? | High level, Interview and Deep internals depths |
+| Mobile networks | [`mobile-networks/`](mobile-networks/) | [open](https://build-things-that-break-things.github.io/from-enter-to-pixels/mobile-networks/) | What sits between your phone and the rest of the world, and what changed from 2G to 5G? | High level, Interview and Deep internals depths. First of three planned pages |
 
 ## Shared conventions
 
