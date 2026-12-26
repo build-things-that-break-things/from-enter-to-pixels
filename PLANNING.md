@@ -130,7 +130,7 @@ Each link should be checked before adding, and the page should keep its note abo
 
 ## Housekeeping
 
-- **Phone layout:** not yet checked properly on any page. The diagrams scroll sideways on narrow screens; the rail and notes should be reviewed at about 400 px wide.
+- **Phone layout:** checked at 375 px on every topic page in December 2026. No page is wider than the screen, and the bar at the top takes at most 160 px, because its rows scroll sideways. Still open: wide diagrams have to be scrolled sideways, and nothing has been tried on a real phone. A new topic should be checked at this width too.
 - **Visit counting:** not set up. If wanted, GoatCounter (free, no cookies) is the preferred option. Create the account with the project identity, then add one script line per page and change the landing-page footer text that currently says "no tracking".
 - **Edition dates:** Web attacks names OWASP Top 10:2025 and its check date. Revisit when OWASP publishes a new edition, and apply the same habit to any topic that depends on a versioned standard.
 

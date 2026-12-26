@@ -202,7 +202,7 @@ p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
 .trow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:6px}
 .trow .tl{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .toks{display:flex;flex-wrap:wrap;gap:4px}
-.tk{display:inline-block;font-family:var(--font-mono);font-size:12.5px;border-radius:5px;padding:3px 7px;border:1.5px solid;animation:tokin 7s infinite both}
+.tk{display:inline-block;max-width:100%;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:12.5px;border-radius:5px;padding:3px 7px;border:1.5px solid;animation:tokin 7s infinite both}
 .tk.c{border-color:var(--t4);background:color-mix(in srgb,var(--t4) 14%,var(--surface))}
 .tk.d{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--surface))}
 .tk.x{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 20%,var(--surface));font-weight:600}
@@ -242,6 +242,9 @@ p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
 .say p{margin:0;font-size:15px}
 .facts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 14px}
 .chip{font-family:var(--font-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
+
+/* phones: a compact bar, the comparisons and the steps scroll sideways */
+@media (max-width:720px){.rail-in{gap:7px}.rail .groups{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rail .gbtn{flex:1 0 auto;white-space:nowrap;padding:5px 8px;font-size:13px;align-items:center}.rail .gbtn small,.rail .counter{display:none}.rail .steps{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rail .sbtn{flex:none}.rail .ctrl{width:100%}.rail #anim{flex:1;min-width:0}.rail .btn{padding:0 10px}}
 
 footer{color:var(--muted);font-size:12.5px;padding-block:0 32px}
 footer p{max-width:92ch;margin:0 0 6px}
@@ -947,6 +950,7 @@ function renderRail(){
     +(state.group==="custom"?`<button type="button" class="gbtn on" aria-pressed="true">Your pick<small>${state.sel.length} attacks</small></button>`:"");
   const st=steps();
   sEl.innerHTML=st?st.map((s,i)=>`<button type="button" class="sbtn${i===state.i?" on":""}" data-step="${i}"><i>${i+1}</i>${esc(s)}</button>`).join(""):"";
+  for(const el of [gEl,sEl]){const cur=el.querySelector(".on");if(cur&&el.scrollWidth>el.clientWidth)el.scrollLeft=cur.offsetLeft-el.offsetLeft-(el.clientWidth-cur.offsetWidth)/2;}
   const gi=PRESET_IDS.indexOf(state.group),gl=gi<0?"your pick":`preset ${gi+1}/${PRESET_IDS.length}`;
   document.getElementById("counter").textContent=st?`${state.i+1} / ${st.length}`+(v.groups?` · ${gl}`:""):gl;
 }

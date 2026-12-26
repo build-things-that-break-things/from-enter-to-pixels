@@ -280,6 +280,9 @@ p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
 .facts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 14px}
 .chip{font-family:var(--font-mono);font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface-2)}
 
+/* phones: a compact bar, the steps scroll sideways */
+@media (max-width:720px){.rail-in{gap:7px}.rail .groups{width:100%}.rail .gbtn{flex:1 1 auto;padding:5px 8px;font-size:13px;align-items:center}.rail .gbtn small,.rail .counter{display:none}.rail .steps{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rail .sbtn{flex:none}.rail .ctrl{width:100%}.rail #anim{flex:1;min-width:0}.rail .btn{padding:0 10px}}
+
 footer{color:var(--muted);font-size:12.5px;padding-block:0 32px}
 footer a{color:inherit}
 footer p{max-width:90ch;margin:0 0 6px}
@@ -1122,6 +1125,7 @@ function renderRail(){
   gEl.hidden=!set;
   gEl.innerHTML=set?GS[set].map(g=>`<button type="button" class="gbtn${g===state.g[set]?" on":""}" data-group="${g}" aria-pressed="${g===state.g[set]}">${esc(GI[g].name)}<small>${esc(GI[g].short)}</small></button>`).join(""):"";
   sEl.innerHTML=st?st.map((s,i)=>`<button type="button" class="sbtn${i===state.i?" on":""}" data-step="${i}" aria-pressed="${i===state.i}"><i>${i+1}</i>${esc(s)}</button>`).join(""):"";
+  const cur=sEl.querySelector(".on");if(cur&&sEl.scrollWidth>sEl.clientWidth)sEl.scrollLeft=cur.offsetLeft-sEl.offsetLeft-(sEl.clientWidth-cur.offsetWidth)/2;
   const gt=set?`group ${GS[set].indexOf(state.g[set])+1}/${GS[set].length}`:"";
   document.getElementById("counter").textContent=[st?`${state.i+1} / ${st.length}`:"",gt].filter(Boolean).join(" · ");
 }
