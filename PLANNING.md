@@ -81,6 +81,13 @@ How a site knows who you are, how it remembers you, and how one site can vouch f
 
 **Left out:** Kerberos and Windows logins, which would need a page of their own. Credential stuffing, CSRF and XSS are linked to Web attacks instead of repeated.
 
+## Main page
+
+Theme tabs, a search field, and labels on the cards that filter when selected. Everything is read from the cards. The choice is kept in the address, so a theme can be linked, for example `#theme=security`.
+
+- **Themes** (one per page): IT, Security, Mobile, AI. With the whole backlog, IT would grow to eight pages, so it may need splitting later.
+- **Labels** (several per page): Web, Networks, Encryption, Login, Attacks, Hardware, Operating systems, Hands-on. A label should fit at least two pages.
+
 ## Topic backlog
 
 Roughly in order of interest. Same formula each time: one "what actually happens when…" question, a plain-language overview, an interview-level comparison, then the internals.
@@ -131,7 +138,7 @@ Each link should be checked before adding, and the page should keep its note abo
 
 1. A new folder with `index.html` (complete document head, favicon links pointing to `../`, the "← All topics" back link) and a `README.md`.
 2. The same layout and controls: High level · outlined Interview group · deeper level; arrow keys, Pause animation, looping Auto-advance.
-3. A card on the root `index.html` and a row in the root `README.md` table.
+3. A card on the root `index.html` and a row in the root `README.md` table. The card has one theme (`data-theme`), a few labels (`.tags`) and the terms the search should find (`data-terms`, only words the page really covers). The tabs, counts and filters follow from the cards.
 4. Any `</script>` inside the page's script written as `<\/script>`.
 5. A versioned standard (OWASP, ATT&CK, an RFC revision) named with its edition and check date on the page.
 6. Before committing: search for personal or work-account details (names, emails, local paths, private links), and check that the commit author is the project's noreply identity.

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: a short header, the topic cards (each with a strip of its stage colours as a signal running through it), then a depth ladder explaining how every page is organised. Same tokens as the topic pages. */
+/* Layout: a short header, theme tabs with a search field, the topic cards (each with a strip of its stage colours as a signal running through it), then a depth ladder explaining how every page is organised. Same tokens as the topic pages. */
 :root{
   --bg:#EEF2F5; --surface:#FFFFFF; --surface-2:#E3E9EE; --ink:#122130; --muted:#55687B; --line:#C6D1DB; --accent:#0B6A8E;
   --s1:#B4231B; --s2:#BA6608; --s3:#8A7A00; --s4:#4A8510; --s5:#08826F; --s6:#2155D0; --s7:#7445D6;
@@ -33,19 +33,43 @@ h1{font-family:var(--font-display);font-weight:700;font-size:clamp(38px,6vw,68px
 h1 span{color:var(--accent)}
 .lede{margin:16px 0 0;max-width:62ch;color:var(--muted);font-size:17px}
 
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;padding-block:8px 40px}
-.card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;text-decoration:none;transition:border-color .2s,transform .2s;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:16px;padding-block:8px 40px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;transition:border-color .2s,transform .2s;min-width:0}
 .card:hover{border-color:var(--ink);transform:translateY(-2px)}
 .strip{position:relative;display:flex;gap:4px;height:10px;margin-bottom:18px}
 .strip i{flex:1;border-radius:3px;background:var(--c)}
 .strip::after{content:"";position:absolute;top:-3px;left:0;width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid var(--surface);animation:run 6s ease-in-out infinite}
 @keyframes run{0%{left:0}90%,100%{left:calc(100% - 16px)}}
-.num{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.kind{margin:0;font-size:14px;color:var(--muted)}
 .card h2{font-family:var(--font-display);font-size:26px;line-height:1.1;margin:4px 0 8px}
 .card .q{margin:0 0 14px;font-size:15.5px}
-.card ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:4px;font-size:14px;color:var(--muted)}
-.card ul b{color:var(--ink);font-weight:600}
-.open{margin-top:auto;font-family:var(--font-mono);font-size:13px;color:var(--accent)}
+.card h2 a{text-decoration:none}
+.card h2 a::after{content:"";position:absolute;inset:0;border-radius:16px}
+.card h2 a:focus-visible{outline:0}
+.card h2 a:focus-visible::after{outline:2px solid var(--accent);outline-offset:3px}
+.card .covers{margin:-6px 0 14px;font-size:14px;color:var(--accent)}
+/* The whole card is a link; the label buttons sit above it. */
+.tags{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin:auto 0 0;pointer-events:none}
+.tags > *{font:400 13.5px/1.2 var(--font-body);color:var(--muted);background:var(--surface-2);border:1px solid transparent;border-radius:6px;padding:5px 8px}
+.tags button{pointer-events:auto;cursor:pointer}
+.tags button:hover{border-color:var(--ink);color:var(--ink)}
+.tags button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+[hidden]{display:none!important}
+
+.find{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:14px}
+.themes{display:flex;gap:4px;flex:1 1 420px;min-width:0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.themes button{font:600 17px/1.2 var(--font-body);color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px 9px;cursor:pointer;white-space:nowrap}
+.themes button:hover{color:var(--ink)}
+.themes button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.themes button:focus-visible{outline-offset:-3px}
+.themes small{margin-left:5px;font-weight:400;font-size:.8em;color:var(--muted)}
+.find input{flex:0 1 320px;min-width:0;font:400 16px/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:10px;padding:11px 14px}
+.find input::placeholder{color:var(--muted);opacity:1}
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;min-height:36px;margin-bottom:4px;font-size:15px;color:var(--muted)}
+.status button{font:500 14.5px/1.2 var(--font-body);cursor:pointer}
+.status .chosen{color:var(--bg);background:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:8px 13px}
+.status .all{color:var(--accent);background:none;border:0;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.themes button{font-size:15.5px;padding-inline:9px}.find input{flex-basis:100%}}
 
 .ladder{border-top:1px solid var(--line);padding-block:32px 24px}
 .ladder h2{font-family:var(--font-display);font-size:24px;margin:0 0 6px}
@@ -69,87 +93,84 @@ footer{padding-block:12px 40px;color:var(--muted);font-size:13.5px}
 </header>
 
 <main class="wrap">
-  <section class="cards" aria-label="Topics">
-    <a class="card" href="web-page-load/">
+  <!-- Filled in and shown by the script at the end. Without it, all topics are simply listed. -->
+  <div class="find" id="find" hidden>
+    <div class="themes" id="themes" role="group" aria-label="Themes"></div>
+    <input type="search" id="q" autocomplete="off" spellcheck="false" aria-label="Search the topics" placeholder="Search, like cookie or IMSI">
+  </div>
+  <div class="status" id="status" aria-live="polite" hidden></div>
+
+  <section class="cards" id="cards" aria-label="Topics">
+    <article class="card" data-theme="IT" data-terms="DNS, TCP, TLS, HTTP, NAT, ARP, routing, rendering, cookie, browser, kernel, driver, certificate">
       <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s3)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i><i style="--c:var(--s4)"></i></div>
-      <span class="num">01 · web-page-load</span>
-      <h2>From Enter to Pixels</h2>
+      <p class="kind">IT</p>
+      <h2><a href="web-page-load/">From Enter to Pixels</a></h2>
       <p class="q">What happens when you type google.com and press Enter?</p>
-      <ul><li><b>6 stages, 26 steps:</b> input, DNS, routing, TLS, HTTP, rendering</li><li><b>Views:</b> network map, layer stack, where things happen, cheat sheet</li><li><b>Deepest level:</b> kernel, drivers and hardware inside your laptop</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="secure-channels/">
-      <div class="strip" aria-hidden="true"><i style="--c:var(--s6)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s7)"></i></div>
-      <span class="num">02 · secure-channels</span>
-      <h2>Secure Channels</h2>
-      <p class="q">How do HTTPS, SFTP, SSH tunnels, VPNs and Tailscale work, and which should I use?</p>
-      <ul><li><b>9 protocols in 3 groups,</b> compared across 6 phases</li><li><b>Views:</b> side by side, layer stack, topology, compare, plus a "which one?" chooser</li><li><b>Deepest level:</b> packet bytes, key schedules, kernel VPNs, NAT traversal</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="boot-sequence/">
+      <p class="tags"><span>Web</span><span>Networks</span><span>Encryption</span><span>Operating systems</span><span>Hardware</span></p>
+    </article>
+    <article class="card" data-theme="IT" data-terms="UEFI, BIOS, firmware, Secure Boot, TPM, measured boot, GRUB, kernel, systemd, Windows, Linux, CPU modes, PXE, iSCSI, virtual machine, cloud">
       <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s3)"></i><i style="--c:var(--s4)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
-      <span class="num">03 · boot-sequence</span>
-      <h2>Boot Sequence</h2>
+      <p class="kind">IT</p>
+      <h2><a href="boot-sequence/">Boot Sequence</a></h2>
       <p class="q">What happens between the power button and the login screen, on PCs, servers and VMs?</p>
-      <ul><li><b>7 stages, 4 groups:</b> firmware, operating systems, machine types, network boot</li><li><b>Views:</b> side by side, boot order simulator, disk layout, timeline, compare, troubleshooter</li><li><b>Deepest level:</b> CPU modes, Secure Boot keys, measured boot, PXE and iSCSI</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="web-attacks/">
+      <p class="tags"><span>Operating systems</span><span>Hardware</span><span>Hands-on</span></p>
+    </article>
+    <article class="card" data-theme="Security" data-terms="TLS, SSH, SFTP, VPN, WireGuard, IPsec, OpenVPN, Tailscale, tunnel, NAT traversal, certificate, kernel">
+      <div class="strip" aria-hidden="true"><i style="--c:var(--s6)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s7)"></i></div>
+      <p class="kind">Security</p>
+      <h2><a href="secure-channels/">Secure Channels</a></h2>
+      <p class="q">How do HTTPS, SFTP, SSH tunnels, VPNs and Tailscale work, and which should I use?</p>
+      <p class="tags"><span>Networks</span><span>Encryption</span></p>
+    </article>
+    <article class="card" data-theme="Security" data-terms="SQL injection, XSS, CSRF, SSRF, OWASP, MITRE ATT&amp;CK, WAF, cookie, password, browser, cloud">
       <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s7)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s5)"></i></div>
-      <span class="num">04 · web-attacks</span>
-      <h2>Web Attacks Compared</h2>
+      <p class="kind">Security</p>
+      <h2><a href="web-attacks/">Web Attacks Compared</a></h2>
       <p class="q">How do SQL injection, XSS, SSRF and other web attacks differ, and how do you stop them?</p>
-      <ul><li><b>14 attacks, OWASP Top 10:2025:</b> pick any 1–4 and compare them side by side</li><li><b>Views:</b> who gets hurt, six-phase comparison, request anatomy, attack path, vulnerable vs fixed code, compare table</li><li><b>Deepest level:</b> MITRE ATT&amp;CK chains, parsers, browser security rules, WAFs, cloud metadata, OWASP 2021 → 2025</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="how-llms-work/">
-      <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s3)"></i><i style="--c:var(--s4)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
-      <span class="num">05 · how-llms-work</span>
-      <h2>How LLMs Work</h2>
-      <p class="q">How is a large language model made and trained, and what happens when you ask it something?</p>
-      <ul><li><b>7 stages:</b> data, tokens, design, pre-training, post-training, deployment, inference</li><li><b>Views:</b> inside the model, training vs inference side by side, a tiny model you train yourself, sampling, concepts, compare table</li><li><b>Deepest level:</b> attention, GPU memory, parallel training, RLHF, KV cache, quantisation, agents</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="mobile-networks/">
-      <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s4)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
-      <span class="num">06 · mobile-networks</span>
-      <h2>Mobile Networks</h2>
-      <p class="q">What sits between your phone and the rest of the world, and what changed from 2G to 5G?</p>
-      <ul><li><b>6 parts, 4 generations:</b> phone and SIM, radio, towers, records, control, gateways</li><li><b>Views:</b> a map that zooms into every box, IMSI and IMEI explained, how phones share the air, side by side, concepts, compare table</li><li><b>Deepest level:</b> tunnels, protocols, logins, hidden identities, fake base stations, eSIM</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="phone-activities/">
-      <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
-      <span class="num">07 · phone-activities</span>
-      <h2>What Your Phone Does</h2>
-      <p class="q">What happens when your phone signs in, sends a text, makes a call or loads a page, and how does that differ from 2G to 5G?</p>
-      <ul><li><b>4 activities, 16 ways through the network,</b> six steps each</li><li><b>Views:</b> phone or operator point of view, 2 to 4 networks side by side, what a listener can read on the air, a text message calculator, concepts, compare table</li><li><b>Deepest level:</b> random access, paging, SS7, SIP and VoLTE, sleep states, roaming</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="staying-connected/">
-      <div class="strip" aria-hidden="true"><i style="--c:var(--s6)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s1)"></i></div>
-      <span class="num">08 · staying-connected</span>
-      <h2>Staying Connected</h2>
-      <p class="q">What happens to your call when you move, lose the signal, or part of the network fails?</p>
-      <ul><li><b>3 events, 13 cases:</b> handover, reconnection and failover, six steps each</li><li><b>Views:</b> phone or operator point of view, side by side, a drive simulator, a map where you switch boxes off, five real outages, concepts, compare table</li><li><b>Deepest level:</b> the A3 rule, keys, SRVCC, link timers, Wi-Fi calling, signalling storms</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="proving-its-you/">
+      <p class="tags"><span>Web</span><span>Attacks</span></p>
+    </article>
+    <article class="card" data-theme="Security" data-terms="password, passkey, WebAuthn, TOTP, text code, push, phishing, SIM, session, cookie, JWT, hashing">
       <div class="strip" aria-hidden="true"><i style="--c:var(--s7)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s2)"></i></div>
-      <span class="num">09 · proving-its-you</span>
-      <h2>Proving It's You</h2>
+      <p class="kind">Security, part 1 of 2</p>
+      <h2><a href="proving-its-you/">Proving It's You</a></h2>
       <p class="q">What happens when you log in, and how does a site know that it's really you?</p>
-      <ul><li><b>3 kinds of proof, 5 logins, 3 sessions:</b> who you are, what you know, what you have</li><li><b>Views:</b> build your own login, your view or the site's, side by side, what if something goes wrong, live codes and signatures, concepts, compare table</li><li><b>Deepest level:</b> password hashing, how app codes are calculated, what a passkey signs, cookies, JWT, device-bound sessions</li></ul>
-      <span class="open">Open →</span>
-    </a>
-    <a class="card" href="sign-in-with/">
+      <p class="tags"><span>Web</span><span>Login</span><span>Attacks</span><span>Hands-on</span></p>
+    </article>
+    <article class="card" data-theme="Security" data-terms="OAuth, OpenID Connect, SAML, PKCE, JWT, DPoP, API key, access token, refresh token, ID token, single sign-on, redirect, cookie">
       <div class="strip" aria-hidden="true"><i style="--c:var(--s7)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s6)"></i></div>
-      <span class="num">10 · sign-in-with</span>
-      <h2>Sign In With…</h2>
+      <p class="kind">Security, part 2 of 2</p>
+      <h2><a href="sign-in-with/">Sign In With…</a></h2>
       <p class="q">What happens when one site vouches for you to another?</p>
-      <ul><li><b>3 kinds of note, 7 ways:</b> OAuth with PKCE, OpenID Connect, SAML, device login, API keys, client credentials, signed statements</li><li><b>Views:</b> which one fits, a redirect map with the real requests, your view, the app's or the login service's, side by side, eight attacks and the check that stops each, live experiments, concepts, compare table</li><li><b>Deepest level:</b> OAuth 2.1, ID tokens, SAML signatures, DPoP, jobs without secrets</li></ul>
-      <span class="open">Open →</span>
-    </a>
+      <p class="tags"><span>Web</span><span>Login</span><span>Attacks</span><span>Hands-on</span></p>
+    </article>
+    <article class="card" data-theme="Mobile" data-terms="IMSI, IMEI, SIM, eSIM, GSM, UMTS, LTE, 5G, 6G, SUCI, radio, tower, fake base station">
+      <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s4)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
+      <p class="kind">Mobile, part 1 of 3</p>
+      <h2><a href="mobile-networks/">Mobile Networks</a></h2>
+      <p class="q">What sits between your phone and the rest of the world, and what changed from 2G to 5G?</p>
+      <p class="tags"><span>Networks</span><span>Encryption</span><span>Attacks</span></p>
+    </article>
+    <article class="card" data-theme="Mobile" data-terms="SMS, text message, call, IMSI, VoLTE, SS7, SIP, paging, random access, roaming">
+      <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
+      <p class="kind">Mobile, part 2 of 3</p>
+      <h2><a href="phone-activities/">What Your Phone Does</a></h2>
+      <p class="q">What happens when your phone signs in, sends a text, makes a call or loads a page, and how does that differ from 2G to 5G?</p>
+      <p class="tags"><span>Networks</span><span>Encryption</span><span>Login</span><span>Hands-on</span></p>
+    </article>
+    <article class="card" data-theme="Mobile" data-terms="handover, failover, outage, SRVCC, VoLTE, Wi-Fi calling, Rogers, Optus, KDDI, O2, AT&amp;T">
+      <div class="strip" aria-hidden="true"><i style="--c:var(--s6)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s1)"></i></div>
+      <p class="kind">Mobile, part 3 of 3</p>
+      <h2><a href="staying-connected/">Staying Connected</a></h2>
+      <p class="q">What happens to your call when you move, lose the signal, or part of the network fails?</p>
+      <p class="tags"><span>Networks</span><span>Hands-on</span></p>
+    </article>
+    <article class="card" data-theme="AI" data-terms="large language model, token, attention, transformer, training, inference, GPU, RLHF, fine-tuning, KV cache, quantisation, agent">
+      <div class="strip" aria-hidden="true"><i style="--c:var(--s1)"></i><i style="--c:var(--s2)"></i><i style="--c:var(--s3)"></i><i style="--c:var(--s4)"></i><i style="--c:var(--s5)"></i><i style="--c:var(--s6)"></i><i style="--c:var(--s7)"></i></div>
+      <p class="kind">AI</p>
+      <h2><a href="how-llms-work/">How LLMs Work</a></h2>
+      <p class="q">How is a large language model made and trained, and what happens when you ask it something?</p>
+      <p class="tags"><span>Hardware</span><span>Hands-on</span></p>
+    </article>
   </section>
 
   <section class="ladder" aria-labelledby="how">
@@ -167,3 +188,58 @@ footer{padding-block:12px 40px;color:var(--muted);font-size:13.5px}
 <footer class="wrap">
   <p>Plain HTML, CSS and JavaScript: no build step, no tracking. Fonts load from Google Fonts. Addresses and timings in the examples are illustrative.</p>
 </footer>
+
+<script>
+/* Theme tabs, search and labels. Everything is read from the cards above: data-theme, the labels in .tags,
+   and data-terms (words the page covers, which the search finds too). A new card needs nothing here.
+   The choice is kept in the address, so it survives the Back button and can be linked: #theme=security */
+(()=>{
+  const $=id=>document.getElementById(id), themesEl=$("themes"), q=$("q"), status=$("status"), box=$("cards");
+  const cards=[...box.querySelectorAll(".card")].map(el=>{
+    const tags=[...el.querySelectorAll(".tags span")].map(s=>{const b=document.createElement("button");b.type="button";b.textContent=s.textContent;s.replaceWith(b);return b;});
+    const covers=document.createElement("p");covers.className="covers";covers.hidden=true;el.querySelector(".tags").before(covers);
+    const terms=el.dataset.terms.split(", "), shown=["h2",".kind",".q",".tags"].map(s=>el.querySelector(s).innerText).join("\n");
+    return {el,tags,covers,terms,shown,theme:el.dataset.theme,labels:tags.map(b=>b.textContent),text:shown+"\n"+terms.join("\n")};
+  });
+  const themes=["All",...new Set(cards.map(c=>c.theme))], labels=[...new Set(cards.flatMap(c=>c.labels))];
+  let theme="All", chosen=[];
+
+  /* Finds words by how they begin. Very short words that some card contains exactly must match whole, so "AI" doesn't find "air". */
+  const letter=/[\p{L}\p{N}]/u;
+  const at=(text,w,whole)=>{text=text.toLowerCase();for(let i=text.indexOf(w);i>-1;i=text.indexOf(w,i+1))if(!letter.test(text[i-1]||"")&&!(whole&&letter.test(text[i+w.length]||"")))return true;return false;};
+  const words=()=>q.value.toLowerCase().split(/\s+/).filter(Boolean).map(w=>({w,whole:w.length<3&&cards.some(c=>at(c.text,w,true))}));
+  const fits=(c,ws,th=theme)=>(th==="All"||c.theme===th)&&chosen.every(l=>c.labels.includes(l))&&ws.every(x=>at(c.text,x.w,x.whole));
+
+  themesEl.innerHTML=themes.map(()=>'<button type="button"><span></span><small></small></button>').join("");
+  themes.forEach((t,i)=>{const b=themesEl.children[i];b.firstChild.textContent=t;b.onclick=()=>{theme=t;update();};});
+  cards.forEach(c=>c.tags.forEach(b=>b.onclick=()=>toggle(b.textContent)));
+  const toggle=l=>{chosen=chosen.includes(l)?chosen.filter(x=>x!==l):[...chosen,l];update();};
+  const button=(cls,text,run)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.onclick=()=>{run();themesEl.querySelector("[aria-pressed=true]").focus();};return b;};
+
+  function draw(){
+    const ws=words();let n=0;
+    for(const c of cards){
+      const ok=fits(c,ws);n+=ok;c.el.hidden=!ok;
+      c.tags.forEach(b=>b.setAttribute("aria-pressed",chosen.includes(b.textContent)));
+      /* Say why a card was found when the word isn't visible on it. */
+      const found=ok?[...new Set(ws.filter(x=>!at(c.shown,x.w,x.whole)).map(x=>c.terms.find(t=>at(t,x.w,x.whole))))]:[];
+      c.covers.hidden=!found.length;c.covers.textContent=found.length?"Covers "+found.join(", "):"";
+    }
+    themes.forEach((t,i)=>{const b=themesEl.children[i];b.setAttribute("aria-pressed",t===theme);b.lastChild.textContent=cards.filter(c=>fits(c,ws,t)).length;});
+    const text=document.createElement("span");text.textContent=n?n+(n===1?" topic":" topics"):"No topic matches. Try a shorter word, or show all topics.";
+    status.replaceChildren(text,...chosen.map(l=>{const b=button("chosen",l+" ✕",()=>toggle(l));b.setAttribute("aria-label","Remove the label "+l);return b;}));
+    if(theme!=="All"||chosen.length||ws.length)status.append(button("all","Show all topics",()=>{theme="All";chosen=[];q.value="";update();}));
+  }
+  function update(){
+    draw();
+    const p=new URLSearchParams();if(theme!=="All")p.set("theme",theme.toLowerCase());chosen.forEach(l=>p.append("label",l.toLowerCase()));if(q.value.trim())p.set("q",q.value.trim());
+    const h=p.toString();history.replaceState(null,"",h?"#"+h:location.pathname+location.search);
+  }
+  function read(){
+    const p=new URLSearchParams(location.hash.slice(1)), low=p.getAll("label").map(l=>l.toLowerCase());
+    theme=themes.find(t=>t.toLowerCase()===(p.get("theme")||"").toLowerCase())||"All";chosen=labels.filter(l=>low.includes(l.toLowerCase()));q.value=p.get("q")||"";draw();
+  }
+  q.addEventListener("input",update);addEventListener("hashchange",read);
+  $("find").hidden=status.hidden=false;read();
+})();
+</script>
