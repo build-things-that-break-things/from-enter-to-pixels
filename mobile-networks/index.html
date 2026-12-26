@@ -442,8 +442,8 @@ const PI=Object.fromEntries(PARTS.map((p,i)=>[p.id,i]));
 
 /* What each generation added: parts = which of the six parts changed most */
 const ERAS=[
- {n:"1G",y:"from 1979",h:"Calls without a wire",parts:["radio","tower"],t:"Analogue voice only, with a different system in almost every country. Anyone with a radio scanner could listen in. There were no SIM cards and no texts."},
- {n:"2G",y:"from 1991",h:"Digital, with SIM and SMS",parts:["phone","radio","records"],t:"Calls became digital and encrypted, the SIM separated you from your phone, and roaming worked across borders. Texts arrived almost as an afterthought. GPRS later added slow internet."},
+ {n:"1G",y:"from 1979",h:"Calls without a wire",parts:["radio","tower"],t:"Analogue voice only, with several systems that couldn't work together. Anyone with a radio scanner could listen in. There were no SIM cards and no texts."},
+ {n:"2G",y:"from 1991",h:"Digital, with SIM and SMS",parts:["phone","radio","records"],t:"Calls became digital and encrypted, the SIM separated you from your phone, and roaming worked across borders. Texts came along as a small extra. GPRS later added slow internet."},
  {n:"3G",y:"from 2001",h:"Usable mobile internet",parts:["phone","radio","tower"],t:"A completely new radio with wider channels. The network now has to prove to the phone that it's genuine. The core stayed largely the same. Later upgrades (HSPA) made smartphones practical."},
  {n:"4G",y:"from 2009",h:"Everything is data",parts:["radio","tower","control","gateway"],t:"A new radio and a new, flatter core built only for packets. The tower controller is gone. Voice becomes an app on top (VoLTE), after some years of dropping back to 2G or 3G for every call."},
  {n:"5G",y:"from 2019",h:"Flexible, and built like software",parts:["phone","radio","control","gateway"],t:"Much wider channels, steered beams and shorter delays. The core becomes a set of software services. Many networks started with 5G radio on a 4G core, so a 5G symbol doesn't always mean a 5G core."},
@@ -476,7 +476,7 @@ const NODES={
   text:["Besides the processor that runs your apps, a phone contains a second computer: the modem. It has its own memory and software and does all the talking to the network.","When nothing is happening, the modem sleeps most of the time. It wakes briefly every second or so to check whether the network is calling."],
   inside:[["Modem","talks to the towers"],["App processor","runs what you see"],["Antennas","several, for many bands"],["SIM slot or eSIM","link to the SIM"]],stores:["IMEI, its own serial number","temporary ID and current area","list of nearby cells"]},
  sim:{t:"SIM / eSIM",s:"subscription",part:"phone",full:"Subscriber identity module (UICC)",job:"Proves that you're a customer, without ever revealing its secret.",
-  text:["The SIM is a small computer in its own right. The network sends it a random number, it calculates an answer with its secret key, and only that answer leaves the card.","An eSIM works in the same way. The difference is that the chip is built in, and the operator's profile is downloaded instead of posted to you."],
+  text:["The SIM is a small computer in its own right. The network sends it a random number, and it uses its secret key to calculate an answer and temporary encryption keys. The secret key itself never leaves the card.","An eSIM works in the same way. The difference is that the chip is built in, and the operator's profile is downloaded instead of posted to you."],
   inside:[["Secret key Ki","never leaves the chip"],["Login maths","answers the challenge"],["USIM app","checks the network, 3G+"],["Settings","home, roaming list"]],stores:["IMSI, the subscription number","ICCID, the card's serial number","secret key Ki"]},
  bts:{t:"BTS",s:"radio only",part:"tower",full:"Base transceiver station",job:"Turns radio signals into data on a cable, and back.",
   text:["The classic mast with its cabinet. A BTS sends and receives, adds error correction and encrypts the radio link, but leaves nearly all decisions to the BSC."],
@@ -503,13 +503,13 @@ const NODES={
   text:["A call to your number arrives here first. The number doesn't reveal where you are, so the gateway asks the HLR, which has the MSC looking after you provide a temporary routing number.","This is how a call reaches you in another city or country, although the caller always dials the same number. Calls you make don't need it: your MSC sends them straight to the network of the person you're calling."],
   inside:[["Number lookup","asks the HLR"],["Call routing","to the right MSC"],["Links to operators","carry the voice"],["Call records","for billing"]],stores:["routing tables","call records"]},
  hlr:{t:"HLR / AuC",s:"your record",part:"records",full:"Home location register with authentication centre",job:"The master record of every customer, and the keeper of the secret keys.",
-  text:["The HLR links your IMSI to your phone number and services, and knows which MSC and SGSN are currently looking after you.","The AuC holds the second copy of your SIM's key. It never gives the key away, only ready-made challenges and the matching answers."],
+  text:["The HLR links your IMSI to your phone number and services, and knows which MSC and SGSN are currently looking after you.","The AuC holds the second copy of your SIM's key. It never gives the key away, only ready-made challenges, the matching answers and temporary keys."],
   inside:[["Subscriber record","number, services"],["Current location","which MSC, which SGSN"],["AuC","creates challenges"],["Roaming rules","where you may connect"]],stores:["IMSI ↔ phone number","secret key Ki (in the AuC)","serving MSC and SGSN"]},
  eir:{t:"EIR",s:"handset list",part:"records",full:"Equipment identity register",job:"Answers one question: is this handset reported stolen?",
   text:["When the network asks a phone for its IMEI, it can look it up here. A blocked phone is refused, whichever SIM is inside.","Not every operator uses one, and sharing block lists between operators and countries is patchy. That's why a stolen phone may still work elsewhere."],
   inside:[["Block list","stolen or faulty"],["Allow list","known good models"],["Watch list","let in, but tracked"],["Sync","with shared lists"]],stores:["IMEI numbers and their status"]},
  smsc:{t:"SMSC",s:"text messages",part:"records",full:"Short message service centre",job:"Stores each text and forwards it when the recipient can be reached.",
-  text:["Your text never goes straight to the other phone. The SMSC accepts it, asks the records where the recipient is, and delivers it. If their phone is off, it keeps the text and tries again.","It has had the same job from 2G to 5G. What changes is the road between it and the phone. Page 2 of this series will compare those roads."],
+  text:["Your text never goes straight to the other phone. The SMSC accepts it, asks the records where the recipient is, and delivers it. If their phone is off, it keeps the text and tries again.","It has had the same job from 2G to 5G. What changes is the road between it and the phone. Page 2 of this series compares those roads."],
   inside:[["Store","until delivered"],["Lookup","where is the recipient?"],["Forward","to the serving network"],["Retry","when the phone is off"]],stores:["texts waiting for delivery","delivery status"]},
  sgsn:{t:"SGSN",s:"data + tracking",part:"control",full:"Serving GPRS support node",job:"The MSC's twin for data: signs you in, tracks you and forwards packets.",
   text:["Data arrived after voice, so it got its own system beside the MSC. The SGSN tracks phones in routing areas, which are usually smaller than the location areas used for calls.","It handles both signalling and user data. 4G later separated the two: the MME took the signalling and the S-GW the data."],
@@ -518,7 +518,7 @@ const NODES={
   text:["The access point name (APN) in your phone's settings decides which network this door opens to: the internet, or for example a company's private network.","Your IP address stays here while you move. A tunnel follows you from SGSN to SGSN, so your downloads don't notice."],
   inside:[["IP addresses","one per session"],["APN","which network?"],["Tunnels","follow you around"],["Charging","counts your data"]],stores:["IP address ↔ phone","usage counters"]},
  mme:{t:"MME",s:"signs you in",part:"control",full:"Mobility management entity",job:"The control centre of 4G: login, tracking, paging. No user data.",
-  text:["When you switch your phone on, the MME fetches a login challenge from the HSS, checks the answer and asks the S-GW for a data path.","It then gives your phone a temporary ID and a list of tracking areas. As long as you stay inside that list, an idle phone doesn't need to report."],
+  text:["When you switch your phone on, the MME fetches a login challenge from the HSS, checks the answer and asks the S-GW for a data path.","It then gives your phone a temporary ID and a list of tracking areas. As long as you stay inside that list, an idle phone only checks in now and then."],
   inside:[["Login","with data from the HSS"],["Tracking","by tracking area"],["Paging","wakes the phone"],["Path control","tells the S-GW"]],stores:["temporary ID (GUTI) ↔ IMSI","tracking area list","session keys"]},
  hss:{t:"HSS",s:"your record",part:"records",full:"Home subscriber server",job:"HLR and AuC in one box, for 4G.",
   text:["The HSS holds your subscription and your key, and remembers which MME is looking after you. IMS uses it too, to check that you may make calls over data.","The session key it hands out is tied to the network you're in, so a key made for one country's network is no use in another."],
@@ -555,7 +555,7 @@ const NODES={
   inside:[["SMSF","adapter for 5G"],["Store","until delivered"],["Lookup","where is the recipient?"],["Retry","when the phone is off"]],stores:["texts waiting for delivery","delivery status"]},
  pstn:{t:"Other phones",s:"phone networks",part:"gateway",full:"Telephone network and other operators",job:"Everyone you can call who isn't on your operator's network.",
   text:["Operators connect their networks at agreed points and pay each other for calls. Today most of these links carry voice as data too."],
-  inside:[["Other mobile operators","in your country"],["Landlines","homes, offices"],["International","via carriers"],["Emergency services","always reachable"]],stores:[]},
+  inside:[["Other mobile operators","in your country"],["Landlines","homes, offices"],["International","via carriers"],["Emergency services","112, 911 and others"]],stores:[]},
  inet:{t:"Internet",s:"sites and apps",part:"gateway",full:"Internet and private networks",job:"Where your data traffic is usually heading.",
   text:["Seen from here, your phone sits behind the operator's gateway. Many operators share one public IPv4 address between a lot of customers, so a website can't tell exactly who you are from the address alone."],
   inside:[["Websites","and apps"],["Cloud","photos, backups"],["Content caches","often near the operator"],["Company networks","through their own APN"]],stores:[]},
@@ -645,7 +645,7 @@ const CONCEPTS=[
  {label:"Networks and places",q:"Who runs it, and where are you?",intro:"A mobile network is a patchwork of cells grouped into areas. Most of these words answer one question: how precisely does the network know where you are?",terms:[
   ["PLMN","One operator's network in one country, written as country code + network code (MCC + MNC).","control"],
   ["Cell","The area covered by one antenna direction on one frequency. A mast usually has three or more.","tower"],
-  ["Tracking area","A group of cells. An idle phone reports only when it leaves its areas. Called location or routing area in 2G and 3G.","control"],
+  ["Tracking area","A group of cells. An idle phone reports when it leaves its areas, and otherwise only now and then. Called location or routing area in 2G and 3G.","control"],
   ["Home and visited network","Your own operator, and the one you're using while roaming.","records"],
   ["Roaming","Using another operator's network under an agreement with yours.","records"],
   ["Core network","The central part: records, control and gateways.","control"],
@@ -681,7 +681,7 @@ const CONCEPTS=[
   ["GSM, UMTS, LTE, NR","The technical names of the 2G, 3G, 4G and 5G radio systems shown here.","radio"],
   ["IMT-2020, IMT-2030","The ITU's names for the requirements for 5G and 6G.","radio"],
   ["NSA and SA","Non-standalone: 5G radio with a 4G core. Standalone: 5G radio with a 5G core.","tower"],
-  ["CDMA2000","A rival 2G/3G family used mainly in North America and parts of Asia. Not shown here; its operators moved to LTE.","radio"]]}
+  ["CDMA2000","A rival 3G family, with its own 2G predecessor, used mainly in North America and parts of Asia. Not shown here; its operators moved to LTE.","radio"]]}
 ];
 
 const COMPARE=[["year","Started"],["name","Technical name"],["air","Sharing the air"],["width","Channel width"],["speed","Peak speed (theory)"],["tower","Radio network"],["core","Core network"],["voice","Voice"],["sms","Texts"],["proof","Who proves identity?"],["hide","Is the IMSI hidden?"],["now","Today"]];
@@ -934,7 +934,7 @@ const MapView={
 /* ============================================================
    VIEW · IDENTITIES
    ============================================================ */
-const PLACES={hw:["Phone hardware","set in the factory"],simc:["SIM or eSIM","from your operator"],mem:["Phone memory","replaced regularly"],rec:["Subscriber records","HLR, HSS, UDM"],ctl:["Control","MSC, MME, AMF"],eir:["Stolen-phone list","EIR"]};
+const PLACES={hw:["Phone hardware","set in the factory"],simc:["SIM or eSIM","from your operator"],mem:["SIM or phone memory","replaced regularly"],rec:["Subscriber records","HLR, HSS, UDM"],ctl:["Control","MSC, MME, AMF"],eir:["Stolen-phone list","EIR"]};
 const IdView={
   label:"Identities",short:"IMSI, IMEI and friends",groups:null,
   desc:"Six numbers that are easy to mix up: what each one identifies, where it lives and who gets to see it. All example numbers are made up.",
@@ -989,7 +989,7 @@ const RADIO=[
   text:["Low bands go through walls and over hills, but there's only a little of this spectrum, so speeds are modest. High bands offer very wide channels, yet a wall, a tree or your hand can block them.","That's why the 5G symbol can mean very different speeds: slightly better than 4G on a low band, or many times faster next to a high-band antenna. The distances shown are rough and depend heavily on the surroundings."],
   say:"Range and capacity pull in opposite directions, so operators combine low, mid and high bands."},
  {t:"Signal",c:"--accent",h:"What a weaker signal does",sum:"A clean signal lets each symbol carry more bits. A weak one has to be simple and repeated.",
-  text:["Move the slider. As the signal weakens, the tower switches to simpler modulation and adds more repair data. The connection holds, but it gets slower. Your phone also has to send louder, which drains the battery.","The scale is logarithmic: 10 dBm less means a tenth of the power. The bars aren't standardised: every phone maker draws them differently. In reality, noise and interference matter as much as strength, so these limits are rules of thumb."],
+  text:["Move the slider. As the signal weakens, the tower switches to simpler modulation and adds more repair data. The connection holds, but it gets slower. Your phone also has to send louder, which drains the battery.","The scale is logarithmic: 10 dB less means a tenth of the power. The bars aren't standardised: every phone maker draws them differently. In reality, noise and interference matter as much as strength, so these limits are rules of thumb."],
   say:"The network constantly adapts modulation and coding to the quality of the signal."}
 ];
 const RadioView={
@@ -1131,7 +1131,7 @@ const CompareView={
    ============================================================ */
 const DGRAPH={
  nsa:{vb:[1060,350],frames:[{x:640,y:20,w:210,h:310,label:"4G core (EPC)"},{x:240,y:20,w:210,h:310,label:"radio network"}],
-  nodes:{ue:{x:100,y:175,t:"5G phone",s:"two radios at once"},enb:{x:345,y:90,t:"eNodeB (4G)",s:"master: in control"},gnb:{x:345,y:260,t:"gNodeB (5G)",s:"adds speed"},mme:{x:745,y:90,t:"MME",s:"sees a 4G phone"},sgw:{x:745,y:260,t:"S-GW + P-GW",s:"4G gateways"},net:{x:960,y:260,t:"Internet",s:""}},
+  nodes:{ue:{x:100,y:175,t:"5G phone",s:"two radios at once"},enb:{x:345,y:90,t:"eNodeB (4G)",s:"master: in control"},gnb:{x:345,y:260,t:"gNodeB (5G)",s:"adds speed"},mme:{x:745,y:90,t:"MME",s:"treats it as 4G"},sgw:{x:745,y:260,t:"S-GW + P-GW",s:"4G gateways"},net:{x:960,y:260,t:"Internet",s:""}},
   links:[["ue","enb"],["ue","gnb"],["enb","gnb"],["enb","mme"],["enb","sgw"],["gnb","sgw"],["sgw","net"],["mme","sgw"]]},
  split:{vb:[1060,330],frames:[{x:215,y:20,w:640,h:290,label:"one gNodeB"}],
   nodes:{ue:{x:100,y:165,t:"Phone",s:""},ru:{x:310,y:165,t:"RU",s:"on the mast"},du:{x:530,y:165,t:"DU",s:"within a few km"},cu:{x:750,y:165,t:"CU",s:"regional site"},amf:{x:960,y:90,t:"AMF",s:"signalling"},upf:{x:960,y:240,t:"UPF",s:"user data"}},
@@ -1150,7 +1150,7 @@ const DEEPT={
    facts:["GMSK","W-CDMA","OFDMA","SC-FDMA","FR1 / FR2"],say:"Each generation widened the channel and shortened the time in which the tower can react."},
   {title:"5G on a 4G core (NSA)",part:"tower",kind:"graph",g:"nsa",sum:"The quick way to launch 5G: add 5G radio, keep everything else.",
    m:[["ue","enb","signs in over 4G"],["enb","mme","an ordinary 4G login"],["enb","gnb","please add this phone"],["ue","gnb","extra 5G connection"],["gnb","sgw","user data, fast"],["sgw","net","out to the internet"]],
-   text:["In non-standalone mode the phone keeps its connection to an LTE tower, which stays in charge. A 5G cell is added as a second, faster lane for data. The specification calls this EN-DC.","The core doesn't change at all. What needs a 5G core is therefore missing: network slices, hidden subscription numbers and the new service architecture.","It has a price: two radios running in the phone, and 5G only where there's also 4G coverage. Standalone 5G removes both limits."],
+   text:["In non-standalone mode the phone keeps its connection to an LTE tower, which stays in charge. A 5G cell is added as a second, faster lane for data. The specification calls this EN-DC.","The core stays 4G, with only small updates. What needs a 5G core is therefore missing: network slices, hidden subscription numbers and the new service architecture.","It has a price: two radios running in the phone, and 5G only where there's also 4G coverage. Standalone 5G removes both limits."],
    facts:["EN-DC","eNodeB = master","gNodeB = secondary","EPC"],say:"With NSA the 5G symbol means 5G radio; the network behind it is still 4G."},
   {title:"One tower in three pieces",part:"tower",kind:"graph",g:"split",sum:"A gNodeB can be taken apart, and the pieces can run in different places.",
    m:[["ue","ru","radio waves"],["ru","du","samples, extremely time-critical"],["du","cu","packets, less urgent"],["cu","amf","signalling (N2)"],["cu","upf","user data (N3)"]],
@@ -1160,7 +1160,7 @@ const DEEPT={
  dc:[
   {title:"Tunnels",part:"gateway",kind:"seq",sum:"Your IP address never moves. The network wraps your packets and forwards them to wherever you are.",
    actors:[["ue","Phone","10.20.30.40"],["a","Tower A","before"],["b","Tower B","after"],["s","S-GW","anchor"],["p","P-GW","holds your address"]],
-   rows:[["ue","a","your packet, encrypted"],["a","s","[tunnel 1 | your packet]"],["s","p","[tunnel 9 | your packet]"],["p","=","unwrap, send to the internet"],["ue","=","you move to tower B"],["b","s","please switch the path to me"],["p","s","[tunnel 9 | reply]"],["s","b","[tunnel 2 | reply]"],["b","ue","the reply, encrypted"]],
+   rows:[["ue","a","your packet, encrypted"],["a","s","[tunnel 1 | your packet]"],["s","p","[tunnel 9 | your packet]"],["p","=","unwrap, send to the internet"],["ue","=","you move to tower B"],["b","s","switch the path to me (via the MME)"],["p","s","[tunnel 9 | reply]"],["s","b","[tunnel 2 | reply]"],["b","ue","the reply, encrypted"]],
    text:["Your packet travels inside another packet: GTP-U over UDP port 2152. The outer addresses belong to the tower and the gateway. A tunnel number (TEID) says which phone and connection it belongs to.","When you move, only the first tunnel is replaced. The P-GW and the website on the other side don't notice, so your download carries on.","5G works the same way between gNodeB and UPF (N3). 2G and 3G already used GTP between SGSN and GGSN."],
    facts:["GTP-U","UDP 2152","TEID","S1-U, S5, N3"],say:"Mobility is solved with tunnels: a fixed anchor holds the IP address, and only the last tunnel changes."},
   {title:"Protocols",part:"control",kind:"table",sum:"From telephone signalling to web technology in four generations.",
@@ -1182,7 +1182,7 @@ const DEEPT={
   {title:"2G login: one-way",part:"records",kind:"seq",sum:"A challenge, an answer, and one missing question.",
    actors:[["sim","Phone + SIM","knows Ki"],["msc","MSC / VLR","compares"],["hlr","HLR / AuC","knows Ki"]],
    rows:[["sim","msc","I'm IMSI 001 01 01234…"],["msc","hlr","a challenge for this IMSI?"],["hlr","=","calculate from Ki + random number"],["hlr","msc","RAND, expected SRES, Kc"],["msc","sim","RAND (random number)"],["sim","=","SRES and Kc from Ki + RAND"],["sim","msc","SRES (the answer)"],["msc","=","same? you're in"],["msc","sim","switch encryption on with Kc"]],
-   text:["The key never leaves the SIM or the AuC. The MSC only ever sees the finished answers, which matters when you're roaming on someone else's network.","What's missing: the phone never asks the network to prove anything. And it's the network that decides whether to encrypt at all.","The classic cipher A5/1 can be broken in practice today. Newer ones exist for 2G, but only help if both network and phone use them."],
+   text:["The key never leaves the SIM or the AuC. The MSC only ever sees the finished answers and a temporary key, which matters when you're roaming on someone else's network.","What's missing: the phone never asks the network to prove anything. And it's the network that decides whether to encrypt at all.","The classic cipher A5/1 can be broken in practice today. Newer ones exist for 2G, but only help if both network and phone use them."],
    facts:["Ki 128 bits","RAND 128 bits","SRES 32 bits","Kc 64 bits","A5/1 is broken"],say:"GSM authenticates the SIM to the network, but not the network to the phone."},
   {title:"4G login: two-way",part:"records",kind:"seq",sum:"The network has to show that it knows your key too, before the SIM gives an answer.",
    actors:[["sim","Phone + USIM","knows K"],["mme","MME","the network here"],["hss","HSS","knows K"]],
@@ -1206,7 +1206,7 @@ const DEEPT={
    facts:["ciphering","integrity protection","IPsec on S1 / N3"],say:"Mobile encryption protects the hop to the network. For the whole journey you need end-to-end encryption."},
   {title:"eSIM download",part:"phone",kind:"seq",sum:"What happens after you scan the QR code.",
    actors:[["ue","Phone","eSIM chip inside"],["dp","SM-DP+","profile server"],["op","Operator","sells the plan"]],
-   rows:[["op","dp","prepare a profile: IMSI, key, ICCID"],["op","ue","QR code: server address + code"],["ue","dp","here's my code"],["dp","ue","certificate"],["ue","dp","certificate of the chip"],["dp","=","encrypt for this chip only"],["dp","ue","the encrypted profile"],["ue","=","install, switch on"],["dp","op","installed"]],
+   rows:[["op","dp","prepare a profile: IMSI, key, ICCID"],["op","ue","QR code: server address + code"],["ue","dp","hello, prove who you are"],["dp","ue","certificate"],["ue","dp","certificate of the chip + my code"],["dp","=","encrypt for this chip only"],["dp","ue","the encrypted profile"],["ue","=","install, switch on"],["dp","op","installed"]],
    text:["The QR code doesn't contain the SIM. It only says where to fetch the profile, plus a code that usually works once.","Server and chip check each other's certificates, issued under rules set by the GSMA. The profile is then encrypted for exactly this chip, so even the phone's own software can't read the key inside.","The chip has its own serial number, the EID, with 32 digits. It can hold several profiles, each with its own ICCID and IMSI."],
    facts:["eUICC","EID 32 digits","SM-DP+","GSMA certificates"],say:"An eSIM is a secure chip that downloads operator profiles encrypted specifically for it."}
  ]
