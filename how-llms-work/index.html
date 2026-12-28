@@ -51,14 +51,14 @@ h1 .tk i:last-child{background:none;border:.055em solid var(--accent);animation:
 .lede{margin:12px 0 0;color:var(--muted);max-width:72ch}
 
 .views{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-block:14px 8px}
-.views > .tab{margin-top:17px}
+.views > .tab{margin-top:17px;flex-basis:140px;flex-grow:.4}
 .tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:9px 14px;cursor:pointer;text-align:left;min-width:140px;flex:1 1 140px;max-width:250px}
 .tab b{font-family:var(--font-display);font-weight:700;font-size:16px}
 .tab span{font-size:12.5px;color:var(--muted)}
 .tab[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
 .tab[disabled]{cursor:not-allowed;border-style:dashed;opacity:.65}
 .tab-group{position:relative;display:flex;flex-wrap:wrap;gap:8px;flex:5 1 640px;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:15.5px 8px 8px}
-.tab-group .tab{flex:1 1 120px}
+.tab-group .tab{flex:1 1 118px;min-width:118px}
 .tg-label{position:absolute;top:-9px;left:14px;padding:0 6px;background:var(--bg);font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tab-group:has(.tab[aria-selected="true"]){border-color:var(--ink)}
 .tab-group:has(.tab[aria-selected="true"]) .tg-label{color:var(--ink);font-weight:600}
@@ -264,6 +264,33 @@ p.subtext{margin:0 0 10px;color:var(--muted);font-size:14px}
 .ctable tbody th{font-weight:600;color:var(--muted);width:160px;font-size:12.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
 .verdict{margin-top:14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);padding:10px 12px;border-radius:0 8px 8px 0}
 
+/* open or closed: a level-by-stage grid, status marks, verdict lines */
+.omx{display:grid;gap:4px}
+.omr{display:grid;grid-template-columns:minmax(150px,1.6fr) repeat(7,minmax(0,1fr));gap:4px;align-items:center;justify-items:center;width:100%;border:1px solid transparent;border-radius:10px;padding:8px 10px;background:none;text-align:left}
+button.omr{cursor:pointer;border-color:var(--line)}
+button.omr:hover{border-color:var(--ink)}
+.omr > span:first-child{justify-self:start;font-family:var(--font-display);font-weight:700;font-size:15px;line-height:1.25}
+.omr.on{border-color:var(--c);box-shadow:inset 4px 0 0 var(--c);background:color-mix(in srgb,var(--c) 8%,var(--surface))}
+.omh{padding-block:0;align-items:end}
+.omh span{text-align:center;line-height:1.2}
+.omh b{display:block;font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--c)}
+.omh em{font-style:normal;font-size:12px;color:var(--muted)}
+.ogl{width:24px;height:24px;flex:none}
+.ogl circle{fill:none;stroke:var(--c);stroke-width:2}
+.ogl .g0{stroke:var(--muted);stroke-dasharray:3 3;stroke-width:1.6}
+.ogl .g2,.ogl .gh{fill:var(--c)}
+.ogl .gc{fill:none;stroke:var(--surface);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.oleg{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.oleg span,.ost{display:inline-flex;align-items:center;gap:6px}
+.oleg .ogl,.ost .ogl{width:18px;height:18px}
+.term .ost{font-weight:600;margin:4px 0 0}
+.otable{min-width:900px}
+.ctable tbody th.omn{text-transform:none;letter-spacing:0;font-family:var(--font-body);font-size:13.5px;color:var(--ink)}
+.olv{display:inline-block;border-left:4px solid var(--c);padding-left:8px}
+.ovd{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-weight:600}
+.ovd i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px solid var(--v);color:var(--v);font-size:12px;line-height:1;flex:none}
+@media (max-width:720px){.omr{grid-template-columns:repeat(7,minmax(0,1fr));padding:8px}.omr > span:first-child{grid-column:1/-1}.omh > span:first-child,.omh em{display:none}}
+
 /* notes */
 .notes{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0;position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);max-height:calc(100vh - 96px);overflow:auto}
 @media (max-width:1100px){.notes{position:static;max-height:none}}
@@ -321,6 +348,7 @@ footer p{max-width:90ch;margin:0 0 6px}
 
 <footer class="wrap">
   <p>Figures for real models come from their published papers and model cards: <a href="https://arxiv.org/abs/2407.21783">Llama 3</a>, <a href="https://huggingface.co/meta-llama/Llama-3.1-8B">Llama 3.1 8B</a>, <a href="https://arxiv.org/abs/2203.15556">Chinchilla</a>, <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a>, <a href="https://arxiv.org/abs/2203.02155">InstructGPT</a>, <a href="https://arxiv.org/abs/2106.09685">LoRA</a> and <a href="https://arxiv.org/abs/2211.17192">speculative decoding</a>. Checked December 2026. Newer models are often larger, but the principles are the same.</p>
+  <p>Sources for "Open or closed?", checked on 28 December 2026: <a href="https://opensource.org/ai/open-source-ai-definition">Open Source AI Definition 1.0</a> and its <a href="https://opensource.org/ai/faq">FAQ</a>, <a href="https://arxiv.org/abs/2403.13784">Model Openness Framework</a>, the licences of <a href="https://huggingface.co/meta-llama/Llama-3.1-8B/blob/main/LICENSE">Llama 3.1</a>, <a href="https://github.com/deepseek-ai/DeepSeek-V3/blob/main/LICENSE-MODEL">DeepSeek-V3</a>, <a href="https://huggingface.co/deepseek-ai/DeepSeek-R1">DeepSeek-R1</a>, <a href="https://gemma.ai/resources/apache-2/">Gemma 4</a> and <a href="https://huggingface.co/EleutherAI/pythia-12b">Pythia</a>, <a href="https://allenai.org/blog/olmo3">OLMo 3</a>, <a href="https://epoch.ai/data-insights/open-closed-eci-gap">Epoch AI on the gap</a>, the <a href="https://digital-strategy.ec.europa.eu/en/library/guidelines-scope-obligations-providers-general-purpose-ai-models-under-ai-act">EU guidelines for AI models</a>, retirement rules of <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Anthropic</a> and <a href="https://developers.openai.com/api/docs/deprecations">OpenAI</a>, two studies on removing safeguards (<a href="https://arxiv.org/abs/2310.20624">Llama 2</a>, <a href="https://arxiv.org/abs/2310.03693">GPT-3.5</a>), and Hugging Face on <a href="https://huggingface.co/docs/hub/security-pickle">pickle files</a> and <a href="https://huggingface.co/docs/safetensors/index">safetensors</a>. This is an explanation, not legal advice.</p>
   <p>Token numbers, attention shares and next-word probabilities in the examples are illustrative. The tiny model is real and is calculated in your browser; nothing is sent anywhere.</p>
 </footer>
 
@@ -528,7 +556,9 @@ const CONCEPTS=[
   ["RLHF","Reinforcement learning from human feedback: training on which answers people prefer.","posttrain"],
   ["Distillation","Training a small model to imitate a large one.","posttrain"],
   ["Quantisation","Storing the weights with fewer bits. Smaller and faster, with a small loss of quality.","ship"],
-  ["Open-weight model","The weights can be downloaded and run by anyone. The training data and code are often still private.","ship"],
+  ["Open-weight model","The finished weights can be downloaded and run on your own hardware. The training data and code usually stay private.","ship"],
+  ["Open-source model","Weights, code and a full description of the training data, all free to use, study, change and share. Often confused with open weight.","ship"],
+  ["Model licence","The rules for using a downloaded model. They range from almost none to banned uses and limits for large companies.","ship"],
   ["Multimodal model","Also handles images, audio or video, usually by turning them into tokens or embeddings as well.","design"]]},
  {label:"Using it",q:"Which words matter when I use one?",intro:`Everything here happens at inference, with frozen weights.`,terms:[
   ["Prompt and system prompt","The text you send, and the standing instructions the app adds in front of it.","infer"],
@@ -904,7 +934,7 @@ const SampleView={
    ============================================================ */
 const ConceptView={
   label:"Concepts",short:"The words, explained",groups:null,
-  desc:"32 terms you'll keep meeting, one or two plain sentences each. The colour shows which stage of a model's life they belong to.",
+  desc:"34 terms you'll keep meeting, one or two plain sentences each. The colour shows which stage of a model's life they belong to.",
   steps(){return CONCEPTS.map(c=>c.label);},
   render(host){const c=CONCEPTS[state.i];head(host,esc(c.label),esc(c.q));
     host.insertAdjacentHTML("beforeend",`<div class="terms">${c.terms.map(([t,m,s])=>`<div class="term" style="--c:${STAGES[SI[s]].color}"><b>${esc(t)}</b><p>${esc(m)}</p><small>stage ${SI[s]+1} · ${esc(STAGES[SI[s]].plain.label)}</small></div>`).join("")}</div>`);},
@@ -932,6 +962,185 @@ const CompareView={
     return `<p class="kicker">Compare · group ${GS.cmp.indexOf(k)+1} of ${GS.cmp.length}</p><h2>${esc(G.name)}</h2><p class="sum">${esc(G.q)}</p><div class="say"><h3>Rule of thumb</h3><p>${esc(G.verdict)}</p></div>
       <h3>Question by question</h3><ul>${PHASES.map(p=>`<li><b>${esc(p.short)}:</b> ${esc(G.diff[p.id])}</li>`).join("")}</ul>`;},
   stop(){}
+};
+
+/* ============================================================
+   VIEW · OPEN OR CLOSED?
+   LEVELS: five steps from closed to fully open. gets[stageId] = [status, detail]; status 0 = kept private, 1 = partly, 2 = you get it.
+   MODELS: real models and their licences. This is the one place that ages: check it and update CHECKED.
+   PLACES: who runs the model (messages on the ORUN graph). OCMP: the table. WHATIF: six cases, two cards each.
+   ============================================================ */
+const CHECKED="28 December 2026";
+const OG={olevels:{name:"How open?",short:"five levels"},oruns:{name:"Who runs it?",short:"three places"},ocompare:{name:"Compare",short:"eight questions"},owhatif:{name:"What if…?",short:"six cases"}};
+const ARTS={data:"The training text",tokens:"The tokeniser",design:"The network's design",pretrain:"The training run",posttrain:"The finished assistant",ship:"Tests and documents",infer:"Running it yourself"};
+const GOT=["Kept private","Partly","You get it"];
+const LEVELS=[
+ {id:"closed",name:"Closed service",color:"var(--k4)",line:`You get the answers. The model itself never leaves the provider.`,
+  gets:{data:[0,`At most a general description of the sources.`],tokens:[1,`Some providers publish it, so you can count tokens. Others don't.`],design:[0,`Size and structure are usually not stated.`],pretrain:[0,`Neither the code nor the weights.`],posttrain:[0,`You can talk to it, but you don't get its weights.`],ship:[1,`The provider's own report, with what it chooses to share.`],infer:[0,`It only runs on the provider's computers, or on a partner's.`]},
+  text:[`This is what "proprietary" means here: the maker keeps the model and sells access to it, through an app or an API. That's convenient, because someone else looks after the hardware, updates and safety filters.`,`One company can do both. Google offers Gemini as a service and Gemma as a download.`],
+  can:[`Start in minutes, with no hardware`,`Use some of the strongest models`],cant:[`Keep using a version after it's retired`,`Check what it learned from`],
+  say:`A closed model is a service: you rent the answers, not the model.`},
+ {id:"cond",name:"Open weight, with conditions",short:"Open, with conditions",color:"var(--k2)",line:`You can download the finished model, but its licence limits what you may do with it.`,
+  gets:{data:[0,`Described in broad terms at most.`],tokens:[2,`Included, because the model can't run without it.`],design:[2,`Included, for the same reason.`],pretrain:[1,`Often the weights of the base model too, but rarely the code that trained it.`],posttrain:[1,`The finished weights, but not the examples or the code that shaped them.`],ship:[2,`A model card with test results, and the licence.`],infer:[1,`Yes, within the limits of the licence.`]},
+  text:[`The weights are the finished product, not the recipe. You can run and adapt the model, but you can't see how it was made or make it again from scratch.`,`The conditions differ a lot: a list of banned uses, a limit for very large companies, rules on naming, or research use only.`],
+  can:[`Run it on your own hardware`,`Fine-tune it and make it smaller`],cant:[`Ignore the licence, not even for a changed version`,`Find out exactly what it learned from`],
+  say:`You have the model, but not every right to it.`},
+ {id:"free",name:"Open weight, free licence",short:"Open weight",color:"var(--k3)",line:`The same download, under a standard licence with few conditions.`,
+  gets:{data:[0,`Described in broad terms at most.`],tokens:[2,`Included.`],design:[2,`Included.`],pretrain:[1,`Often the weights of the base model too, but rarely the code that trained it.`],posttrain:[1,`The finished weights, but not the examples or the code that shaped them.`],ship:[2,`A model card with test results, and the licence.`],infer:[2,`For any purpose, including products you sell.`]},
+  text:[`MIT and Apache 2.0 are well-known software licences. They have no user limit and no list of banned uses. You mainly have to keep the licence and copyright text when you pass the model on.`,`Many people call this "open source". By the official definition it isn't, because the training code and a proper account of the data are missing.`],
+  can:[`Build and sell products with it`,`Publish your own changed version`],cant:[`Repeat the training`,`Check the data for errors, bias or your own texts`],
+  say:`Like a free program without its source code: use it as you like, but you can't see how it was made.`},
+ {id:"osi",name:"Open source",color:"var(--k1)",line:`Weights, code, and enough information about the data to build something equivalent.`,
+  gets:{data:[1,`A full description: what was used, where it came from, how it was chosen and processed. Not necessarily the text itself.`],tokens:[2,`Included.`],design:[2,`Included, with the code.`],pretrain:[2,`The code and the weights.`],posttrain:[2,`The code and the weights.`],ship:[2,`Included, with free licences.`],infer:[2,`For any purpose.`]},
+  text:[`This is the Open Source AI Definition 1.0 from the Open Source Initiative, the organisation that has long defined open-source software. You should be able to use, study, change and share the system without asking.`,`The training text itself isn't required, because some of it can't legally be passed on, such as medical records. Critics find that too lenient. In practice, models that pass often publish their data anyway, so this level and the next overlap.`],
+  can:[`Study and repeat the method`,`Change any part and share it`],cant:[`Always get the exact training text`],
+  say:`Open source means you get the recipe and the tools, not only the finished dish.`},
+ {id:"full",name:"Fully open",color:"var(--k5)",line:`Everything, including the training text and saved stages from along the way.`,
+  gets:{data:[2,`The text itself, ready to download.`],tokens:[2,`Included.`],design:[2,`Included, with the code.`],pretrain:[2,`Code, weights and saved stages of the training.`],posttrain:[2,`Code, weights and the example conversations.`],ship:[2,`Including the code behind the tests.`],infer:[2,`For any purpose.`]},
+  text:[`Mostly made by research groups. Others can check every claim, trace an answer back to the training text, or restart the training from a saved stage.`,`The Model Openness Framework, a grading scheme from researchers, calls its top class "Open Science". The levels below are "Open Tooling" (adds the code) and "Open Model" (the weights and documents).`],
+  can:[`Check what it learned from`,`Repeat the whole training, if you can pay for the computers`],cant:[`Expect it to match the strongest closed models`],
+  say:`Only here can someone else check the whole story, from raw text to answer.`}
+];
+const MODELS=[
+ ["GPT, Claude, Gemini","closed","Terms of service","Used through apps and APIs."],
+ ["Llama 3.1","cond","Llama 3.1 Community License","Notice \"Built with Llama\", usage rules, and a separate licence for companies that had over 700 million monthly users when it was released."],
+ ["DeepSeek-V3, first release","cond","DeepSeek License 1.0","Lists banned uses, such as military ones. Models built from it must pass the bans on. The code is under MIT."],
+ ["DeepSeek-R1","free","MIT","Expressly allows training other models on its answers."],
+ ["Gemma 4","free","Apache 2.0","The training data is described, not released. Gemma 1 to 3 came with Google's own terms."],
+ ["Pythia","osi","Apache 2.0","Passed the Open Source Initiative's trial check. Its training data is public too."],
+ ["OLMo 3","full","Apache 2.0, data under ODC-By","Data, code, weights and saved training stages are public."]
+];
+const ORUN={vb:[1000,384],frames:[{x:320,y:14,w:200,h:96,label:"in your hands"},{x:320,y:144,w:200,h:96,label:"someone else's computer"},{x:320,y:274,w:200,h:96,label:"someone else's service"}],
+ nodes:{you:{x:110,y:200,t:"You",s:"your text"},own:{x:420,y:72,t:"Your machine",s:"your copy"},rent:{x:420,y:202,t:"Rented server",s:"your copy"},prov:{x:420,y:332,t:"Provider",s:"their copy"},hub:{x:850,y:200,t:"Open weights",s:"a file to download"},shut:{x:850,y:332,t:"Closed weights",s:"never leave"}},
+ links:[["you","own",[[240,200],[240,72]]],["you","rent"],["you","prov",[[240,200],[240,332]]],["hub","own",[[680,200],[680,72]]],["hub","rent"],["hub","prov",[[680,200],[680,332]]],["shut","prov"]]};
+const PLACES=[
+ {name:"Your own machine",color:"var(--k3)",line:`The model is a file on your computer. Nothing you type has to leave it.`,
+  m:[["hub","own","download the weights once"],["you","own","your question"],["own","you","the answer"]],notes:["After the download, this also works without internet."],
+  facts:[["Who sees your text","Only you, if the app around the model doesn't send anything out."],["Who controls the version","You. It stays the same until you replace it."],["What you pay","Hardware, power and your own time. No price per question."],["What you need","About 4 GB of memory for an 8-billion-parameter model at 4 bits, plus room for the conversation. The largest models need a server."]],
+  text:[`Only possible with open weights. Small models run on a laptop. They're weaker than the large ones, but often good enough for summaries, sorting or drafts.`],say:`The most private choice, and the one with the most work.`},
+ {name:"Rented server",color:"var(--k1)",line:`You run your copy of the model on a computer in someone else's data centre.`,
+  m:[["hub","rent","copy the weights to the server"],["you","rent","your question, encrypted on the way"],["rent","you","the answer"]],notes:["The company renting out the server doesn't normally look inside, but the computer is theirs."],
+  facts:[["Who sees your text","You. The data centre could in theory, so the contract matters."],["Who controls the version","You, as with your own machine."],["What you pay","The server by the hour, even when nobody asks anything."],["What you need","Someone who can set it up, secure it and keep it running."]],
+  text:[`This is how many companies run open models: strong graphics cards without buying them. It pays off when the server is busy most of the time.`],say:`Your model, but someone else's computer.`},
+ {name:"Provider's service",color:"var(--k4)",line:`You send your text to a provider and get the answer back. The model can be open or closed.`,
+  m:[["shut","prov","a closed model, or…"],["hub","prov","…an open one"],["you","prov","your question"],["prov","you","the answer"]],notes:["From where you sit, both look the same: your text goes to the provider."],
+  facts:[["Who sees your text","The provider receives it. The contract says how long it's kept and whether it's used for training."],["Who controls the version","The provider. It can update or retire the model."],["What you pay","Per token, so little use costs little."],["What you need","An account and an internet connection."]],
+  text:[`A common misunderstanding: "It's an open model, so my data is safe." Openness is about the model, not about where your text goes. An open model at a provider still means sending them your text.`,`The advantage of an open model here: if you don't like the provider, another one may offer the same model.`],say:`How open a model is, and who sees your text, are two separate questions.`}
+];
+const OCOLS=[["Closed service","only the answers","var(--k4)"],["Open weight","the finished model","var(--k3)"],["Fully open","the whole recipe","var(--k5)"],["Rule of thumb","","var(--line)"]];
+const OCMP=[
+ ["Licence","Terms of service, which the provider can change.","From very free (MIT, Apache 2.0) to full of conditions.","Free licences for weights and code. The data has its own.","Read the licence, not the label."],
+ ["Looking inside","You see the answers and what the provider publishes.","The weights and the design, but not the data and rarely the training code.","Everything, so others can check and repeat the work.","Only open data shows what a model learned from."],
+ ["Adapting","Prompts, documents and tools. Fine-tuning only where the provider offers it.","All of that, plus any kind of fine-tuning, shrinking and distilling the licence allows.","The same, plus restarting from a saved training stage.","Try a better prompt first. Fine-tune when that isn't enough."],
+ ["Privacy","The provider receives your text. The contract sets the rules.","Stays with you if you run it yourself, but not if a provider does.","The same as open weight.","Where it runs matters more than how open it is."],
+ ["Cost","Per token, with nothing up front.","Usually no licence fee, but hardware, power and people. Or per token at a provider.","The same. Repeating the training costs far more.","For little or irregular use, a service is usually cheaper."],
+ ["Quality","The strongest models are usually closed.","On average four months behind in 2026, by Epoch AI's measure.","Often further behind, with smaller budgets.","Test with your own tasks. The gap may not matter there."],
+ ["Control over versions","The provider can update or retire it.","Your copy stays the same until you change it.","The same, and you can see how it was made.","If you need the same behaviour for years, keep a copy."],
+ ["Safety","The provider filters, watches for misuse and can fix things for everyone.","The checks are your job. Safeguards can be removed, and copies can't be recalled. Anyone can study it.","The same, and problems can be traced back to the data.","With your own copy, you also take on the safety work."]
+];
+const OK={good:["var(--good)","✓"],mixed:["var(--k2)","!"],bad:["var(--warn)","✕"]};
+const WHATIF=[
+ {short:"Model retired",title:"Your model is retired",q:`The provider switches off the version your app was built on.`,
+  text:[`Models are replaced quickly. An app that depends on one exact version has to deal with that sooner or later.`],say:`If you rent a model, you also rent how long it lives.`,
+  cards:[{name:"Closed service",full:"the provider decides",color:"var(--k4)",v:"bad",vt:"Stops working",actors:[["app","Your app","sends questions"],["prov","Provider","runs the model"]],
+    rows:[["prov","app","\"ends in 60 days\""],["app","prov","question for the old model"],["prov","app","error: not found"],["app","=","test another model, then switch"]],
+    t:`You're told in advance: Anthropic promises at least 60 days for its released models, OpenAI at least six months for generally available ones. After that, requests fail. The same prompt can behave differently on the replacement, so test first.`},
+   {name:"Open weight",full:"you have a copy",color:"var(--k3)",v:"good",vt:"Keeps working",actors:[["app","Your app","sends questions"],["own","Your copy","on your server"]],
+    rows:[["app","own","the same question"],["own","app","from the same model as before"],["app","=","works, but gets no updates"]],
+    t:`Nobody can switch off a file you have. But its knowledge gets older, and nobody has to fix its weaknesses. If you use an open model through a provider, they can still drop it. Then you can look for another provider or run it yourself.`}]},
+ {short:"New licence",title:"The next version has a new licence",q:`You rely on an open model, and the maker changes the terms.`,
+  text:[`Makers can choose a different licence for every release. Sometimes it even differs between sizes of the same model.`],say:`Licences belong to versions, not to names.`,
+  cards:[{name:"The version you have",full:"old licence",color:"var(--k3)",v:"good",vt:"Usually stays as it was",actors:[["maker","Maker","publishes models"],["you","You","use version 3"]],
+    rows:[["maker","you","version 3 with licence A"],["maker","=","later: version 4 with licence B"],["you","=","version 3 keeps licence A"]],
+    t:`What you downloaded normally keeps the terms it came with, as long as you follow them. Breaking them can end your rights: Llama 3.1's licence then tells you to delete the model.`},
+   {name:"The next version",full:"new licence",color:"var(--k2)",v:"mixed",vt:"Could be better or worse",actors:[["maker","Maker","publishes models"],["you","You","want version 4"]],
+    rows:[["maker","you","version 4 with licence B"],["you","=","read it before you switch"]],
+    t:`Gemma became freer: versions 1 to 3 came with Google's own terms, version 4 with Apache 2.0. It can go the other way too, so look at the licence every time.`}]},
+ {short:"Conditions",title:"The licence has conditions",q:`You want to build a product on a model you downloaded.`,
+  text:[`"You can download it" and "you can do anything with it" are different things. The EU makes the same distinction: under the AI Act guidelines, a licence with a user limit or a research-only rule doesn't count as open source, so the maker doesn't get the lighter duties meant for open models.`,`Attribution, passing on the same terms, and proportionate safety limits are fine under those guidelines.`],say:`Open weight doesn't mean free of conditions.`,
+  cards:[{name:"Llama 3.1",full:"its own licence",color:"var(--k2)",v:"mixed",vt:"Allowed, with duties",actors:[["you","You","build a product"],["meta","Meta","made the model"]],
+    rows:[["meta","you","the model and its licence"],["you","=","show \"Built with Llama\""],["you","=","follow the usage rules"],["you","meta","huge company: ask first"]],
+    t:`The famous limit of 700 million monthly users only counted at the release of Llama 3.1. Growing past it later isn't covered by that clause. The everyday duties matter more: the notice, the usage rules, and "Llama" at the start of the name if you share a model trained on its answers.`},
+   {name:"MIT or Apache 2.0",full:"standard licences",color:"var(--k3)",v:"good",vt:"Allowed, few duties",actors:[["you","You","build a product"],["maker","Maker","made the model"]],
+    rows:[["maker","you","the model and its licence"],["you","=","keep the licence text with it"],["you","=","sell what you build"]],
+    t:`No user limit and no list of banned uses. Other laws still apply, of course: for example on privacy, copyright, or what an AI system may be used for.`}]},
+ {short:"Safeguards removed",title:"Someone removes the safeguards",q:`The model was trained to refuse harmful requests. Can that be undone?`,
+  text:[`Refusing is learned in post-training, like tone and manners. More training can change it again. Both studies here are from 2023 and used models of that time.`,`The other side of openness: independent researchers can study open models closely, and that's how weaknesses like this one are found.`],say:`Safeguards inside the weights can be trained away, so add checks around the model as well.`,
+  cards:[{name:"Open weight",full:"anyone can train a copy",color:"var(--k3)",v:"bad",vt:"Can't be taken back",actors:[["p","Someone","one graphics card"],["c","Their copy","open weights"]],
+    rows:[["p","c","more training, under $200"],["c","p","hardly refuses any more"],["p","=","the maker can't see or stop it"]],
+    t:`Researchers undid the safety training of Llama 2-Chat with a single GPU and less than $200. The largest version then refused only about 1% of harmful requests in their tests.`},
+   {name:"Closed service",full:"only through the provider",color:"var(--k4)",v:"mixed",vt:"Possible, but can be stopped",actors:[["p","Someone","has an account"],["s","Provider","trains and runs it"]],
+    rows:[["p","s","10 harmful examples"],["s","p","a copy with weaker safeguards"],["s","=","can check, block and fix it"]],
+    t:`Closed isn't immune. Ten harmful examples and less than $0.20 were enough to weaken GPT-3.5 Turbo through the provider's own fine-tuning service. The difference is that a provider can check training data, close the gap and block accounts.`}]},
+ {short:"Harmful file",title:"The downloaded file is harmful",q:`Anyone can upload a model. What can go wrong when you open one?`,
+  text:[`This is a risk you only have when you download models. With a closed service there's no file to open.`,`Some models also come with their own program code. The setting trust_remote_code runs it, so leave it off unless you trust the source or have read the code.`],say:`Treat a downloaded model like a downloaded program: check where it comes from.`,
+  cards:[{name:"Pickle file",full:"older format",color:"var(--k4)",v:"bad",vt:"Can run code",actors:[["hub","Download site","anyone can upload"],["you","Your computer","opens the file"]],
+    rows:[["hub","you","model.bin"],["you","=","loading runs hidden code"],["you","=","it can do whatever you can"]],
+    t:`Pickle, the traditional format for PyTorch weights, can call functions while it's being loaded. A manipulated file can use that to start a program on your computer. Scanners help, but they don't catch everything.`},
+   {name:"Safetensors file",full:"only numbers",color:"var(--k3)",v:"good",vt:"Much safer",actors:[["hub","Download site","anyone can upload"],["you","Your computer","opens the file"]],
+    rows:[["hub","you","model.safetensors"],["you","=","reads numbers, runs nothing"]],
+    t:`This format was made to store weights safely: just the numbers and a short description of them. The model itself can still be bad or manipulated, so the source matters here too.`}]},
+ {short:"Built from another",title:"Your model was built from another one",q:`Many open models start from someone else's weights, or learn from someone else's answers.`,
+  text:[`DeepSeek published several small models that learned from its large model R1. They all had the same teacher, but started from different base models.`,`Learning from another model's answers is called distillation. R1's licence allows it. The terms of other models may not.`],say:`Check the whole family tree: base model, teacher and data.`,
+  cards:[{name:"R1 Distill Qwen 7B",full:"built from Qwen 2.5",color:"var(--k3)",v:"good",vt:"Few conditions",actors:[["b","Qwen 2.5","Apache 2.0"],["r","DeepSeek-R1","MIT, the teacher"],["n","New model","7 billion weights"]],
+    rows:[["b","n","starting weights"],["r","n","example answers"],["n","=","both licences are free ones"]],
+    t:`The base and the teacher both have standard licences, so there's little to watch out for.`},
+   {name:"R1 Distill Llama 8B",full:"built from Llama 3.1",color:"var(--k2)",v:"mixed",vt:"Conditions come along",actors:[["b","Llama 3.1 8B","Llama licence"],["r","DeepSeek-R1","MIT, the teacher"],["n","New model","8 billion weights"]],
+    rows:[["b","n","starting weights"],["r","n","example answers"],["n","=","Llama's conditions still apply"]],
+    t:`The same teacher, but this one contains Llama's weights in changed form. Its licence comes along, even though the name starts with DeepSeek.`}]}
+];
+const glyph=(s,c)=>`<svg class="ogl" viewBox="0 0 24 24" aria-hidden="true" style="--c:${c}"><circle class="g${s}" cx="12" cy="12" r="9.5"/>${s===1?`<path class="gh" d="M12 2.5 A9.5 9.5 0 0 0 12 21.5 Z"/>`:s===2?`<path class="gc" d="M7.5 12.4 L10.8 15.6 L16.6 9"/>`:""}</svg>`;
+const OpenView={
+  label:"Open or closed?",short:"What you really get",groups:"open",
+  desc:"What do you really get when a model is called \"open\"? Five levels from a closed service to a fully open model, who runs it and sees your text, the differences in one table, and what happens when something changes.",
+  steps(){const g=state.g.open;return g==="olevels"?LEVELS.map(l=>l.short||l.name):g==="oruns"?PLACES.map(p=>p.name):g==="owhatif"?WHATIF.map(w=>w.short):null;},
+  render(host){
+    this.flows=[];const g=state.g.open;
+    if(g==="olevels"){
+      const L=LEVELS[state.i];head(host,"Which parts of its making do you get?","Columns are the seven stages of a model's life");
+      const box=document.createElement("div");box.className="omx";
+      box.innerHTML=`<div class="omr omh" aria-hidden="true"><span></span>${STAGES.map((s,i)=>`<span style="--c:${s.color}"><b>${i+1}</b><em>${esc(s.plain.label)}</em></span>`).join("")}</div>`+
+        LEVELS.map((l,i)=>`<button type="button" class="omr${i===state.i?" on":""}" data-l="${i}" aria-pressed="${i===state.i}" aria-label="${esc(l.name)}. ${STAGES.map(s=>`${esc(ARTS[s.id])}: ${GOT[l.gets[s.id][0]].toLowerCase()}`).join(". ")}" style="--c:${l.color}"><span>${esc(l.name)}</span>${STAGES.map(s=>glyph(l.gets[s.id][0],s.color)).join("")}</button>`).join("");
+      box.addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b){const i=+b.dataset.l;go(i);document.querySelector(`[data-l="${i}"]`).focus({preventScroll:true});}});
+      host.appendChild(box);
+      host.insertAdjacentHTML("beforeend",`<p class="oleg">${[2,1,0].map(s=>`<span>${glyph(s,"var(--muted)")}${GOT[s]}</span>`).join("")}</p><h3 class="sub">${esc(L.name)}: what you get from each stage</h3>
+        <div class="terms">${STAGES.map((s,i)=>{const [v,t]=L.gets[s.id];return `<div class="term" style="--c:${s.color}"><b>${esc(ARTS[s.id])}</b><p class="ost">${glyph(v,s.color)}${GOT[v]}</p><p>${esc(t)}</p><small>stage ${i+1} · ${esc(s.plain.label)}</small></div>`;}).join("")}</div>`);
+    }else if(g==="oruns"){
+      const p=PLACES[state.i];host.style.setProperty("--c",p.color);head(host,esc(p.name),"Follow your text: where does it go?");
+      this.flows.push(drawGraph(host,ORUN,p.m,{notes:p.notes,aria:`${p.name}: ${p.line}`}));
+      host.insertAdjacentHTML("beforeend",`<h3 class="sub">Four questions to ask</h3><div class="terms">${p.facts.map(([q,a])=>`<div class="term"><b>${esc(q)}</b><p>${esc(a)}</p></div>`).join("")}</div>`);
+    }else if(g==="ocompare"){
+      head(host,"Closed, open weight or fully open?","The same eight questions for each");
+      host.insertAdjacentHTML("beforeend",`<div class="scroll-x"><table class="ctable otable"><thead><tr><th></th>${OCOLS.map(([n,s,c])=>`<th scope="col" style="--c:${c}">${esc(n)}${s?`<small>${esc(s)}</small>`:""}</th>`).join("")}</tr></thead><tbody>${OCMP.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th scope="row">${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>
+        <h3 class="sub">Real models and their licences</h3><p class="subtext">Checked ${CHECKED}. Names and licences change quickly, so look at the model's own page before you rely on this.</p>
+        <div class="scroll-x"><table class="ctable otable"><thead><tr>${["Model","Level","Licence","Worth knowing"].map(c=>`<th scope="col" style="--c:var(--line)">${c}</th>`).join("")}</tr></thead><tbody>${MODELS.map(([n,l,lic,t])=>{const L=LEVELS.find(x=>x.id===l);return `<tr><th scope="row" class="omn">${esc(n)}</th><td><span class="olv" style="--c:${L.color}">${esc(L.name)}</span></td><td>${esc(lic)}</td><td>${esc(t)}</td></tr>`;}).join("")}</tbody></table></div>`);
+    }else{
+      const w=WHATIF[state.i];head(host,esc(w.title),esc(w.q));
+      const grid=document.createElement("div");grid.className="pgrid";host.appendChild(grid);
+      w.cards.forEach(c=>{const card=document.createElement("div"),[vc,vi]=OK[c.v];card.className="pcard";card.style.setProperty("--c",c.color);
+        card.innerHTML=`<div class="pc-head"><b>${esc(c.name)}</b><span>${esc(c.full)}</span></div>`;
+        const d=seqDiagram(c.actors,c.rows,`${w.title}: ${c.name}`,c.actors.length>2?128:150,.73);card.appendChild(d.box);
+        card.insertAdjacentHTML("beforeend",`<p class="ovd" style="--v:${vc}"><i aria-hidden="true">${vi}</i>${esc(c.vt)}</p><p class="pc-text">${esc(c.t)}</p>`);grid.appendChild(card);d.flow.start();this.flows.push(d.flow);});
+    }
+  },
+  notes(n){
+    const g=state.g.open,ps=a=>a.map(p=>`<p>${esc(p)}</p>`).join(""),ul=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`,say=t=>`<div class="say"><h3>In one sentence</h3><p>${esc(t)}</p></div>`;
+    if(g==="olevels"){const L=LEVELS[state.i];n.style.setProperty("--c",L.color);
+      return `<p class="kicker">Level ${state.i+1} of ${LEVELS.length}</p><h2>${esc(L.name)}</h2><p class="sum">${esc(L.line)}</p>${ps(L.text)}${say(L.say)}<h3>You can</h3>${ul(L.can)}<h3>You can't</h3>${ul(L.cant)}
+        <h3>For example (checked ${CHECKED})</h3><ul>${MODELS.filter(m=>m[1]===L.id).map(m=>`<li><b>${esc(m[0])}:</b> ${esc(m[2])}</li>`).join("")}</ul>`;}
+    if(g==="oruns"){const p=PLACES[state.i];n.style.setProperty("--c",p.color);
+      return `<p class="kicker">Place ${state.i+1} of ${PLACES.length}</p><h2>${esc(p.name)}</h2><p class="sum">${esc(p.line)}</p>${ps(p.text)}${say(p.say)}`;}
+    if(g==="owhatif"){const w=WHATIF[state.i];n.style.setProperty("--c","var(--accent)");
+      return `<p class="kicker">What if · ${state.i+1} of ${WHATIF.length}</p><h2>${esc(w.title)}</h2><p class="sum">${esc(w.q)}</p>${ps(w.text)}${say(w.say)}`;}
+    n.style.setProperty("--c","var(--accent)");
+    return `<p class="kicker">Compare · all three</p><h2>There's no single winner</h2><p class="sum">It depends on what you can't do without.</p>
+      <ul><li><b>The best answers and no upkeep:</b> a closed service.</li><li><b>Text that mustn't leave your building:</b> open weights on your own machine.</li><li><b>The same behaviour for years:</b> open weights, with a copy kept safe.</li><li><b>Knowing what it learned from:</b> a fully open model.</li></ul>
+      <p>Many companies mix them: a small open model for simple or private work, and a closed one for hard questions.</p>
+      ${say("Decide first where your text may go and how much upkeep you can handle. Then choose the model.")}
+      <h3>About the four months</h3><p>Epoch AI compares models with one combined score from many tests. Since January 2026, the best open-weight models have reached the level of the best closed ones about four months later on average (published in May 2026).</p>
+      <h3>In the EU</h3><p>Makers of models that count as open source have fewer documentation duties under the AI Act. They still need a copyright policy and a public summary of the training content. The very largest models get no relief.</p>`;
+  },
+  stop(){(this.flows||[]).forEach(f=>f.stop());}
 };
 
 /* ============================================================
@@ -1107,16 +1316,16 @@ const DeepView={
 
 /* ============================================================
    APP SHELL
-   GS: the two sets of groups. A view names the set it uses ("cmp" or "deep"), or null for none.
+   GS: the three sets of groups. A view names the set it uses ("cmp", "deep" or "open"), or null for none.
    ============================================================ */
-const VIEWS={overview:HighView,inside:InsideView,side:SideView,lab:LabView,sampling:SampleView,concepts:ConceptView,compare:CompareView,deep:DeepView};
-const GS={cmp:["tvi","ways","custom"],deep:["dm","dt","di"]},GI={...GROUPS,...DG};
-const state={view:"overview",g:{cmp:"tvi",deep:"dm"},i:0,why:null,tok:7,playing:false,timer:null};
+const VIEWS={overview:HighView,inside:InsideView,side:SideView,lab:LabView,sampling:SampleView,concepts:ConceptView,compare:CompareView,open:OpenView,deep:DeepView};
+const GS={cmp:["tvi","ways","custom"],deep:["dm","dt","di"],open:Object.keys(OG)},GI={...GROUPS,...DG,...OG};
+const state={view:"overview",g:{cmp:"tvi",deep:"dm",open:"olevels"},i:0,why:null,tok:7,playing:false,timer:null};
 let active=null;
 function buildTabs(){
   const t=document.getElementById("tabs");
   const tab=k=>`<button class="tab" role="tab" type="button" id="tab-${k}" data-view="${k}" aria-selected="false"><b>${VIEWS[k].label}</b><span>${VIEWS[k].short}</span></button>`;
-  t.innerHTML=tab("overview")+`<div class="tab-group" role="group" aria-label="Interview depth"><span class="tg-label">Interview</span>${["inside","side","lab","sampling","concepts","compare"].map(tab).join("")}</div>`+tab("deep");
+  t.innerHTML=tab("overview")+`<div class="tab-group" role="group" aria-label="Interview depth"><span class="tg-label">Interview</span>${["inside","side","lab","sampling","concepts","compare","open"].map(tab).join("")}</div>`+tab("deep");
   t.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view,true);});
 }
 function steps(){return VIEWS[state.view].steps();}
@@ -1134,7 +1343,7 @@ function render(){
   const host=document.getElementById("viz");host.innerHTML="";
   active=VIEWS[state.view];host.setAttribute("aria-live",active.live?"off":"polite");active.render(host);
   const n=document.getElementById("notes");n.innerHTML=active.notes(n);n.scrollTop=0;
-  renderRail();store.set("llm-cmp",state.g.cmp);store.set("llm-deep",state.g.deep);
+  renderRail();store.set("llm-cmp",state.g.cmp);store.set("llm-deep",state.g.deep);store.set("llm-open",state.g.open);
 }
 function go(i){const st=steps();state.i=st?Math.max(0,Math.min(st.length-1,i)):0;render();if(state.playing)schedule();}
 function setGroup(g,i=0){state.g[VIEWS[state.view].groups]=g;state.i=i;render();if(state.playing)schedule();}
@@ -1182,7 +1391,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key===" "&&!e.target.closest("button,[role=button]")){e.preventDefault();toggleAnim();}
 });
 window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==state.view)setView(v,false);});
-["cmp","deep"].forEach(k=>{const g=store.get("llm-"+k);if(GS[k].includes(g))state.g[k]=g;});
+["cmp","deep","open"].forEach(k=>{const g=store.get("llm-"+k);if(GS[k].includes(g))state.g[k]=g;});
 setView(VIEWS[location.hash.slice(1)]?location.hash.slice(1):"overview",false);
 toggleAnim(store.get("llm-paused")==="1");
 </script>

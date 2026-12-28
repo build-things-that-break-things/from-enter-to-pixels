@@ -12,7 +12,7 @@ _Last updated: December 2026._
 | [Secure channels](secure-channels/) | High level · Interview · Deep internals | |
 | [Boot sequence](boot-sequence/) | High level · Interview · Deep internals | |
 | [Web attacks](web-attacks/) | High level · Interview · Deep internals | Based on OWASP Top 10:2025 |
-| [How LLMs work](how-llms-work/) | High level · Interview · Deep internals | Quotes Llama 3 / 3.1 figures, checked December 2026 |
+| [How LLMs work](how-llms-work/) | High level · Interview · Deep internals | Quotes Llama 3 / 3.1 figures, checked December 2026. The Open or closed? tab names licences and models, checked 28 December 2026 |
 | [Mobile networks](mobile-networks/) | High level · Interview · Deep internals | Page 1 of 3. Based on 3GPP specifications, checked December 2026. 6G dates are targets |
 | [What your phone does](phone-activities/) | High level · Interview · Deep internals | Page 2 of 3. Message flows checked against 3GPP specifications, December 2026 |
 | [Staying connected](staying-connected/) | High level · Interview · Deep internals | Page 3 of 3. Checked against 3GPP specifications, December 2026. Outage figures from regulators and operators; only the Optus figures could not be read in an official original |
@@ -132,6 +132,7 @@ Each link should be checked before adding, and the page should keep its note abo
 
 - **Phone layout:** checked at 375 px on every topic page in December 2026. No page is wider than the screen, and the bar at the top takes at most 160 px, because its rows scroll sideways. Still open: wide diagrams have to be scrolled sideways, and nothing has been tried on a real phone. A new topic should be checked at this width too.
 - **Visit counting:** not set up. If wanted, GoatCounter (free, no cookies) is the preferred option. Create the account with the project identity, then add one script line per page and change the landing-page footer text that currently says "no tracking".
+- **Open or closed? (How LLMs Work):** model names, licences, the four-month gap and the retirement rules change quickly. Check them again every few months.
 - **Edition dates:** Web attacks names OWASP Top 10:2025 and its check date. Revisit when OWASP publishes a new edition, and apply the same habit to any topic that depends on a versioned standard.
 
 ## Checklist for a new topic

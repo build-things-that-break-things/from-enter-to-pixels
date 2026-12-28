@@ -20,7 +20,7 @@ The weights only change in stages 4 and 5. Stage colours (`--s1`…`--s7`) are t
 
 ## Views
 
-Add `#overview`, `#inside`, `#side`, `#lab`, `#sampling`, `#concepts`, `#compare` or `#deep` to the URL to open a view directly.
+Add `#overview`, `#inside`, `#side`, `#lab`, `#sampling`, `#concepts`, `#compare`, `#open` or `#deep` to the URL to open a view directly.
 
 - **High level:** the seven stages in plain language, plus **"Why does it do that?"**: pick an oddity (made-up facts, miscounted letters, forgetting a long chat…) to see which stage causes it.
 - **Interview** group:
@@ -28,8 +28,9 @@ Add `#overview`, `#inside`, `#side`, `#lab`, `#sampling`, `#concepts`, `#compare
   - **Side by side:** five questions (what goes in, is computed, comes out, changes, costs) for three groups: *Training vs inference* · *Ways of training* (pre-training, SFT, preference training, RL) · *Ways to customise* (prompting, RAG, tools, LoRA).
   - **Tiny model:** a real 81-weight model trained live in the browser. Train it, fine-tune it, or only generate, and watch which counters move.
   - **Sampling:** temperature, top-k and top-p sliders on one next-token choice.
-  - **Concepts:** 32 terms in plain sentences.
+  - **Concepts:** 34 terms in plain sentences.
   - **Compare:** a table per group, plus a rule of thumb.
+  - **Open or closed?:** what you really get when a model is called "open", in four parts. *How open?* (five levels against the seven stages) · *Who runs it?* (your machine, a rented server, a provider) · *Compare* (eight questions, plus real models and their licences) · *What if…?* (six cases, such as a retired model or a licence with conditions).
 - **Deep internals:** 16 topics.
   - *The model:* BPE merges · attention (Q, K, V) · where 8 billion parameters sit · mixture of experts.
   - *Training:* one step in detail · memory compared with inference · thousands of GPUs · scaling laws · RLHF and DPO · LoRA.
@@ -43,6 +44,7 @@ Same as the other projects: group picker, arrow keys (steps, then the next group
 
 - **Real:** the tiny model (softmax over a 9×9 weight table, full-batch gradient descent on cross-entropy) and the BPE merges are calculated in the page.
 - **Published figures:** Llama 3 / 3.1, Chinchilla, DeepSeek-V3, InstructGPT, LoRA and speculative decoding, linked in the page footer and checked in December 2026. Parameter counts and memory sizes are worked out from the published dimensions.
+- **Open or closed?:** licences, definitions, the EU guidelines, retirement rules and the two studies were read at the source on 28 December 2026 and are linked in the page footer. The advice on cost, privacy and upkeep is general knowledge. This part ages fastest.
 - **Illustrative:** token numbers, attention shares and the probabilities in Inside and Sampling.
 
 ## Structure of `index.html`
@@ -51,6 +53,7 @@ Same as the other projects: group picker, arrow keys (steps, then the next group
 - `PHASES`, `ITEMS`, `GROUPS`: Side by side. Each item has `actors` (the lanes) and `ph[phaseId]`: `s`, the sequence (`[from, to, label]`, or `[lane, "=", note]` for a note), and `t`, the text.
 - `COMPARE` and `CMP`: compare-table rows and values. `CONCEPTS`: the glossary, `[term, meaning, stage]`.
 - `INSIDE`, `ATT`, `NEXT`: the forward pass. `LAB`, `trainStep()`, `lossOf()`: the tiny model. `SAMPLE`, `CAND`, `dist()`: sampling.
+- `LEVELS`, `PLACES`, `OCMP` and `WHATIF`: the four parts of Open or closed?. `MODELS` and `CHECKED` hold the real models, their licences and the check date: update them together, along with the date in the footer.
 - `DG`, `DEEPT` and `DGRAPH`: the deep groups, topics and diagrams.
 - Shared helpers (`Flow`, `seqDiagram`, `drawGraph`, `cycler`) are copied from the other projects. `seqDiagram` takes an optional lane width here.
 
